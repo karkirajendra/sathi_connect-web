@@ -9,13 +9,13 @@ declare(strict_types=1);
 return [
     'portals' => [
         'user' => [
-            'url' => env('APP_URL', 'http://portal.sathiconnect.local'),
+            'url' => env('APP_URL', 'http://sathiconnect.local'),
             'session_cookie' => env('USER_SESSION_COOKIE', 'sathiconnect_session'),
             'idle_timeout_minutes' => 120,
             'absolute_timeout_minutes' => null,
         ],
         'admin' => [
-            'url' => env('ADMIN_URL', 'http://admin.sathiconnect.local'),
+            'url' => env('ADMIN_URL', 'http://portal.sathiconnect.local'),
             'session_cookie' => env('ADMIN_SESSION_COOKIE', 'sathiconnect_admin_session'),
             'idle_timeout_minutes' => 20,
             'absolute_timeout_minutes' => 480,

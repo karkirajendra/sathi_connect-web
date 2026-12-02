@@ -35,3 +35,24 @@ Provenance of everything adapted from the consultancy codebases (blueprint §2.2
 | `App\Services\Auth\MfaChallengeService` | Ideas adapted, code not copied | Kept the principles: single-use, attempt-limited, expiring challenge. Its token "tickets" (for a Bearer SPA) and emailed OTP codes were dropped (blueprint: session state, no email second factor). |
 | Consultancy admin `BaseAPIService` (axios + `Authorization: Bearer`, token in cookie/JWT service) | Will **not** be reused as is | Blueprint §12.1 requires session cookies and CSRF, with no tokens in browser storage. The admin SPA client will reuse the interceptor structure only. |
 | Laravel Boost (skeleton bootstrap instructions) | Not installed | Extra dev dependency with no project requirement. |
+
+## Phase 8 — Admin portal port (2026-12-02)
+
+**Permission:** the project owner chose to port the consultancy admin. Per the owner, they are authorised to reuse it. **Still open:** confirm the licence of the admin template that `src/core/*` appears to derive from (Vuexy/Materio-style vertical-nav engine) before public or commercial distribution of the admin repository.
+
+| # | Source (`consultancy-admin` @ `bdc54de6`) | Destination (`sathi_connect-admin`) | Modifications |
+|---|---|---|---|
+| R7 | `src/core/**` (vertical/top nav layout engine, VNodeRenderer, config bootstrap) | `src/core/**` | Router-tabs theme sync removed. Unused top-nav components (`TopNav*`) deleted. Branding fetch replaced with static SathiConnect branding. |
+| R8 | `src/layouts/{Default,Auth}Layout.vue`, `layouts/components/{MainLayouts,Footer,NavbarThemeSwitcher}.vue` | same | **Impersonation/"preview as" banner and controls removed** (blueprint forbids impersonation); heartbeat, notification bell and admin-shell poller removed; footer rewritten. `UserProfile.vue` rewritten (session logout, roles). |
+| R9 | `src/plugins/vuetify/**`, `src/plugins/1.pinia`, `src/store/config.ts`, `src/utils/{plugins,helpers,utils,colors,vuetify}.ts`, `src/composable/{useSkins,useResponsiveSidebar,useCookie}.ts`, `src/types/{layouts,components,enums,ambient.d}.ts`, `src/assets/styles/**`, `src/assets/svg/*` | same | Palette changed to SathiConnect teal/forest. Cookies used only for theme preferences (never auth). Iconify build plugin dropped (Remix Icon webfont used). Remote Google Fonts loader not ported (privacy/offline). |
+| R10 | `src/components/auth/AdminAuthShell.vue`, `components/{ScrollToTop,AppLoadingIndicator,ValidationError,SkeletonTableLoader}.vue` | same | Brand name, copy and logo replaced with an **original** SathiConnect SVG mark. The consultancy logo was not copied. |
+
+**Not copied:** every consultancy business page/store/service (applications, students, agents, branches, finance, …), `BaseAPIService`/`JwtService` (bearer tokens), Firebase, CASL, `vue3-router-tab`, `.env*`, `dist`, `node_modules`, logos and avatars.
+
+**Written new for SathiConnect:** API client (cookie + XSRF), auth store and MFA screens, router/guards, permission-filtered navigation, and all pages under `src/views/pages`.
+
+**Verified:**
+- `vue-tsc` 0 errors; `vite build` OK; `npm audit` 0 vulnerabilities.
+- Served through Apache on the admin host via a domain-scoped Laravel route: deep links return the shell; `/admin-spa/*` assets 200; strict CSP with no inline scripts.
+- The real sign-in flow via Apache: wrong password → generic `AUTH_FAILED`; correct password → `mfa_challenge`; the API stays 401 until the second factor.
+- The portal host is unaffected.

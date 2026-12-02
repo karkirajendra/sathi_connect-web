@@ -12,6 +12,7 @@ use App\Models\Chat\Conversation;
 use App\Models\Chat\ConversationMember;
 use App\Models\Chat\Message;
 use App\Models\User\User;
+use App\Notifications\Chat\NewMessageNotification;
 use App\Support\Database\Tx;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
@@ -98,7 +99,12 @@ final class ChatService
     {
         $existing = Message::withTrashed()->where('sender_user_id', $sender->id)->where('client_message_id', $data->clientMessageId)->first();
         if ($existing !== null) {
-            return [$this->assertSameConversation($existing, $conversation), false];
+            $existing = $this->assertSameConversation($existing, $conversation);
+            // Idempotency must not become a way to read a stale message after
+            // membership, account eligibility, or direct-connection access is revoked.
+            $this->access->assertWritable($sender, $conversation);
+
+            return [$existing, false];
         }
 
         try {
@@ -118,7 +124,12 @@ final class ChatService
                 ConversationMember::query()->where('conversation_id', $locked->id)->where('user_id', $sender->id)
                     ->update(['last_read_message_id' => $message->id]);
 
-                event(new ConversationEvent('message.created', (int) $locked->id, (int) $message->id, $this->access->recipients($locked, (int) $sender->id)));
+                $recipients = $this->access->recipients($locked, (int) $sender->id);
+                event(new ConversationEvent('message.created', (int) $locked->id, (int) $message->id, $recipients));
+
+                User::query()->whereKey($recipients)->get()->each(
+                    fn (User $recipient) => $recipient->notify(new NewMessageNotification((int) $locked->id, (int) $message->id)),
+                );
 
                 return $message;
             });

@@ -3,8 +3,8 @@
 ## Identities, guards, brokers
 | Portal | Host | Model / table | Guard | Broker / reset table | Session cookie |
 |---|---|---|---|---|---|
-| user | `portal.sathiconnect.local` | `App\Models\User\User` / `users` | `web` | `users` / `password_reset_tokens` (60 min) | `sathiconnect_session` |
-| admin | `admin.sathiconnect.local` | `App\Models\AdminUser\AdminUser` / `admin_users` | `admin` | `admins` / `admin_password_reset_tokens` (30 min) | `sathiconnect_admin_session` |
+| user | `sathiconnect.local` | `App\Models\User\User` / `users` | `web` | `users` / `password_reset_tokens` (60 min) | `sathiconnect_session` |
+| admin | `portal.sathiconnect.local` | `App\Models\AdminUser\AdminUser` / `admin_users` | `admin` | `admins` / `admin_password_reset_tokens` (30 min) | `sathiconnect_admin_session` |
 
 - `portal:{user|admin}` binds each route group to one portal **and its hostname**; the other host returns 404.
 - Cookies are host-only, HttpOnly, SameSite=Lax (Secure in production via `SESSION_SECURE_COOKIE`).

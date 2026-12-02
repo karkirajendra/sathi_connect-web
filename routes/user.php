@@ -10,12 +10,14 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\V1\Activity\ActivityController;
 use App\Http\Controllers\Api\V1\Activity\MembershipController;
 use App\Http\Controllers\Api\V1\Auth\MfaController;
-use App\Http\Controllers\Api\V1\Chat\ConversationController;
-use App\Http\Controllers\Api\V1\Notification\NotificationController;
 use App\Http\Controllers\Api\V1\Auth\RegisterController;
+use App\Http\Controllers\Api\V1\Chat\ConversationController;
+use App\Http\Controllers\Api\V1\Expense\ExpenseController;
 use App\Http\Controllers\Api\V1\Matching\RecommendationController;
+use App\Http\Controllers\Api\V1\Notification\NotificationController;
 use App\Http\Controllers\Api\V1\Ride\ReservationController;
 use App\Http\Controllers\Api\V1\Ride\RideController;
+use App\Http\Controllers\Api\V1\Safety\SafetyController;
 use App\Http\Controllers\Api\V1\User\AvailabilityController;
 use App\Http\Controllers\Api\V1\User\BlockController;
 use App\Http\Controllers\Api\V1\User\ConnectionController;
@@ -118,6 +120,25 @@ Route::middleware(['portal.auth', 'portal.verified'])->group(function (): void {
             Route::post('messages', [ConversationController::class, 'send'])->middleware('throttle:messages')->name('messages.store');
             Route::post('read', [ConversationController::class, 'read'])->name('read');
             Route::delete('messages/{message}', [ConversationController::class, 'destroy'])->whereNumber('message')->name('messages.destroy');
+        });
+
+        // Phase 7 — reports and reviews (blueprint §22.1).
+        Route::post('reports', [SafetyController::class, 'report'])->middleware('throttle:reports')->name('reports.store');
+        Route::get('reports', [SafetyController::class, 'myReports'])->name('reports.index');
+        Route::get('reports/{report}', [SafetyController::class, 'showReport'])->whereNumber('report')->name('reports.show');
+        Route::post('activities/{activity}/reviews', [SafetyController::class, 'review'])->whereNumber('activity')->middleware('throttle:requests')->name('activities.reviews.store');
+        Route::get('people/{user}/reviews', [SafetyController::class, 'personReviews'])->whereNumber('user')->name('people.reviews');
+
+        // Phase 7B (optional) — trip expense ledger and A6 settlement suggestions. Records only; no payments.
+        Route::prefix('activities/{activity}')->whereNumber('activity')->name('activities.')->group(function (): void {
+            Route::get('expenses', [ExpenseController::class, 'index'])->name('expenses.index');
+            Route::post('expenses', [ExpenseController::class, 'store'])->middleware('throttle:requests')->name('expenses.store');
+            Route::post('expenses/{expense}/void', [ExpenseController::class, 'void'])->whereNumber('expense')->name('expenses.void');
+            Route::get('settlement-suggestions', [ExpenseController::class, 'suggestions'])->name('settlements.suggestions');
+            Route::get('settlements', [ExpenseController::class, 'settlements'])->name('settlements.index');
+            Route::post('settlements', [ExpenseController::class, 'propose'])->middleware('throttle:requests')->name('settlements.store');
+            Route::post('settlements/{settlement}/confirm', [ExpenseController::class, 'confirm'])->whereNumber('settlement')->name('settlements.confirm');
+            Route::post('settlements/{settlement}/cancel', [ExpenseController::class, 'cancel'])->whereNumber('settlement')->name('settlements.cancel');
         });
 
         Route::get('blocks', [BlockController::class, 'index'])->name('blocks.index');

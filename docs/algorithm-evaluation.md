@@ -10,7 +10,7 @@ Status: **Phase 5 implemented and measured (2026-12-02).** Every number below is
 | A3 | `TimeOverlap` | half-open interval overlap; merge + two-pointer sweep for time Jaccard; activity coverage; ride pickup proximity | algorithm (sort/merge/sweep) + formulas |
 | A4 | `RouteMatcher` | ordered route matching via location index, O(s) build + O(1) lookup | algorithm (hard filter) |
 | A5 | `CompatibilityScorer` + `RecommendationService` | weighted multi-criteria score 100·Σwᵢfᵢ with neutral unknowns, known coverage, deterministic ranking | heuristic scoring + sorting O(n log n) |
-| A6 | — | greedy debt settlement | **not implemented** (optional Phase 7B) |
+| A6 | `DebtSettlement` | greedy largest-debtor/largest-creditor with max-heaps, O(n log n); valid, not minimal | algorithm (greedy) — implemented in Phase 7B |
 
 ## Pipeline (blueprint §18)
 1. Bounded SQL candidate pool (`candidate_limit`, default 500; limit + 1 → `truncated`).
@@ -60,3 +60,10 @@ Interpretation: the weighted ranking agrees with interest counting about half th
 - **Used by:** ride search (after the SQL pre-filter, as defence in depth and to explain each match) and seat request/acceptance validation.
 - **Correctness:** `RouteMatcherTest` (10 fixtures, all pass) and `RideSharingTest` (the A→B→C→D viva scenario).
 - **Baseline comparison** (unordered same-origin/destination check, blueprint §28): Phase 5/9.
+
+## A6 — Greedy debt settlement (Phase 7B)
+- **Correctness:** `DebtSettlementTest` (6 tests).
+  - Blueprint example: Ram 2000 / Sita 1000 / Hari 500 / Gita 500 NPR, equal share 1000, gives exactly two transfers: Hari→Ram 500 and Gita→Ram 500.
+  - A 5-person fixture clears every balance in ≤ n − 1 transfers.
+  - Ties go by ascending id; non-zero-sum input is rejected.
+- **Baseline (§28):** naive pairwise repayment to each payer would need up to (n−1)·payers transfers; greedy needs at most n − 1. No global-minimum claim: minimising the transfer count is NP-hard in general.

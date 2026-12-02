@@ -59,8 +59,8 @@ final class PasswordAndEmailTest extends TestCase
         $user = User::factory()->create(['email' => 'same@example.test']);
         $admin = AdminUser::factory()->create(['email' => 'same@example.test']);
 
-        $this->assertStringStartsWith('http://portal.sathiconnect.local/reset-password/', ResetPasswordNotification::urlFor($user, 'tok'));
-        $this->assertStringStartsWith('http://admin.sathiconnect.local/admin/reset-password/', ResetPasswordNotification::urlFor($admin, 'tok'));
+        $this->assertStringStartsWith('http://sathiconnect.local/reset-password/', ResetPasswordNotification::urlFor($user, 'tok'));
+        $this->assertStringStartsWith('http://portal.sathiconnect.local/admin/reset-password/', ResetPasswordNotification::urlFor($admin, 'tok'));
     }
 
     public function test_reset_with_same_email_in_both_identities_never_crosses_brokers(): void
@@ -139,7 +139,7 @@ final class PasswordAndEmailTest extends TestCase
         $owner = User::factory()->unverified()->create(['email' => 'owner@example.test']);
         $other = User::factory()->unverified()->create(['email' => 'other@example.test']);
         $link = VerifyEmailNotification::urlFor($owner);
-        $this->assertStringStartsWith('http://portal.sathiconnect.local/email/verify/', $link);
+        $this->assertStringStartsWith('http://sathiconnect.local/email/verify/', $link);
 
         $this->get($link)->assertOk()->assertSee('Sign in to verify');
         $this->assertNull($owner->fresh()->email_verified_at, 'no session: not verified');

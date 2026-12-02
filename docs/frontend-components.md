@@ -1,6 +1,22 @@
 # Frontend Components
 
-Status: inventory only (Phase 0). No frontend code has been written or copied yet. Copying any of it is gated on the permission items in `reuse-register.md`.
+Status: Phase 6 includes an original user chat surface in Vue 3 + TypeScript + Inertia 3 + Tailwind 4. No consultancy frontend code has been copied; reuse still follows `reuse-register.md`.
+
+## Implemented user components (Phase 6)
+| Path | Responsibility |
+|---|---|
+| `resources/js/pages/chat/Index.vue` | Inertia page composition and responsive user chat layout |
+| `resources/js/layouts/UserLayout.vue` | User portal shell |
+| `resources/js/components/chat/ConversationList.vue` | Conversations and unread counts |
+| `resources/js/components/chat/MessageList.vue` | Safe plain-text rendering and own-message removal |
+| `resources/js/components/chat/MessageComposer.vue` | Keyboard-friendly message entry |
+| `resources/js/services/chatService.ts` | Typed same-origin API calls, CSRF, idempotent send retry |
+| `resources/js/services/chatRealtime.ts` | Reverb/Echo private user-channel client |
+| `resources/js/composables/useChat.ts` | Conversation state, reconnect catch-up and polling fallback |
+| `resources/js/components/notifications/NotificationCenter.vue` | User notification feed, unread count, mark-read and message deep links |
+| `resources/js/services/notificationService.ts` | Typed notification list/read API calls |
+
+Icons use the official `@remixicon/vue` package. Tailwind utility classes provide page styling; the backend API remains the authorization boundary.
 
 ## Candidates — consultancy-admin (`/var/www/html/Frontend/consultancy-admin`, Vue 3.5, Vuetify 4, vue-router 5, Pinia)
 | Area | Source | Plan for `sathi_connect-admin` |

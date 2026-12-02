@@ -8,6 +8,7 @@ use App\Events\Chat\ConversationEvent;
 use App\Events\Notification\NotificationCreated;
 use App\Models\Activity\Activity;
 use App\Models\AdminUser\AdminUser;
+use App\Models\Catalog\ActivityCategory;
 use App\Models\Chat\Conversation;
 use App\Models\Chat\Message;
 use App\Models\Social\Block;
@@ -15,12 +16,14 @@ use App\Models\Social\Connection;
 use App\Models\User\User;
 use App\Services\Activity\ActivityLifecycleService;
 use App\Services\Activity\MembershipService;
+use App\Services\Chat\GroupConversationService;
 use App\Services\Social\ConnectionService;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Tests\Concerns\InteractsWithPortals;
 use Tests\TestCase;
 
@@ -47,7 +50,7 @@ final class MessagingTest extends TestCase
         return [$a, $b, Conversation::query()->where('connection_id', $connection->id)->firstOrFail(), $connection->fresh()];
     }
 
-    private function send(Conversation $c, string $body, ?string $uuid = null): \Illuminate\Testing\TestResponse
+    private function send(Conversation $c, string $body, ?string $uuid = null): TestResponse
     {
         return $this->postJson($this->userUrl("api/v1/user/conversations/{$c->id}/messages"), ['client_message_id' => $uuid ?? (string) Str::uuid(), 'body' => $body]);
     }
@@ -57,9 +60,9 @@ final class MessagingTest extends TestCase
     {
         $activity = Activity::factory()->published()->create([
             'host_user_id' => $host->id, 'capacity' => 10,
-            'activity_category_id' => \App\Models\Catalog\ActivityCategory::query()->where('slug', 'morning-walk')->value('id'),
+            'activity_category_id' => ActivityCategory::query()->where('slug', 'morning-walk')->value('id'),
         ]);
-        app(\App\Services\Chat\GroupConversationService::class)->ensureFor($activity);
+        app(GroupConversationService::class)->ensureFor($activity);
         $memberships = app(MembershipService::class);
         foreach ($members as $member) {
             $memberships->accept($host, $activity, $memberships->requestToJoin($member, $activity, null));
@@ -155,7 +158,7 @@ final class MessagingTest extends TestCase
         $this->send($conversation, 'let me in')->assertNotFound();
         $this->assertSame(0, Message::query()->count());
 
-        [, , $group] = $this->group($a, []);
+        [, $group] = $this->group($a, []);
         $this->loginAs($a);
         $uuid = (string) Str::uuid();
         $this->send($conversation, 'first', $uuid)->assertCreated();
@@ -169,8 +172,9 @@ final class MessagingTest extends TestCase
         $this->send($conversation, 'before the break')->assertCreated();
 
         app(ConnectionService::class)->disconnect($a, $connection);
-        $this->getJson($this->userUrl("api/v1/user/conversations/{$conversation->id}/messages"))->assertForbidden()->assertJsonPath('code', 'CONVERSATION_CLOSED');
-        $this->send($conversation, 'still there?')->assertForbidden();
+        // Closing ends both memberships: the former member is no longer a member at all (404, existence hidden).
+        $this->getJson($this->userUrl("api/v1/user/conversations/{$conversation->id}/messages"))->assertNotFound();
+        $this->send($conversation, 'still there?')->assertNotFound();
         $this->getJson($this->userUrl('api/v1/user/conversations'))->assertJsonCount(0, 'data');
 
         $this->travel(1)->minutes();
@@ -274,11 +278,12 @@ final class MessagingTest extends TestCase
     {
         config(['broadcasting.default' => 'reverb', 'broadcasting.connections.reverb.key' => 'test-key',
             'broadcasting.connections.reverb.secret' => 'test-secret', 'broadcasting.connections.reverb.app_id' => '1']);
+        require base_path('routes/channels.php'); // channels register on the broadcaster active at boot (null in tests)
         $user = $this->member('u@example.test');
         DB::table('admin_users')->insert(['id' => $user->id, 'first_name' => 'A', 'last_name' => 'B', 'username' => 'adm', 'email' => 'adm@example.test', 'password' => bcrypt('x')]);
 
         $auth = fn (string $channel, string $host = 'portal') => $this->postJson(
-            ($host === 'portal' ? $this->userUrl('') : $this->adminUrl(''))."api/v1/user/broadcasting/auth",
+            ($host === 'portal' ? $this->userUrl('') : $this->adminUrl('')).'api/v1/user/broadcasting/auth',
             ['socket_id' => '1234.5678', 'channel_name' => $channel],
         );
 
@@ -308,7 +313,8 @@ final class MessagingTest extends TestCase
         $this->loginAs($a);
         $this->postJson($this->userUrl("api/v1/user/notifications/{$id}/read"))->assertNotFound(); // not theirs
         $this->loginAs($b);
-        $this->postJson($this->userUrl("api/v1/user/notifications/{$id}/read"))->assertOk()->assertJsonPath('data.read_at', fn ($v) => $v !== null);
+        $this->postJson($this->userUrl("api/v1/user/notifications/{$id}/read"))->assertOk()
+            ->assertJsonPath('data.read_at', fn ($v) => $v !== null)->assertJsonPath('data.payload.connection_id', fn ($v) => $v > 0);
         $this->postJson($this->userUrl('api/v1/user/notifications/read-all'))->assertOk()->assertJsonPath('data.marked', 0);
     }
 }

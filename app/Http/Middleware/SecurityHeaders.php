@@ -24,7 +24,6 @@ final class SecurityHeaders
             'X-Content-Type-Options' => 'nosniff',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
             'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=()',
-            'Cross-Origin-Opener-Policy' => 'same-origin',
         ];
 
         if ($request->is('api/*')) {
@@ -33,6 +32,8 @@ final class SecurityHeaders
         }
 
         if ($request->isSecure()) {
+            // Browsers ignore COOP on plain HTTP (console warning), so send it only over HTTPS.
+            $headers['Cross-Origin-Opener-Policy'] = 'same-origin';
             $headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
         }
 

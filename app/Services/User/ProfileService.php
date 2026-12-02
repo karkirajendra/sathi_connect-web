@@ -9,10 +9,10 @@ use App\Exceptions\ApiException;
 use App\Models\User\Profile;
 use App\Models\User\User;
 use App\Services\Audit\AuditLogger;
+use App\Support\Media\AvatarProcessor;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 /**
  * Own-profile management (blueprint §15). Only explicit, whitelisted fields
@@ -84,20 +84,7 @@ final class ProfileService
      */
     public function replaceAvatar(User $user, UploadedFile $file): User
     {
-        $image = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
-        if ($image === false) {
-            throw ApiException::invalid('avatar', 'The image could not be read.');
-        }
-
-        $image = $this->squareThumbnail($image, 512);
-        ob_start();
-        imagewebp($image, null, 85);
-        $bytes = (string) ob_get_clean();
-        imagedestroy($image);
-
-        $path = self::AVATAR_DIR.'/'.Str::random(40).'.webp';
-        Storage::disk(self::AVATAR_DISK)->put($path, $bytes);
-
+        $path = app(AvatarProcessor::class)->store($file, self::AVATAR_DIR);
         $old = $user->image;
 
         try {
@@ -131,21 +118,6 @@ final class ProfileService
         if ($path !== null && str_starts_with($path, self::AVATAR_DIR.'/')) {
             DB::afterCommit(fn () => Storage::disk(self::AVATAR_DISK)->delete($path));
         }
-    }
-
-    /** Centre-crops to a square and resizes (bounded output size). */
-    private function squareThumbnail(\GdImage $source, int $size): \GdImage
-    {
-        $w = imagesx($source);
-        $h = imagesy($source);
-        $side = min($w, $h);
-        $target = imagecreatetruecolor($size, $size);
-        imagealphablending($target, false);
-        imagesavealpha($target, true);
-        imagecopyresampled($target, $source, 0, 0, intdiv($w - $side, 2), intdiv($h - $side, 2), $size, $size, $side, $side);
-        imagedestroy($source);
-
-        return $target;
     }
 
     private function profileOf(User $user): Profile

@@ -83,7 +83,7 @@ return [
                     'useTLS' => env('REVERB_SCHEME', 'https') === 'https',
                 ],
                 // Only the user portal opens sockets (admins have no subscriber channels).
-                'allowed_origins' => array_filter(explode(',', (string) env('REVERB_ALLOWED_ORIGINS', parse_url((string) env('APP_URL', 'http://portal.sathiconnect.local'), PHP_URL_HOST)))),
+                'allowed_origins' => array_filter(explode(',', (string) env('REVERB_ALLOWED_ORIGINS', parse_url((string) env('APP_URL', 'http://sathiconnect.local'), PHP_URL_HOST)))),
                 'ping_interval' => env('REVERB_APP_PING_INTERVAL', 60),
                 'activity_timeout' => env('REVERB_APP_ACTIVITY_TIMEOUT', 30),
                 'max_connections' => env('REVERB_APP_MAX_CONNECTIONS'),

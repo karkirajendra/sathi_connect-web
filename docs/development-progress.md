@@ -199,4 +199,176 @@
 
 **Open item for the supervisor:** the algorithm count. A1–A5 are implemented (five methods); A6 only if Phase 7B is built (blueprint §32).
 
-## Phase 6 — Real-time communication · ⏳ not started
+## Phase 6 — Real-time communication · 🔄 backend in progress
+
+**Already implemented in the project:**
+- User-only private broadcast authorization at `/api/v1/user/broadcasting/auth`, with session/CSRF, portal, active-session, verified-email checks and a strict `User` identity channel callback.
+- Conversation list/detail, authorized history with per-conversation cursors and reconnect catch-up, idempotent message send, monotonic read pointer, and own-message tombstones.
+- Per-user event fan-out with IDs only; history rechecks membership, join time, blocks and current account/connection state on every request.
+- Own notification list/read/read-all APIs and after-commit notification broadcasting.
+- `tests/Feature/Chat/MessagingTest.php` covers message access, retries, channel isolation, recipient filtering and notification events (existing suite; not rerun during this continuation).
+
+**Completed in this continuation:**
+- Idempotent message retries now recheck current writable access before returning the stored message. This prevents a revoked/removed sender from using a retry as a stale message read.
+- New messages now create minimal, queued, after-commit in-app notifications for current unblocked recipients. Notification payload contains only conversation/message IDs; message content remains behind the chat history authorization checks.
+- Replaced the temporary Blade/vanilla client with Vue 3 + TypeScript + Inertia 3, Tailwind 4, and Remix Icon Vue components. Chat API calls, realtime subscriptions, and page state live in typed services and a composable.
+- Added the protected Inertia `/chat` page with conversation list, history, read receipts, sending/deleting messages, private Echo subscriptions, reconnect catch-up, and HTTP polling fallback. The client sends same-origin CSRF-protected requests.
+- Added the user notification center with unread counts, mark-read/read-all, periodic refresh fallback, and deep links from message notifications to their conversation.
+- Added the Laravel Inertia adapter and locked frontend dependencies. Removed the build-time remote Bunny font fetch so production asset builds work offline with the existing system font fallback.
+- `npm run typecheck`, `npm run build`, PHP syntax checks, and the protected route listing succeed. No feature tests were run during this continuation.
+
+**Still needed before Phase 6 acceptance:**
+1. Exercise two authenticated browser sessions against Reverb, including reconnect catch-up and polling fallback.
+2. Install/enable the prepared local Apache proxy vhost and exercise Reverb plus the database queue worker.
+3. Run the Chat feature suite and full MySQL suite after these changes.
+
+**Reverb configuration:** local loopback/WebSocket proxy and production WSS settings are documented in `realtime.md`. The installer safely handles the exact older vhost currently installed. Applying it remains pending because this session cannot provide the interactive sudo password required for the Apache reload.
+
+**Acceptance evidence added (backend + real sockets, 2026-12-02):**
+- **Full MySQL suite after all of the above changes: 215 passed / 0 failed / 1,883 assertions** (`php artisan test`), including `MessagingTest` (12 tests, 117 assertions).
+- `MessagingTest` found and fixed two real defects:
+  - In Laravel 13, `activity()->value('status')` returns the cast enum, so every group chat looked read-only.
+  - `NotificationResource` had its own `data` key, so Laravel skipped the `{"data": …}` envelope on single-notification responses. The field is now `payload`.
+- **Real Reverb end-to-end run** (Reverb 1.14 server, app over HTTP, Node 24 WebSocket client using the Pusher protocol, real session login and `/api/v1/user/broadcasting/auth`), with the production origin setting:
+  - own channel auth 200, other user's channel 403;
+  - live `message.created` received ≈ 160 ms after the HTTP send, without reload;
+  - socket payload is IDs only (`type, conversation_id, message_id`), with no body text; the body was then fetched over HTTP with the matching ID;
+  - **network interruption:** the client disconnected, two messages were sent while offline, then it reconnected, re-authorized and caught up on exactly those two with `after_id`;
+  - retry with the same `client_message_id` → 200 and **one** live event only;
+  - the `notification.created` signal from `NewMessageNotification` arrives on the same private channel with IDs only.
+- **WebSocket origin enforcement** (`allowed_origins` = portal host), checked by reading the first frame, because Reverb always completes the HTTP 101 upgrade:
+  - `http://portal.sathiconnect.local` → `pusher:connection_established`;
+  - `http://evil.example` → `pusher:error` 4009;
+  - no Origin header → 4009.
+
+**Remaining for Phase 6 acceptance:**
+1. Two *browser* sessions through the new Vue `/chat` page. The API-level run above covers the same server path, but not the Vue client.
+2. Production WSS behind the Apache proxy (needs the sudo vhost install).
+
+## Phase 7A — Safety, administration, reviews and moderation · ✅ backend complete (2026-12-02)
+
+**User safety (`/api/v1/user`):**
+- `POST reports`: exactly one target, checked by both the request and a DB CHECK. The target must be visible to the reporter: messages only by people who actually **received** them (not the sender, not outsiders), others' drafts are 404, no self-reports. Rate limit 5/hour.
+- `GET reports` and `GET reports/{id}`: own cases only, with the safe projection (status and outcome; no assignee or staff notes).
+- `POST activities/{id}/reviews`: completed activities only, both people active participants, one per pair, 1–5.
+- `GET people/{id}/reviews`: visible reviews, and only when that profile is visible to the viewer.
+
+**Admin API (`/api/v1/admin`, admin host, mandatory MFA, per-route permission), 60 routes:**
+- dashboard (permission-scoped) and analytics (real aggregates);
+- own profile/avatar;
+- users list/detail/suspend/restore;
+- activities and rides list/detail/cancel;
+- report cases: list/detail/assign/start-review/**audited evidence**/resolve/dismiss;
+- reviews hide/restore and moderation-action history;
+- catalogs (categories/interests/locations) list/create/edit/archive/restore, with **no DELETE**;
+- matching versions list/detail/create/activate;
+- staff list/provision (invitation only)/edit/suspend/restore/reset-MFA/roles;
+- roles list/create/edit/archive/restore, permission catalog;
+- audit log (filterable, redacted, typed actors);
+- own admin notifications.
+
+**Guarantees, each covered by tests:**
+- Suspension and activity cancellation use the **same domain services** as users (sessions revoked, future hosting cancelled, seats/memberships withdrawn, participants notified). Restoration resurrects nothing.
+- Every moderation action is an append-only `moderation_actions` row plus an `audit_logs` entry naming the admin. Report evidence is minimal (the reported message ±5 messages of context) and **every read is audited**. There is no general chat browsing, impersonation or user-password reset.
+- **Report scoping:** super-admins and admin managers see all cases. Moderators see unassigned cases and their own, and can assign only to themselves.
+- **No privilege escalation:** nobody grants a role or permission they don't hold, nobody changes their own roles, and only a super-admin grants super-admin or resets another admin's MFA.
+- **Last active super-admin** can be neither suspended nor demoted; checked under a lock on all super-admin rows.
+- Role, permission, MFA and suspension changes revoke the affected admins' sessions (`auth_version`). Sensitive staff operations need a **recent MFA** step-up.
+- The built-in `super_admin` role cannot be renamed, re-permissioned or archived.
+- A category's kind is locked once used. A location used by upcoming activities or rides cannot be moved. Archived catalog rows disappear from public catalogs.
+
+**Tests:** **233 passed / 0 failed / 2,128 assertions** (`SafetyAndModerationTest` 8, `AccessAdministrationTest` 10, plus all earlier suites).
+
+**Fixed during the phase:**
+- An empty `thresholds` object arrived as `null` and caused a 500; it now defaults to `[]`.
+- A test-helper seeding-order bug (the RBAC catalog is now always seeded).
+- The shared avatar pipeline was extracted to `App\Support\Media\AvatarProcessor`, used by user and staff avatars.
+
+**Blueprint Phase 7A acceptance:**
+| Criterion | Status |
+|---|---|
+| Reporter submits a case, moderator sees permitted details, authorized admin suspends or cancels, affected users lose access and get safe notifications, audit identifies the correct admin | ✅ |
+| Unauthorized report/evidence/role actions and last-super-admin removal fail | ✅ |
+
+**Deviations:**
+- `GET /admin/users` search includes email (support need, `users.view` only).
+- Moderator case visibility = unassigned + own (blueprint: "assigned/authorized cases").
+
+## Phase 7B — Optional expense sharing · ✅ backend complete (2026-12-02)
+
+**Completed:**
+- A6 `App\Services\Expense\DebtSettlement`:
+  - greedy largest-debtor/largest-creditor using max-heaps, O(n log n);
+  - deterministic id tie-break and integer paisa only;
+  - at most n − 1 transfers (a valid settlement, **not** claimed to be minimal);
+  - equal split with the remainder given one paisa at a time in ascending id.
+- `ExpenseService` + 8 endpoints:
+  - ledger, record (custom or equal shares, explicit consent), void (creator only), A6 suggestions;
+  - settlements propose / confirm (receiver only) / cancel (pending only).
+- **Scope (MVP):** retained members of published or completed **trip** groups only.
+- **Ledger rules:** it freezes once any settlement is proposed or confirmed. Proposals cannot exceed outstanding debt or credit, *including* pending proposals. Confirmation re-validates under the activity lock. Confirmed records are never reversed.
+
+**Tests:** **243 passed / 0 failed / 2,205 assertions**.
+- `DebtSettlementTest` (6 unit): the blueprint example (Hari and Gita each pay Ram 500 NPR), all balances cleared, ≤ n − 1 transfers, deterministic ties, unbalanced input rejected, remainder distribution.
+- `ExpenseSharingTest` (4): balances sum to 0, suggestions, over-settlement incl. pending, freezing, receiver-only confirmation, no double confirmation or reversal, exact shares, members only, 1001/3 rounding, trip-only, creator-only void.
+
+**Blueprint Phase 7B acceptance:**
+| Criterion | Status |
+|---|---|
+| Balance sums zero, shares match the exact expense total | ✅ |
+| No unauthorized participant expenses | ✅ |
+| No duplicate or over-confirmed transfers | ✅ sequential double confirmation → 409; serialized by the same activity-row lock proven multi-process in `SeatConcurrencyTest`. No separate multi-process settlement race was run. |
+| No actual money movement | ✅ records and suggestions only |
+
+The project can now present **six** computational methods (A1–A6); confirm the counting with the supervisor (blueprint §32).
+
+## Phase 9 — Testing and deployment · 🔄 backend done, release items pending
+
+**Done (2026-12-02):**
+- **Full MySQL suite: 245 passed / 0 failed / 2,214 assertions.**
+- Maintenance scheduler: reset-token purge for both brokers, stale-request cleanup, failed-job pruning.
+- CI workflow (`.github/workflows/ci.yml`). All of its gates pass locally: Pint clean, `composer audit` and `npm audit` clean, `vue-tsc` exit 0.
+- Production runbook in `deployment.md`: env table, first install, systemd units for queue and Reverb, cron, deploy steps, backups/key custody, post-deploy checks.
+- Algorithm evaluation with measured numbers (`algorithm-evaluation.md`).
+
+**Remaining before the final demo:**
+1. Phase 8 UI completion and browser end-to-end checks (frontend workstream: `/chat`, notifications, remaining portal and admin screens).
+2. Apache vhost and WSS proxy install (needs sudo).
+3. A real-user pilot for relevance judgments (precision@5 / nDCG), if the supervisor wants effectiveness claims.
+4. Supervisor decisions: algorithm count (six now implemented) and message/audit retention periods.
+5. First CI run on GitHub after the next push.
+
+## Phase 8 — Admin portal · ✅ first complete version (2026-12-02)
+
+- `sathi_connect-admin`: Vue 3 + TS + Vuetify 4 SPA. The shell is ported from the consultancy admin (owner's choice; reuse register R7–R10), with all business screens written new against `/api/v1/admin`.
+- **Screens:**
+  - sign-in → mandatory two-factor (challenge, first-time enrollment with QR, recovery codes shown once);
+  - dashboard (permission-scoped real counts);
+  - users (search/filter, detail, suspend/restore with reason);
+  - activities and rides (filters, detail, route timeline, moderator cancel);
+  - report cases (assign, start review, **audited evidence**, resolve/dismiss with a reporter-safe outcome, suspend linked to the case);
+  - reviews (hide/restore), moderation history;
+  - catalogs (create/edit/archive/restore, no delete);
+  - matching versions (live sum-to-1 validation, activate);
+  - staff (invitation-only provisioning, roles, MFA reset, suspend; step-up MFA dialog);
+  - roles (permission checkboxes, protected super-admin);
+  - audit log (filters), analytics, account security (profile, password change, recovery-code regeneration).
+- **Serving:** Laravel `Route::domain(admin host)` returns the built `index.html` (no-store, strict CSP), and `public/admin-spa` symlinks the build. No Apache change was needed and the portal host is unaffected.
+- **Checks:** `vue-tsc` 0 errors, build OK, `npm audit` 0, real sign-in flow via Apache verified up to the MFA gate.
+- **Not yet done:** automated browser tests of these screens; the portal home page (frontend workstream).
+
+
+## Local hostnames aligned with the consultancy flow (2026-12-02)
+
+At the project owner's request the hosts now mirror consultancy-web / consultancy-admin:
+
+| Host | Serves | `npm run dev` |
+|---|---|---|
+| `sathiconnect.local` | Laravel: public website, user portal, `/api/v1/{public,user}`, Reverb `/app/` | `sathi_connect-web`: Vite asset server only (`public/hot`); keep browsing `sathiconnect.local` |
+| `portal.sathiconnect.local` | Admin portal: built SPA + `/api/v1/admin` | `sathi_connect-admin`: Vite at `http://portal.sathiconnect.local:5180`, `/api` proxied to Apache |
+| `admin.sathiconnect.local` | Permanent redirect to `portal.sathiconnect.local` | — |
+
+- Changed: `APP_URL`/`ADMIN_URL`/`REVERB_HOST` (`.env`, `.env.example`), config defaults, test host helpers, the Apache vhost and its installer (replaces only the known previous vhost by checksum, keeps a `.previous` copy).
+- Admin Vite `base` is `/` in dev and `/admin-spa/` for builds.
+- Verified: 245 tests pass; admin shell 200 on `portal.sathiconnect.local`; through the dev proxy a wrong password returns `AUTH_FAILED` (CSRF accepted) and a request without the XSRF token returns 419; the dev page renders in headless Chromium.
+- Cookies stay host-only, so `sathiconnect.local` cookies are not sent to `portal.sathiconnect.local` and vice versa.

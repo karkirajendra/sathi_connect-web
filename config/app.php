@@ -55,7 +55,7 @@ return [
     'url' => env('APP_URL', 'http://localhost'),
 
     // Admin portal origin, used for admin-specific email links (Phase 2).
-    'admin_url' => env('ADMIN_URL', 'http://admin.sathiconnect.local'),
+    'admin_url' => env('ADMIN_URL', 'http://portal.sathiconnect.local'),
 
     /*
     |--------------------------------------------------------------------------

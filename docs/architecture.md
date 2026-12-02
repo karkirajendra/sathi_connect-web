@@ -10,8 +10,8 @@ Status: Phase 1 complete (database layer). Later sections describe decisions alr
 | Laravel | 13.45.0 | Project owner directive (the consultancy runs Laravel 12) |
 | Database | MySQL 8.0.46, InnoDB, `utf8mb4_unicode_ci` | Blueprint §2.1 |
 | Web server | Apache 2.4.58 + PHP 8.4-FPM (`proxy_fcgi`) | Existing machine convention |
-| Node / package manager | Node 24.18, pnpm (consultancy convention) | Inspected |
-| Frontend (user/public) | Vue 3 + Inertia 2 in `sathi_connect-web` | Blueprint §2.1, consultancy-web pattern |
+| Node / package manager | Node 24.18, npm with `package-lock.json` | Local development setup |
+| Frontend (user/public) | Vue 3 + TypeScript + Inertia 3 + Tailwind 4 in `sathi_connect-web` | Blueprint §2.1; current Laravel Vue stack |
 | Frontend (admin) | **Separate Vue 3 SPA in `sathi_connect-admin`**, modelled on consultancy-admin | Project owner decision, 2026-12-02 (see Deviations) |
 | Real-time | Laravel Reverb + Echo (consultancy already uses `laravel/reverb`) | Phase 6 |
 | Tests | PHPUnit 12 on MySQL `sathiconnect_testing` | Blueprint §27 (MySQL is the acceptance engine) |
@@ -27,9 +27,9 @@ Status: Phase 1 complete (database layer). Later sections describe decisions alr
 
 | Host | Serves |
 |---|---|
-| `portal.sathiconnect.local` | Public website, user portal, `/api/v1/public`, `/api/v1/user`, user email links |
-| `admin.sathiconnect.local` | Admin SPA (Phase 2+), `/api/v1/admin`, admin email links |
-| `sathiconnect.local` | Redirects to the portal |
+| `sathiconnect.local` | Public website, user portal, `/api/v1/public`, `/api/v1/user`, user email links |
+| `portal.sathiconnect.local` | Admin SPA (Phase 2+), `/api/v1/admin`, admin email links |
+| `admin.sathiconnect.local` | Old admin hostname: permanent redirect to `portal.sathiconnect.local` |
 
 There is one Laravel application and one database. The admin SPA calls `/api/v1/admin` **on its own origin**. Apache routes those paths to Laravel, so authentication remains a host-only session cookie with CSRF. There are no Bearer tokens and nothing in browser storage (blueprint §12.1). Each host gets its own cookie name.
 
@@ -70,7 +70,7 @@ Services, controllers, requests, resources, policies and the matching algorithms
 
 | # | Deviation | Reason | Consequence / required tests |
 |---|---|---|---|
-| D1 | Laravel 13 / PHP ^8.4 rather than the consultancy's Laravel 12 | Project owner directive | Consultancy code is adapted, not copied verbatim. Verify package compatibility (Inertia, Reverb) when they are added. |
+| D1 | Laravel 13 / PHP ^8.4 rather than the consultancy's Laravel 12 | Project owner directive | Consultancy code is adapted, not copied verbatim. Laravel Reverb and Inertia 3 are installed and the Vue frontend builds on this stack. |
 | D2 | Admin portal is a separate Vue SPA repo rather than Inertia pages in the same app | Project owner decision (mirrors consultancy-admin) | Same-origin routing must be configured in Apache (Phase 2). Admin auth stays session + CSRF, with no tokens. Tests: cross-host cookie isolation and CSRF on the admin host. |
 | D3 | Separate portal and admin hostnames | Instruction §4 | Distinct host-only cookie names, and guard-specific URL generation for email links (Phase 2 tests). |
 | D4 | `.local` domains | Existing `/etc/hosts` convention. nsswitch resolves `files` before mDNS. | If mDNS conflicts appear, switch to `.test` and update `virtual-hosts.md`. |

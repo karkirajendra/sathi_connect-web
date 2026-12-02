@@ -6,8 +6,9 @@ namespace App\Http\Resources\Notification;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Notifications\DatabaseNotification;
 
-/** @mixin \Illuminate\Notifications\DatabaseNotification */
+/** @mixin DatabaseNotification */
 final class NotificationResource extends JsonResource
 {
     /** @return array<string, mixed> */
@@ -16,7 +17,8 @@ final class NotificationResource extends JsonResource
         return [
             'id' => $this->id,
             'type' => $this->data['type'] ?? 'notification',
-            'data' => $this->data,
+            // Not named "data": Laravel skips the {"data": …} envelope when a resource has its own "data" key.
+            'payload' => $this->data,
             'read_at' => $this->read_at?->toIso8601ZuluString(),
             'created_at' => $this->created_at?->toIso8601ZuluString(),
         ];

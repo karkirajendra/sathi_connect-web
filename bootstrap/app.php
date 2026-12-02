@@ -9,6 +9,7 @@ use App\Http\Middleware\EnsureAdminPermission;
 use App\Http\Middleware\EnsureAdultConfirmed;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsurePortal;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\PreventRequestForgery;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\UsePortalSessionCookie;
@@ -46,6 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(prepend: [UsePortalSessionCookie::class], replace: [
             FrameworkPreventRequestForgery::class => PreventRequestForgery::class,
         ]);
+        $middleware->web(append: [HandleInertiaRequests::class]);
         $middleware->alias([
             'portal' => EnsurePortal::class,
             'portal.auth' => AuthenticatePortal::class,

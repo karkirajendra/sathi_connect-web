@@ -15,12 +15,12 @@ trait InteractsWithPortals
 {
     protected function userUrl(string $path): string
     {
-        return 'http://portal.sathiconnect.local/'.ltrim($path, '/');
+        return 'http://sathiconnect.local/'.ltrim($path, '/');
     }
 
     protected function adminUrl(string $path): string
     {
-        return 'http://admin.sathiconnect.local/'.ltrim($path, '/');
+        return 'http://portal.sathiconnect.local/'.ltrim($path, '/');
     }
 
     /** Enables MFA directly (fixture) and returns the plain secret. */
@@ -85,6 +85,7 @@ trait InteractsWithPortals
     /** Switches the portal session to $user (logout + login). */
     protected function loginAs(User $user): void
     {
+        $this->postJson($this->adminUrl('api/v1/admin/auth/logout'));
         $this->postJson($this->userUrl('api/v1/user/auth/logout'));
         $this->postJson($this->userUrl('api/v1/user/auth/login'), ['email' => $user->email, 'password' => 'password'])->assertOk();
     }
@@ -93,6 +94,29 @@ trait InteractsWithPortals
     protected function ktm(int $daysAhead, int $hour, int $minute = 0): string
     {
         return now('Asia/Kathmandu')->startOfDay()->addDays($daysAhead)->setTime($hour, $minute)->toIso8601String();
+    }
+
+    /** Creates an MFA-enrolled admin with the given roles. @return array{0: AdminUser, 1: string} */
+    protected function staff(string $email, string ...$roles): array
+    {
+        $this->seed(RbacSeeder::class); // idempotent: permissions + built-in roles always present
+        $admin = AdminUser::factory()->create(['email' => $email]);
+        $admin->roles()->attach(Role::query()->whereIn('name', $roles)->pluck('id'));
+
+        return [$admin, $this->enableMfa($admin)];
+    }
+
+    /** Switches the admin-host session to $admin (password + TOTP), optionally with a fresh step-up MFA. */
+    protected function loginAdmin(AdminUser $admin, string $secret, bool $stepUp = false): void
+    {
+        $this->postJson($this->adminUrl('api/v1/admin/auth/logout'));
+        $this->postJson($this->userUrl('api/v1/user/auth/logout'));
+        $this->postJson($this->adminUrl('api/v1/admin/auth/login'), ['email' => $admin->email, 'password' => 'password'])->assertOk();
+        $this->postJson($this->adminUrl('api/v1/admin/auth/mfa/challenge'), ['code' => $this->freshTotp($admin, $secret)])
+            ->assertOk()->assertJsonPath('data.next_action', 'authenticated');
+        if ($stepUp) {
+            $this->postJson($this->adminUrl('api/v1/admin/auth/confirm-mfa'), ['code' => $this->freshTotp($admin, $secret)])->assertNoContent();
+        }
     }
 
     protected function signedInUser(array $attributes = []): User

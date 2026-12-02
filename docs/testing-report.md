@@ -75,6 +75,24 @@ Real HTTP smoke test: public catalogs and platform → register (201) → profil
 | `SeatConcurrencyTest` (3) | **Two OS processes**, independent MySQL connections, shared start instant, 300 ms in-lock delay: final seat → exactly one winner + `ACTIVITY_FULL`; same request twice → one winner + `REQUEST_NOT_PENDING`, no duplicates; local last spot. Serialization evidence: last finish ≥ 1.8 × delay after start. **Negative control:** with `ActivityLocks` locking removed, the final-seat test fails (here MySQL reported a deadlock between the unlocked inserts). |
 | `RouteMatcherTest` (10, unit) | A4: forward, first hop, reverse, same stop, missing pickup/dropoff, outside window, inclusive boundary, inverted window, exact stop identities |
 
+## Phases 5–7B and Phase 9 (backend)
+
+Latest full run: **`php artisan test` → all passed** (counts below), MySQL 8.0.46, ≈ 260 s.
+
+| Phase | Suites | Highlights |
+|---|---|---|
+| 5 Matching | `InterestSimilarityTest`, `GeoDistanceTest`, `TimeOverlapTest`, `CompatibilityScorerTest`, `RouteMatcherTest` (unit); `RecommendationTest`, `RecommendationScaleTest` | blueprint worked examples (Jaccard 0.6, hike 94.0); London→Paris 343.56 km; strict eligibility; config activation; 500 candidates in ≈ 230–380 ms with 13 queries |
+| 6 Real-time | `MessagingTest` (12) + **real Reverb end-to-end** | IDs-only socket payloads, reconnect catch-up, idempotent retries, block filtering, membership-window history, user-only channel auth; origin allow-list verified via the first WebSocket frame (4009 for foreign/no origin) |
+| 7A Admin/safety | `SafetyAndModerationTest` (8), `AccessAdministrationTest` (10) | received-only message reports, audited evidence, suspension cascade, report scoping, no escalation, last super-admin, protected role, step-up MFA, catalog/matching admin |
+| 7B Expenses | `DebtSettlementTest` (6 unit), `ExpenseSharingTest` (4) | blueprint Ram/Sita/Hari/Gita example; over-settlement incl. pending; freeze; receiver-only confirmation; exact shares and rounding |
+| 9 Maintenance | `MaintenanceCommandsTest` (2) | stale request cleanup; schedule registered |
+
+**Real defects found by these suites and fixed:**
+- Laravel 13 `value()` returns cast enums (group chats looked read-only).
+- A resource with its own `data` key loses the response envelope (notifications).
+- `MatchingSetting` was missing from the enforced morph map.
+- An empty JSON object arrived as `null` (matching thresholds).
+
 ## Not yet tested (later phases)
 
-Feature APIs, concurrency (final-seat race), algorithms, real-time and frontend. See `development-progress.md`.
+Browser end-to-end (Vue pages by the frontend workstream), production WSS, concurrency (final-seat race), algorithms, real-time and frontend. See `development-progress.md`.

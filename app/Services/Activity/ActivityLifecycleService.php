@@ -9,13 +9,17 @@ use App\Enums\Activity\JoinRequestStatus;
 use App\Enums\Activity\MemberRole;
 use App\Enums\Activity\MemberStatus;
 use App\Enums\Ride\ReservationStatus;
+use App\Enums\Safety\ModerationActionType;
 use App\Exceptions\ApiException;
 use App\Models\Activity\Activity;
 use App\Models\Activity\ActivityMember;
 use App\Models\Activity\JoinRequest;
+use App\Models\AdminUser\AdminUser;
 use App\Models\Ride\RideReservation;
+use App\Models\Safety\Report;
 use App\Models\User\User;
 use App\Notifications\Activity\ActivityNotification;
+use App\Services\Admin\ModerationRecorder;
 use App\Services\Audit\AuditLogger;
 use App\Services\Chat\GroupConversationService;
 use App\Support\Database\Tx;
@@ -47,6 +51,30 @@ final class ActivityLifecycleService
         });
 
         $this->notifyParticipants($cancelled, 'cancelled', $reason);
+
+        return $cancelled;
+    }
+
+    /**
+     * Admin cancellation (blueprint §22.2): the same transition as a host
+     * cancellation, attributed to the admin, with a moderation record. The
+     * host is notified too.
+     */
+    public function cancelByAdmin(AdminUser $admin, Activity $activity, string $reason, ?Report $report): Activity
+    {
+        $cancelled = Tx::run(function () use ($admin, $activity, $reason, $report): Activity {
+            [$activity] = $this->locks->lock((int) $activity->id);
+            $previous = $activity->status->value;
+            $this->applyCancellation($activity, $reason, null);
+            app(ModerationRecorder::class)->record(
+                $admin, ModerationActionType::ActivityCancelled, $activity, $reason, $previous, 'cancelled', $report,
+            );
+
+            return $activity;
+        });
+
+        $this->notifyParticipants($cancelled, 'cancelled_by_moderator', null);
+        User::query()->find($cancelled->host_user_id)?->notify(ActivityNotification::make('cancelled_by_moderator', $cancelled));
 
         return $cancelled;
     }

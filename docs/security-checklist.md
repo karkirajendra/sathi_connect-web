@@ -36,3 +36,7 @@ Status legend: ✅ done and tested · 🟡 partially in place · ⏳ planned pha
 | S30 | Draft activities/rides invisible to non-hosts (404); host-only operations 403/404; nested request IDs scoped to their activity | ✅ | `ActivityWorkflowTest`, `RideSharingTest` |
 | S31 | Rides cannot bypass reservation logic through the generic join path; contribution forced to 0 (no payments) | ✅ | `RideSharingTest` |
 | S32 | No blocked pair enters the same group at acceptance time | ✅ | `test_acceptance_refuses_a_requester_blocked_with_an_existing_member` |
+| S33 | Report targets restricted to what the reporter could see (message: actual recipients only); reporters never see staff data | ✅ | `SafetyAndModerationTest` |
+| S34 | Moderation evidence minimal (±5 messages) and every read audited; no general chat browsing, impersonation or user-password reset in the admin API | ✅ | `test_moderator_case_workflow_with_audited_minimal_evidence` |
+| S35 | RBAC: no escalation, no self role change, last active super-admin protected under lock, super_admin role protected, step-up MFA for sensitive staff actions, sessions revoked on authority change | ✅ | `AccessAdministrationTest` |
+| S36 | Real-time: user-only channel auth, own channel only, IDs-only payloads, WebSocket origin allow-list (foreign/no origin → 4009) | ✅ | `MessagingTest` + real Reverb end-to-end run |

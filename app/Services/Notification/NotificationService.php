@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Notification;
 
+use App\Exceptions\ApiException;
 use App\Models\AdminUser\AdminUser;
 use App\Models\User\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -24,7 +25,7 @@ final class NotificationService
     public function markRead(User|AdminUser $identity, string $id): DatabaseNotification
     {
         $notification = $identity->notifications()->whereKey($id)->first()
-            ?? throw new \App\Exceptions\ApiException('Resource not found.', 'NOT_FOUND', Response::HTTP_NOT_FOUND);
+            ?? throw new ApiException('Resource not found.', 'NOT_FOUND', Response::HTTP_NOT_FOUND);
         $notification->markAsRead();
 
         return $notification;

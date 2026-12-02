@@ -10,3 +10,4 @@
 - **Emails are queued** (`ShouldQueue`, after commit). Locally, run `php artisan queue:work`. `MAIL_MAILER=log` writes messages to `storage/logs` until SMTP is configured.
 - **Auth screens are not built yet.** The reset-password and email-verification link pages are minimal Blade pages that call the JSON API. The Vue user portal and admin SPA screens come next.
 - **The rate-limit cache uses the default cache store** (`database` locally). With multiple app servers, use a shared store (Redis) so limits are global.
+- **Folder name with a trailing space:** Apache + PHP-FPM cannot serve paths containing a space, because the path is URL-encoded and FPM reports "Primary script unknown". Local Apache therefore serves via the symlink `/var/www/html/sathiconnect`. Renaming the folder would remove the workaround.

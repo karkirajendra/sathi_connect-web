@@ -10,8 +10,8 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery as BasePreventRe
  * Laravel 13 request-forgery protection: a state-changing request passes when
  * the CSRF token matches OR the browser reports `Sec-Fetch-Site: same-origin`.
  *
- * `allowSameSite` stays OFF: portal.sathiconnect.local and
- * admin.sathiconnect.local are the same *site* but different *origins*, so a
+ * `allowSameSite` stays OFF: sathiconnect.local and
+ * portal.sathiconnect.local are the same *site* but different *origins*, so a
  * page on one portal must not be able to forge requests to the other.
  *
  * Tests may opt IN to enforcement (`sathi.testing.enforce_csrf`) to prove

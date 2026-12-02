@@ -121,3 +121,41 @@ Every item carries a `match` block:
  "components": {"interests": 0.8, "location": 0.9, "time": 1.0, "budget": 1.0, "experience": 1.0}}
 ```
 `meta`: `candidate_limit, truncated, configuration_version` (or `configuration_versions` for activities), `disclaimer`, pagination. The response is 503 `MATCHING_NOT_CONFIGURED` when no active version exists. Scores are preference matches only: not probabilities, not safety, not friendship.
+
+## Safety — `/api/v1/user/*` (Phase 7)
+| Method | Path | Input | Notes |
+|---|---|---|---|
+| POST | `reports` | exactly one of `reported_user_id \| activity_id \| message_id`; `reason_code` (harassment, misleading_activity, spam, impersonation, inappropriate_content, safety_concern, other); `details?` ≤ 1000 | 201; target must be visible to the reporter (messages: received only); 5/hour |
+| GET | `reports`, `reports/{id}` | — | own only: `{id, target_type, reason_code, status, outcome, created_at, resolved_at}` |
+| POST | `activities/{id}/reviews` | `reviewee_user_id, rating 1–5, comment? ≤ 500` | completed activity, both active participants; 409 `REVIEW_EXISTS` / `ACTIVITY_NOT_COMPLETED`; 403 `NOT_PARTICIPANTS` |
+| GET | `people/{id}/reviews` | — | visible reviews; 404 unless the profile is visible |
+
+## Administration — `/api/v1/admin/*` (Phase 7, admin host, MFA, `portal.auth` + permission)
+| Permission | Endpoints |
+|---|---|
+| (any admin) | `GET dashboard` (scoped by permissions), `GET\|PATCH profile`, `POST\|DELETE profile/avatar`, notifications |
+| `users.view` | `GET users` (`q, active, verified, location_id`), `GET users/{id}`, `GET analytics` |
+| `users.suspend` | `POST users/{id}/suspend`, `POST users/{id}/restore` — `{reason, report_id?}` |
+| `activities.moderate` | `GET activities` (`status, kind, from, to, q, host_user_id`), `GET activities/{id}`, `POST activities/{id}/cancel {reason, report_id?}`, `GET rides`, `GET rides/{id}`, `GET reviews`, `POST reviews/{id}/hide\|restore {reason, report_id?}` |
+| `reports.manage` | `GET reports` (`status, mine`), `GET reports/{id}`, `POST reports/{id}/assign {admin_user_id}`, `POST reports/{id}/start-review`, `GET reports/{id}/evidence` (audited), `POST reports/{id}/resolve\|dismiss {reason, outcome}`, `GET moderation-actions` |
+| `catalog.view` / `catalog.manage` | `GET catalog/{categories\|interests\|locations}`; `POST`, `PATCH {id}`, `POST {id}/archive\|restore` (no DELETE) |
+| `matching.view` / `matching.manage` | `GET matching-settings[/{id}]`; `POST matching-settings {mode, weights, thresholds}` (inactive, validated), `POST matching-settings/{id}/activate` |
+| `admins.manage` | `GET\|POST admins`, `GET\|PATCH admins/{id}`, `POST admins/{id}/suspend\|restore {reason}` (recent MFA), `POST admins/{id}/reset-mfa {reason}` (super-admin + recent MFA) |
+| `roles.manage` | `PUT admins/{id}/roles {role_ids}` (recent MFA), `GET\|POST roles`, `PATCH roles/{id}`, `POST roles/{id}/archive\|restore`, `GET permissions` |
+| `audit.view` | `GET audit-logs` (`action` prefix, `actor_type`, `actor_id`, `from`, `to`) |
+
+Errors specific to administration: 403 `PRIVILEGE_ESCALATION`, `SELF_ESCALATION`, `PROTECTED_ROLE`, `SELF_ACTION`, `REAUTH_REQUIRED`; 409 `LAST_SUPER_ADMIN`, `REPORT_STATE_CONFLICT`, `REVIEW_STATE_CONFLICT`, `CATEGORY_KIND_LOCKED`, `LOCATION_IN_USE`, `ALREADY_SUSPENDED`.
+
+## Expenses (optional 7B) — `/api/v1/user/activities/{trip}/*`
+Retained members of a published or completed **trip** only (others: 404; non-trip: 409 `EXPENSES_NOT_AVAILABLE`). Amounts are integer paisa, NPR. Nothing here moves money.
+
+| Method | Path | Input | Notes |
+|---|---|---|---|
+| GET | `expenses` | — | `{currency, frozen, balances[{user_id, balance_minor}], expenses[…]}`; balances sum to 0 |
+| POST | `expenses` | `title, amount_minor, paid_by_user_id, consent_confirmed: true`, and **either** `shares[{user_id, amount_minor}]` (must sum exactly; 422 `SHARES_MISMATCH`) **or** `participant_ids[]` (equal split, remainder by ascending id) | members only (422 `NOT_A_MEMBER`); 409 `LEDGER_FROZEN` once a settlement exists |
+| POST | `expenses/{id}/void` | — | creator only; not when frozen |
+| GET | `settlement-suggestions` | — | A6: `[{from, to, amount}]` |
+| GET | `settlements` | — | |
+| POST | `settlements` | `to_user_id, amount_minor` | payer = you; ≤ outstanding incl. pending (409 `OVER_SETTLEMENT`) |
+| POST | `settlements/{id}/confirm` | — | receiver only; re-validated; 409 if not pending |
+| POST | `settlements/{id}/cancel` | — | payer or receiver, pending only |

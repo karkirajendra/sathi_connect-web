@@ -66,7 +66,8 @@ final class ChatAccess
         }
 
         if ($conversation->kind === ConversationKind::Activity) {
-            return $conversation->activity()->value('status') === ActivityStatus::Published->value;
+            // first() (not value()): value() returns the CAST enum in Laravel 13.
+            return $conversation->activity()->first()?->status === ActivityStatus::Published;
         }
 
         $connection = $conversation->connection()->first();

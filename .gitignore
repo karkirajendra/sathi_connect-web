@@ -25,3 +25,6 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Admin SPA build (symlink to ../sathi_connect-admin/dist)
+/public/admin-spa
