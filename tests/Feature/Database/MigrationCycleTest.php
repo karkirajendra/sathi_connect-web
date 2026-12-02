@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Database;
+
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+/**
+ * Phase 1 acceptance: clean MySQL migration, complete rollback and
+ * re-migration. Runs outside RefreshDatabase (DDL auto-commits in MySQL) and
+ * always leaves the test schema freshly migrated.
+ */
+final class MigrationCycleTest extends TestCase
+{
+    /** Domain + framework tables in blueprint batch order 1A–1F. */
+    private const array TABLES = [
+        'users', 'password_reset_tokens', 'sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs',
+        'admin_users', 'admin_password_reset_tokens', 'admin_permissions', 'admin_roles', 'admin_permission_role', 'admin_role_user', 'audit_logs',
+        'locations', 'interests', 'activity_categories', 'profiles', 'user_interests', 'user_category_preferences', 'availabilities', 'matching_settings',
+        'activities', 'activity_interests', 'itinerary_stops', 'join_requests', 'activity_members', 'rides', 'ride_stops', 'ride_reservations',
+        'connections', 'blocks', 'conversations', 'conversation_members', 'messages', 'notifications',
+        'reports', 'reviews', 'moderation_actions',
+        'expenses', 'expense_shares', 'settlements',
+    ];
+
+    public function test_fresh_migrate_full_rollback_and_remigrate_on_mysql(): void
+    {
+        $this->assertSame(0, Artisan::call('migrate:fresh', ['--force' => true]));
+        $this->assertTablesExist();
+
+        $this->assertSame(0, Artisan::call('migrate:reset', ['--force' => true]));
+        foreach (self::TABLES as $table) {
+            $this->assertFalse(Schema::hasTable($table), "Rollback left table {$table}");
+        }
+
+        $this->assertSame(0, Artisan::call('migrate', ['--force' => true]));
+        $this->assertTablesExist();
+
+        // Partial rollback (1F expenses + 1E safety) step-by-step must also be clean.
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 2, '--force' => true]));
+        $this->assertFalse(Schema::hasTable('expenses'));
+        $this->assertTrue(Schema::hasTable('notifications'));
+        $this->assertSame(0, Artisan::call('migrate', ['--force' => true]));
+        $this->assertTablesExist();
+    }
+
+    public function test_no_plaintext_secret_columns_exist(): void
+    {
+        Artisan::call('migrate', ['--force' => true]);
+
+        foreach (['users', 'admin_users'] as $table) {
+            $columns = Schema::getColumnListing($table);
+            $this->assertNotContains('mfa_authentication_image', $columns);
+            $this->assertNotContains('plain_password', $columns);
+            $this->assertNotContains('user_type', $columns);
+            $this->assertNotContains('access_type', $columns);
+            $this->assertSame('text', Schema::getColumnType($table, 'mfa_secret_code'), 'MFA secret holds ciphertext (TEXT)');
+        }
+    }
+
+    private function assertTablesExist(): void
+    {
+        foreach (self::TABLES as $table) {
+            $this->assertTrue(Schema::hasTable($table), "Missing table {$table}");
+        }
+    }
+}

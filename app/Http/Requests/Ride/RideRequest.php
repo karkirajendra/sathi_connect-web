@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Ride;
+
+use App\DTOs\Ride\RideData;
+use App\Enums\Catalog\CategoryKind;
+use App\Enums\Ride\VehicleType;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+/**
+ * POST /rides and PATCH /rides/{ride}. Free planned carpools only:
+ * contribution must be 0 (no payments, no commission). 2–10 ordered stops at
+ * distinct public locations with strictly increasing estimated times.
+ */
+final class RideRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        $req = $this->isMethod('post') ? 'required' : 'sometimes';
+
+        return [
+            'category_id' => ['sometimes', 'integer', Rule::exists('activity_categories', 'id')->where('is_active', true)->where('kind', CategoryKind::Ride->value)],
+            'title' => [$req, 'string', 'min:3', 'max:150'],
+            'description' => [$req, 'string', 'min:10', 'max:5000'],
+            'vehicle_type' => [$req, Rule::enum(VehicleType::class)],
+            'passenger_seats' => [$req, 'integer', 'min:1', 'max:6'],
+            'contribution_minor' => ['sometimes', 'integer', 'in:0'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:300'],
+            'stops' => [$req, 'array', 'min:2', 'max:10'],
+            'stops.*.location_id' => ['required', 'integer', 'distinct', Rule::exists('locations', 'id')->where('is_active', true)],
+            'stops.*.estimated_at' => ['required', 'date', 'after:now', 'before:+1 year'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'contribution_minor.in' => 'Rides are free planned carpools; cost sharing is not enabled.',
+            'stops.*.location_id.distinct' => 'A route cannot visit the same stop twice.',
+        ];
+    }
+
+    public function toDto(): RideData
+    {
+        return RideData::fromArray($this->validated());
+    }
+}

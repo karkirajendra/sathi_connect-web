@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Rbac;
+
+use App\Models\Rbac\Role;
+
+/**
+ * Fixed, server-defined admin permission catalog (blueprint section 12.3) and
+ * the built-in role bundles. Permissions are seeded, never created via API.
+ */
+final class AdminPermissions
+{
+    public const string USERS_VIEW = 'users.view';
+
+    public const string USERS_SUSPEND = 'users.suspend';
+
+    public const string ACTIVITIES_MODERATE = 'activities.moderate';
+
+    public const string REPORTS_MANAGE = 'reports.manage';
+
+    public const string CATALOG_VIEW = 'catalog.view';
+
+    public const string CATALOG_MANAGE = 'catalog.manage';
+
+    public const string MATCHING_VIEW = 'matching.view';
+
+    public const string MATCHING_MANAGE = 'matching.manage';
+
+    public const string ADMINS_MANAGE = 'admins.manage';
+
+    public const string ROLES_MANAGE = 'roles.manage';
+
+    public const string AUDIT_VIEW = 'audit.view';
+
+    /** @return array<string, array{module: string, description: string}> */
+    public static function all(): array
+    {
+        return [
+            self::USERS_VIEW => ['module' => 'users', 'description' => 'View public user accounts (no credentials).'],
+            self::USERS_SUSPEND => ['module' => 'users', 'description' => 'Suspend or restore public users with a reason.'],
+            self::ACTIVITIES_MODERATE => ['module' => 'activities', 'description' => 'View and cancel activities/rides; moderate reviews.'],
+            self::REPORTS_MANAGE => ['module' => 'reports', 'description' => 'Handle authorized report cases and evidence.'],
+            self::CATALOG_VIEW => ['module' => 'catalog', 'description' => 'Read categories, interests and locations.'],
+            self::CATALOG_MANAGE => ['module' => 'catalog', 'description' => 'Create, edit, archive and restore catalog entries.'],
+            self::MATCHING_VIEW => ['module' => 'matching', 'description' => 'Read matching configuration versions.'],
+            self::MATCHING_MANAGE => ['module' => 'matching', 'description' => 'Create and activate matching configuration versions.'],
+            self::ADMINS_MANAGE => ['module' => 'access', 'description' => 'Provision and manage staff accounts.'],
+            self::ROLES_MANAGE => ['module' => 'access', 'description' => 'Manage roles and role assignments.'],
+            self::AUDIT_VIEW => ['module' => 'audit', 'description' => 'Review redacted audit logs.'],
+        ];
+    }
+
+    /**
+     * Built-in roles. super_admin is granted every permission explicitly (and
+     * also bypasses checks in HasAdminRoles).
+     *
+     * @return array<string, array{description: string, permissions: list<string>}>
+     */
+    public static function roles(): array
+    {
+        return [
+            Role::SUPER_ADMIN => [
+                'description' => 'Full platform administration, staff and role management.',
+                'permissions' => array_keys(self::all()),
+            ],
+            Role::ADMIN_MANAGER => [
+                'description' => 'Operations: users, moderation, catalogs, matching and audit review.',
+                'permissions' => [
+                    self::USERS_VIEW, self::USERS_SUSPEND, self::ACTIVITIES_MODERATE, self::REPORTS_MANAGE,
+                    self::CATALOG_VIEW, self::CATALOG_MANAGE, self::MATCHING_VIEW, self::MATCHING_MANAGE, self::AUDIT_VIEW,
+                ],
+            ],
+            Role::MODERATOR => [
+                'description' => 'Report handling and content moderation; read-only catalogs.',
+                'permissions' => [
+                    self::USERS_VIEW, self::ACTIVITIES_MODERATE, self::REPORTS_MANAGE, self::CATALOG_VIEW, self::MATCHING_VIEW,
+                ],
+            ],
+        ];
+    }
+}

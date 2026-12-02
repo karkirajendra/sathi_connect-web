@@ -1,0 +1,127 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * /api/v1/user — public-user JSON API on the portal host (web + portal:user).
+ * Feature endpoints (Phase 3+) go below, behind `portal.auth` (+ `portal.verified`).
+ */
+
+use App\Http\Controllers\Api\V1\Activity\ActivityController;
+use App\Http\Controllers\Api\V1\Activity\MembershipController;
+use App\Http\Controllers\Api\V1\Auth\MfaController;
+use App\Http\Controllers\Api\V1\Chat\ConversationController;
+use App\Http\Controllers\Api\V1\Notification\NotificationController;
+use App\Http\Controllers\Api\V1\Auth\RegisterController;
+use App\Http\Controllers\Api\V1\Matching\RecommendationController;
+use App\Http\Controllers\Api\V1\Ride\ReservationController;
+use App\Http\Controllers\Api\V1\Ride\RideController;
+use App\Http\Controllers\Api\V1\User\AvailabilityController;
+use App\Http\Controllers\Api\V1\User\BlockController;
+use App\Http\Controllers\Api\V1\User\ConnectionController;
+use App\Http\Controllers\Api\V1\User\DashboardController;
+use App\Http\Controllers\Api\V1\User\PeopleController;
+use App\Http\Controllers\Api\V1\User\ProfileController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('auth')->name('auth.')->group(function (): void {
+    Route::post('register', RegisterController::class)->middleware('throttle:register')->name('register');
+
+    require __DIR__.'/auth.php';
+
+    // Users may disable optional MFA; admins cannot (route absent on admin API).
+    Route::delete('mfa', [MfaController::class, 'disable'])->middleware(['portal.auth', 'throttle:sensitive'])->name('mfa.disable');
+});
+
+/*
+ * Phase 3 — profile, availability, discovery, connections, blocks (blueprint §15).
+ * Profile completion works before adult confirmation; everything else needs
+ * an active, verified, adult-confirmed identity.
+ */
+Route::middleware(['portal.auth', 'portal.verified'])->group(function (): void {
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->whereUuid('notification')->name('notifications.read');
+
+    Route::get('profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update');
+
+    Route::middleware('user.adult')->group(function (): void {
+        Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+        Route::post('profile/avatar', [ProfileController::class, 'storeAvatar'])->middleware('throttle:sensitive')->name('profile.avatar.store');
+        Route::delete('profile/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
+        Route::put('profile/interests', [ProfileController::class, 'interests'])->name('profile.interests');
+        Route::put('profile/categories', [ProfileController::class, 'categories'])->name('profile.categories');
+        Route::patch('profile/privacy', [ProfileController::class, 'privacy'])->name('profile.privacy');
+        Route::get('profile/availability', [AvailabilityController::class, 'index'])->name('profile.availability.index');
+        Route::put('profile/availability', [AvailabilityController::class, 'replace'])->name('profile.availability.replace');
+        Route::post('profile/close-account', [ProfileController::class, 'close'])->middleware('throttle:sensitive')->name('profile.close');
+
+        Route::middleware('throttle:discovery')->group(function (): void {
+            Route::get('people', [PeopleController::class, 'index'])->name('people.index');
+            Route::get('people/{user}', [PeopleController::class, 'show'])->whereNumber('user')->name('people.show');
+        });
+
+        // Phase 5 — ranked, explained recommendations (blueprint §18–§19).
+        Route::middleware('throttle:discovery')->prefix('recommendations')->name('recommendations.')->group(function (): void {
+            Route::get('people', [RecommendationController::class, 'people'])->name('people');
+            Route::get('activities', [RecommendationController::class, 'activities'])->name('activities');
+            Route::get('rides', [RecommendationController::class, 'rides'])->name('rides');
+        });
+
+        Route::get('connections', [ConnectionController::class, 'index'])->name('connections.index');
+        Route::post('connections', [ConnectionController::class, 'store'])->middleware('throttle:requests')->name('connections.store');
+        Route::post('connections/{connection}/accept', [ConnectionController::class, 'accept'])->name('connections.accept');
+        Route::post('connections/{connection}/reject', [ConnectionController::class, 'reject'])->name('connections.reject');
+        Route::post('connections/{connection}/cancel', [ConnectionController::class, 'cancel'])->name('connections.cancel');
+        Route::post('connections/{connection}/disconnect', [ConnectionController::class, 'disconnect'])->name('connections.disconnect');
+
+        // Phase 4 — activities, trips, rides (blueprint §17). Static paths before parameters.
+        Route::get('activities', [ActivityController::class, 'index'])->middleware('throttle:discovery')->name('activities.index');
+        Route::get('activities/mine', [ActivityController::class, 'mine'])->name('activities.mine');
+        Route::post('activities', [ActivityController::class, 'store'])->middleware('throttle:requests')->name('activities.store');
+        Route::get('join-requests', [MembershipController::class, 'mine'])->name('join-requests.index');
+
+        Route::prefix('activities/{activity}')->whereNumber('activity')->name('activities.')->group(function (): void {
+            Route::get('/', [ActivityController::class, 'show'])->name('show');
+            Route::patch('/', [ActivityController::class, 'update'])->name('update');
+            Route::put('itinerary', [ActivityController::class, 'itinerary'])->name('itinerary');
+            Route::post('publish', [ActivityController::class, 'publish'])->name('publish');
+            Route::post('cancel', [ActivityController::class, 'cancel'])->name('cancel');
+            Route::post('complete', [ActivityController::class, 'complete'])->name('complete');
+            Route::get('members', [MembershipController::class, 'members'])->name('members');
+            Route::get('requests', [MembershipController::class, 'requests'])->name('requests.index');
+            Route::post('requests', [MembershipController::class, 'join'])->middleware('throttle:requests')->name('requests.store');
+            Route::post('requests/{joinRequest}/accept', [MembershipController::class, 'accept'])->whereNumber('joinRequest')->name('requests.accept');
+            Route::post('requests/{joinRequest}/reject', [MembershipController::class, 'reject'])->whereNumber('joinRequest')->name('requests.reject');
+            Route::post('requests/{joinRequest}/cancel', [MembershipController::class, 'cancel'])->whereNumber('joinRequest')->name('requests.cancel');
+            Route::post('leave', [MembershipController::class, 'leave'])->name('leave');
+            Route::post('members/{user}/remove', [MembershipController::class, 'remove'])->whereNumber('user')->name('members.remove');
+        });
+
+        Route::get('rides', [RideController::class, 'index'])->middleware('throttle:discovery')->name('rides.index');
+        Route::get('rides/reservations/mine', [ReservationController::class, 'mine'])->name('rides.reservations.mine');
+        Route::post('rides', [RideController::class, 'store'])->middleware('throttle:requests')->name('rides.store');
+        Route::prefix('rides/{ride}')->whereNumber('ride')->name('rides.')->group(function (): void {
+            Route::get('/', [RideController::class, 'show'])->name('show');
+            Route::patch('/', [RideController::class, 'update'])->name('update');
+            Route::post('requests', [ReservationController::class, 'store'])->middleware('throttle:requests')->name('requests.store');
+            Route::get('reservations', [ReservationController::class, 'index'])->name('reservations.index');
+        });
+
+        // Phase 6 — messaging and notifications (blueprint §21). No create/add-member endpoints by design.
+        Route::get('conversations', [ConversationController::class, 'index'])->name('conversations.index');
+        Route::prefix('conversations/{conversation}')->whereNumber('conversation')->name('conversations.')->group(function (): void {
+            Route::get('/', [ConversationController::class, 'show'])->name('show');
+            Route::get('messages', [ConversationController::class, 'messages'])->name('messages.index');
+            Route::post('messages', [ConversationController::class, 'send'])->middleware('throttle:messages')->name('messages.store');
+            Route::post('read', [ConversationController::class, 'read'])->name('read');
+            Route::delete('messages/{message}', [ConversationController::class, 'destroy'])->whereNumber('message')->name('messages.destroy');
+        });
+
+        Route::get('blocks', [BlockController::class, 'index'])->name('blocks.index');
+        Route::post('blocks', [BlockController::class, 'store'])->middleware('throttle:requests')->name('blocks.store');
+        Route::delete('blocks/{user}', [BlockController::class, 'destroy'])->whereNumber('user')->name('blocks.destroy');
+    });
+});

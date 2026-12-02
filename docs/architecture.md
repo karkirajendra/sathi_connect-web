@@ -1,0 +1,77 @@
+# Architecture
+
+Status: Phase 1 complete (database layer). Later sections describe decisions already taken, so later phases stay consistent.
+
+## Stack (pinned after inspection)
+
+| Layer | Version / choice | Source of decision |
+|---|---|---|
+| PHP | 8.4.28 (composer `"php": "^8.4"`) | Project owner directive |
+| Laravel | 13.45.0 | Project owner directive (the consultancy runs Laravel 12) |
+| Database | MySQL 8.0.46, InnoDB, `utf8mb4_unicode_ci` | Blueprint §2.1 |
+| Web server | Apache 2.4.58 + PHP 8.4-FPM (`proxy_fcgi`) | Existing machine convention |
+| Node / package manager | Node 24.18, pnpm (consultancy convention) | Inspected |
+| Frontend (user/public) | Vue 3 + Inertia 2 in `sathi_connect-web` | Blueprint §2.1, consultancy-web pattern |
+| Frontend (admin) | **Separate Vue 3 SPA in `sathi_connect-admin`**, modelled on consultancy-admin | Project owner decision, 2026-12-02 (see Deviations) |
+| Real-time | Laravel Reverb + Echo (consultancy already uses `laravel/reverb`) | Phase 6 |
+| Tests | PHPUnit 12 on MySQL `sathiconnect_testing` | Blueprint §27 (MySQL is the acceptance engine) |
+
+## Repositories and hosts
+
+```
+/var/www/html/sathi-connect /          ← note: directory name has a trailing space
+├── SathiConnect_Project_Blueprint.md
+├── sathi_connect-web/    Laravel 13 app: ALL backend logic, DB, APIs, public + user portal (Inertia)
+└── sathi_connect-admin/  Admin Vue SPA (Phase 2+); no backend of its own
+```
+
+| Host | Serves |
+|---|---|
+| `portal.sathiconnect.local` | Public website, user portal, `/api/v1/public`, `/api/v1/user`, user email links |
+| `admin.sathiconnect.local` | Admin SPA (Phase 2+), `/api/v1/admin`, admin email links |
+| `sathiconnect.local` | Redirects to the portal |
+
+There is one Laravel application and one database. The admin SPA calls `/api/v1/admin` **on its own origin**. Apache routes those paths to Laravel, so authentication remains a host-only session cookie with CSRF. There are no Bearer tokens and nothing in browser storage (blueprint §12.1). Each host gets its own cookie name.
+
+## Modular monolith layout (implemented so far)
+
+```
+app/
+  Enums/{Activity,Catalog,Chat,Expense,Matching,Ride,Safety,Social}/   backed enums (statuses, kinds)
+  Models/
+    User/{User,Profile,Availability}        guard `web`
+    AdminUser/AdminUser                     guard `admin`
+    Rbac/{Role,Permission,Concerns/HasAdminRoles}
+    Audit/AuditLog                          append-only
+    Catalog/{Location,Interest,ActivityCategory}
+    Matching/MatchingSetting                immutable versions
+    Activity/{Activity,ActivityMember,JoinRequest,ItineraryStop}
+    Ride/{Ride,RideStop,RideReservation}
+    Social/{Connection,Block}
+    Chat/{Conversation,ConversationMember,Message}
+    Safety/{Report,Review,ModerationAction}
+    Expense/{Expense,ExpenseShare,Settlement}   optional (Phase 7B)
+    Concerns/{HasAuthIdentity,AppendOnly}
+  Support/Database/SchemaConstraints        CHECK-constraint helper for migrations
+  Support/Rbac/AdminPermissions             fixed permission catalog + built-in roles
+```
+
+Services, controllers, requests, resources, policies and the matching algorithms arrive in Phases 2–5, following the blueprint §2.3 structure: thin controllers, services own transactions, policies own access, resources own exposed fields.
+
+## Cross-cutting rules already in force
+
+- **Two identities, never merged:** `users` and `admin_users` are separate tables, models, guards (`web`, `admin`), providers and brokers (`users`, `admins`). The two models share a code trait (`HasAuthIdentity`) but never a table.
+- **Enforced morph map:** `user`, `admin`, `activity`, … are stored as aliases, never class names. User #1 and admin #1 never collide.
+- **Strict Eloquent outside production:** lazy loading, silently discarded mass assignment and missing-attribute access all throw.
+- **UTC everywhere** (`config('app.timezone') = UTC`). Display default `config('app.display_timezone') = Asia/Kathmandu`. Convert incoming instants with `->utc()` before saving (see security checklist S12).
+- **Database-level integrity first:** see `database-design.md` for the invariants MySQL enforces versus those services must enforce.
+
+## Deviations from the blueprint (recorded per §15)
+
+| # | Deviation | Reason | Consequence / required tests |
+|---|---|---|---|
+| D1 | Laravel 13 / PHP ^8.4 rather than the consultancy's Laravel 12 | Project owner directive | Consultancy code is adapted, not copied verbatim. Verify package compatibility (Inertia, Reverb) when they are added. |
+| D2 | Admin portal is a separate Vue SPA repo rather than Inertia pages in the same app | Project owner decision (mirrors consultancy-admin) | Same-origin routing must be configured in Apache (Phase 2). Admin auth stays session + CSRF, with no tokens. Tests: cross-host cookie isolation and CSRF on the admin host. |
+| D3 | Separate portal and admin hostnames | Instruction §4 | Distinct host-only cookie names, and guard-specific URL generation for email links (Phase 2 tests). |
+| D4 | `.local` domains | Existing `/etc/hosts` convention. nsswitch resolves `files` before mDNS. | If mDNS conflicts appear, switch to `.test` and update `virtual-hosts.md`. |
+| D5 | Database-level schema additions | Stronger integrity (see `database-design.md` §Deviations) | Covered by `SchemaConstraintTest`. |
