@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import {
     RiCalendarCheckLine,
-    RiCarLine,
+    RiAddLine,
+    RiArrowDownSLine,
     RiChat3Line,
     RiCloseLine,
     RiCompass3Line,
@@ -13,6 +14,7 @@ import {
     RiInboxLine,
     RiLogoutBoxRLine,
     RiMenuLine,
+    RiMoreLine,
     RiNotification3Line,
     RiSettings3Line,
     RiSteering2Line,
@@ -31,6 +33,8 @@ import type { IdentityState, SharedProps } from '../types/domain';
 const page = usePage<SharedProps>();
 const user = computed(() => page.props.currentUser);
 const drawerOpen = ref(false);
+const desktopNavCollapsed = ref(false);
+const navPreferenceSet = ref(false);
 const menuOpen = ref(false);
 const signingOut = ref(false);
 const identityPrompt = ref(false);
@@ -58,43 +62,49 @@ watch(identityVerified, (verified) => {
     if (verified) identityPrompt.value = false;
 });
 
-const groups = [
-    {
-        label: 'Discover',
-        items: [
-            { href: '/app/dashboard', label: 'Dashboard', icon: RiDashboard3Line },
-            { href: '/app/explore', label: 'Activities & trips', icon: RiCompass3Line },
-            { href: '/app/rides', label: 'Find a ride', icon: RiCarLine },
-            { href: '/app/find-sathi', label: 'Find Sathi', icon: RiUserHeartLine },
-        ],
-    },
-    {
-        label: 'My plans',
-        items: [
-            { href: '/app/my-activities', label: 'My activities', icon: RiCalendarCheckLine },
-            { href: '/app/my-rides', label: 'My rides', icon: RiSteering2Line },
-            { href: '/app/requests', label: 'Requests', icon: RiInboxLine },
-        ],
-    },
-    {
-        label: 'People',
-        items: [
-            { href: '/app/messages', label: 'Messages', icon: RiChat3Line },
-            { href: '/app/connections', label: 'Connections', icon: RiTeamLine },
-            { href: '/app/notifications', label: 'Notifications', icon: RiNotification3Line },
-        ],
-    },
-    {
-        label: 'Account',
-        items: [
-            { href: '/app/verification', label: 'Verification', icon: RiIdCardLine },
-            { href: '/app/reports', label: 'My reports', icon: RiFlagLine },
-            { href: '/app/settings/profile', label: 'Settings', icon: RiSettings3Line },
-        ],
-    },
+const primaryItems = [
+    { href: '/app/dashboard', label: 'Dashboard', icon: RiDashboard3Line },
+    { href: '/app/explore', label: 'Explore plans', icon: RiCompass3Line },
+    { href: '/app/find-sathi', label: 'Find Sathi', icon: RiUserHeartLine },
+    { href: '/app/my-activities', label: 'My activities', icon: RiCalendarCheckLine },
+    { href: '/app/my-rides', label: 'My rides', icon: RiSteering2Line },
+    { href: '/app/messages', label: 'Messages', icon: RiChat3Line },
 ];
+const moreItems = [
+    { href: '/app/requests', label: 'Requests', icon: RiInboxLine },
+    { href: '/app/connections', label: 'Connections', icon: RiTeamLine },
+    { href: '/app/notifications', label: 'Notifications', icon: RiNotification3Line },
+    { href: '/app/verification', label: 'Verification', icon: RiIdCardLine },
+    { href: '/app/reports', label: 'My reports', icon: RiFlagLine },
+    { href: '/app/settings/profile', label: 'Settings', icon: RiSettings3Line },
+];
+const moreOpen = ref(false);
+
+function syncNavigationToViewport(): void {
+    if (!navPreferenceSet.value) desktopNavCollapsed.value = window.innerWidth < 1280;
+}
+
+function toggleDesktopNavigation(): void {
+    navPreferenceSet.value = true;
+    desktopNavCollapsed.value = !desktopNavCollapsed.value;
+    if (desktopNavCollapsed.value) moreOpen.value = false;
+}
 
 const path = computed(() => page.url.split('?')[0]);
+const currentSection = computed(() => {
+    const item = [...primaryItems, ...moreItems].find((candidate) => isActive(candidate.href));
+    if (item) return item.label;
+
+    if (path.value.startsWith('/app/activities')) return 'Activity details';
+    if (path.value.startsWith('/app/rides')) return 'Ride details';
+
+    return 'Your space';
+});
+const headerShortcuts = [
+    { href: '/app/explore', label: 'Explore' },
+    { href: '/app/my-activities', label: 'My plans' },
+    { href: '/app/messages', label: 'Messages' },
+];
 function isActive(href: string): boolean {
     if (href === '/app/settings/profile') return path.value.startsWith('/app/settings');
     if (href === '/app/explore') return path.value === href || (path.value.startsWith('/app/activities') && !path.value.includes('/expenses'));
@@ -107,7 +117,8 @@ function isActive(href: string): boolean {
 watch(() => page.url, () => {
     drawerOpen.value = false;
     menuOpen.value = false;
-});
+    moreOpen.value = moreItems.some((item) => isActive(item.href));
+}, { immediate: true });
 
 async function signOut(): Promise<void> {
     signingOut.value = true;
@@ -119,6 +130,9 @@ async function signOut(): Promise<void> {
 }
 
 onMounted(() => {
+    syncNavigationToViewport();
+    window.addEventListener('resize', syncNavigationToViewport, { passive: true });
+
     // Shared Inertia props can be stale when verification was approved in another session.
     void refreshIdentityStatus();
 
@@ -135,56 +149,112 @@ onMounted(() => {
         window.location.assign(`/login?redirect=${encodeURIComponent(back)}&expired=1`);
     });
 });
+
+onUnmounted(() => window.removeEventListener('resize', syncNavigationToViewport));
 </script>
 
 <template>
     <div class="min-h-screen bg-stone-100 text-stone-800">
         <div v-if="drawerOpen" class="fixed inset-0 z-40 bg-stone-900/40 lg:hidden" @click="drawerOpen = false" />
         <aside
-            class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-stone-200 bg-white transition-transform lg:translate-x-0"
-            :class="drawerOpen ? 'translate-x-0' : '-translate-x-full'"
+            class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-emerald-950/10 bg-gradient-to-b from-white via-white to-emerald-50/50 shadow-xl shadow-stone-900/5 transition-[width,transform] duration-200 lg:translate-x-0 lg:shadow-none"
+            :class="[drawerOpen ? 'translate-x-0' : '-translate-x-full', desktopNavCollapsed ? 'lg:w-[4.75rem]' : 'lg:w-64']"
             aria-label="Portal navigation"
         >
-            <div class="flex h-16 items-center justify-between px-5">
-                <Link href="/app/dashboard"><BrandMark size="size-8" /></Link>
+            <div class="flex h-[4.5rem] items-center justify-between border-b border-stone-100 px-5">
+                    <Link href="/app/dashboard"><BrandMark size="size-8" :with-text="!desktopNavCollapsed || drawerOpen" /></Link>
                 <button type="button" class="btn btn-ghost px-1.5 lg:hidden" aria-label="Close menu" @click="drawerOpen = false">
                     <RiCloseLine class="size-5" aria-hidden="true" />
                 </button>
             </div>
-            <nav class="flex-1 space-y-5 overflow-y-auto px-3 pb-6 pt-2">
-                <div v-for="group in groups" :key="group.label">
-                    <p class="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-400">{{ group.label }}</p>
+            <nav class="flex-1 overflow-y-auto px-3 pb-6 pt-4" aria-label="Main navigation">
+                <p v-if="!desktopNavCollapsed || drawerOpen" class="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-stone-400">Your space</p>
+                <Link
+                    v-for="item in primaryItems"
+                    :key="item.href"
+                    :href="item.href"
+                    class="group mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition duration-150 lg:justify-start"
+                    :class="desktopNavCollapsed ? 'lg:justify-center lg:px-0' : ''"
+                    :title="desktopNavCollapsed ? item.label : undefined"
+                    :aria-label="desktopNavCollapsed ? item.label : undefined"
+                    :aria-current="isActive(item.href) ? 'page' : undefined"
+                >
+                    <component :is="item.icon" class="size-[18px] shrink-0" aria-hidden="true" />
+                    <span :class="desktopNavCollapsed ? 'lg:sr-only' : ''">{{ item.label }}</span>
+                </Link>
+                <div class="my-3 border-t border-stone-100" />
+                <button
+                    type="button"
+                    class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-stone-600 transition hover:bg-white hover:text-emerald-900"
+                    :class="desktopNavCollapsed ? 'lg:justify-center lg:px-0' : ''"
+                    :title="desktopNavCollapsed ? 'More navigation' : undefined"
+                    aria-label="More navigation"
+                    :aria-expanded="moreOpen"
+                    aria-controls="portal-more-navigation"
+                    @click="moreOpen = !moreOpen"
+                >
+                    <RiMoreLine class="size-[18px] shrink-0" aria-hidden="true" />
+                    <span :class="desktopNavCollapsed ? 'lg:sr-only' : ''">More</span>
+                    <RiArrowDownSLine v-if="!desktopNavCollapsed || drawerOpen" class="ml-auto size-4 transition-transform" :class="moreOpen ? 'rotate-180' : ''" aria-hidden="true" />
+                </button>
+                <div v-if="moreOpen" id="portal-more-navigation" class="mt-1 space-y-1 border-l border-stone-200 pl-3 ml-5" :class="desktopNavCollapsed && !drawerOpen ? 'lg:ml-0 lg:border-l-0 lg:pl-0' : ''">
                     <Link
-                        v-for="item in group.items"
+                        v-for="item in moreItems"
                         :key="item.href"
                         :href="item.href"
-                        class="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition"
-                        :class="isActive(item.href) ? 'bg-emerald-50 text-emerald-900' : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'"
+                        class="group flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition"
+                        :class="desktopNavCollapsed ? 'lg:justify-center lg:px-0' : ''"
+                        :title="desktopNavCollapsed ? item.label : undefined"
                         :aria-current="isActive(item.href) ? 'page' : undefined"
                     >
-                        <component :is="item.icon" class="size-[18px] shrink-0" aria-hidden="true" />
-                        {{ item.label }}
+                        <component :is="item.icon" class="size-4 shrink-0" aria-hidden="true" />
+                        <span :class="desktopNavCollapsed ? 'lg:sr-only' : ''">{{ item.label }}</span>
                         <span
                             v-if="item.href === '/app/verification' && identityStatusReady"
-                            class="ml-auto rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                            :class="identityVerified ? 'bg-emerald-100 text-emerald-800' : identityPending ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700'"
+                            class="ml-auto rounded-full px-2 py-0.5 text-[10px] font-semibold lg:ml-0"
+                            :class="[
+                                desktopNavCollapsed ? 'lg:hidden' : '',
+                                identityVerified ? 'bg-emerald-100 text-emerald-800' : identityPending ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700',
+                            ]"
                         >{{ identityVerified ? 'Verified' : identityPending ? 'In review' : 'Required' }}</span>
                     </Link>
                 </div>
             </nav>
-            <div class="space-y-2 border-t border-stone-100 p-4">
-                <Link href="/app/activities/create" class="btn btn-primary w-full">Host an activity</Link>
-                <Link href="/app/rides/create" class="btn btn-secondary w-full">Offer a ride</Link>
+            <div class="space-y-2 border-t border-stone-200/80 bg-white/70 p-4">
+                <Link href="/app/activities/create" class="btn btn-primary w-full" :class="desktopNavCollapsed ? 'lg:px-0' : ''" :title="desktopNavCollapsed ? 'Host an activity' : undefined" :aria-label="desktopNavCollapsed ? 'Host an activity' : undefined"><RiAddLine class="size-5 shrink-0" aria-hidden="true" /><span :class="desktopNavCollapsed ? 'lg:sr-only' : ''">Host an activity</span></Link>
+                <Link href="/app/rides/create" class="btn btn-secondary w-full" :class="desktopNavCollapsed ? 'lg:px-0' : ''" :title="desktopNavCollapsed ? 'Offer a ride' : undefined" :aria-label="desktopNavCollapsed ? 'Offer a ride' : undefined"><RiSteering2Line class="size-5 shrink-0" aria-hidden="true" /><span :class="desktopNavCollapsed ? 'lg:sr-only' : ''">Offer a ride</span></Link>
             </div>
         </aside>
 
-        <div class="lg:pl-64">
-            <header class="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-stone-200 bg-white/95 px-4 backdrop-blur sm:px-6">
-                <div class="flex items-center gap-2">
+        <div class="transition-[padding] duration-200" :class="desktopNavCollapsed ? 'lg:pl-[4.75rem]' : 'lg:pl-64'">
+            <header class="sticky top-0 z-30 flex h-[4.5rem] items-center justify-between gap-3 border-b border-stone-200/80 bg-white/90 px-4 shadow-[0_8px_24px_-24px_rgba(15,23,42,0.45)] backdrop-blur-xl sm:px-6">
+                <div class="flex min-w-0 items-center gap-3 sm:gap-5">
                     <button type="button" class="btn btn-ghost px-2 lg:hidden" aria-label="Open menu" @click="drawerOpen = true">
                         <RiMenuLine class="size-6" aria-hidden="true" />
                     </button>
                     <Link href="/app/dashboard" class="lg:hidden"><BrandMark size="size-8" :with-text="false" /></Link>
+                    <div class="min-w-0">
+                        <p class="hidden text-[9px] font-bold uppercase tracking-[0.16em] text-emerald-700 sm:block">Member portal</p>
+                        <p class="truncate text-sm font-semibold text-stone-800 sm:text-base">{{ currentSection }}</p>
+                    </div>
+                    <button
+                        type="button"
+                        class="btn btn-ghost hidden px-2 lg:inline-flex"
+                        :aria-label="desktopNavCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+                        :title="desktopNavCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+                        @click="toggleDesktopNavigation"
+                    >
+                        <RiMenuLine class="size-5" aria-hidden="true" />
+                    </button>
+                    <nav class="hidden items-center gap-1 border-l border-stone-200 pl-4 xl:flex" aria-label="Quick links">
+                        <Link
+                            v-for="shortcut in headerShortcuts"
+                            :key="shortcut.href"
+                            :href="shortcut.href"
+                            class="rounded-lg px-3 py-2 text-xs font-semibold transition"
+                            :class="path === shortcut.href ? 'bg-emerald-50 text-emerald-900' : 'text-stone-500 hover:bg-stone-100 hover:text-stone-800'"
+                        >{{ shortcut.label }}</Link>
+                    </nav>
                 </div>
 
                 <div class="flex items-center gap-3">
@@ -234,7 +304,7 @@ onMounted(() => {
                 <Link v-if="!identityPending" href="/app/verification" class="btn btn-primary btn-sm">Verify now</Link>
             </div>
 
-            <slot />
+            <div class="user-portal-content"><slot /></div>
         </div>
         <Modal :open="identityStatusReady && identityPrompt && !identityVerified" title="Verify your identity first" @close="identityPrompt = false">
             <p class="text-sm text-stone-600">

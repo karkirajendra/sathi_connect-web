@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { onMounted, ref, watch } from 'vue';
-import { RiPushpinLine } from '@remixicon/vue';
+import { RiArrowRightLine, RiPushpinLine } from '@remixicon/vue';
 import Pagination from '../../../components/ui/Pagination.vue';
 import StateBlock from '../../../components/ui/StateBlock.vue';
 import PublicLayout from '../../../layouts/PublicLayout.vue';
@@ -34,23 +34,31 @@ onMounted(load);
 
 <template>
     <Head title="Notices" />
-    <section class="border-b border-stone-200 bg-white">
-        <div class="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-            <h1 class="text-3xl font-bold tracking-tight text-stone-900">Notices</h1>
-            <p class="mt-3 text-lg text-stone-600">Important announcements for the community.</p>
+    <section class="border-b border-emerald-100 bg-gradient-to-br from-emerald-50 via-white to-white">
+        <div class="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:px-8">
+            <p class="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">Community board</p>
+            <h1 class="mt-3 text-3xl font-bold tracking-tight text-stone-950 sm:text-4xl">Notices</h1>
+            <p class="mt-3 text-lg text-stone-600">Important announcements and operational updates for the community.</p>
         </div>
     </section>
-    <main class="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+    <main class="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
         <StateBlock :loading="loading" :error="error" :empty="!result?.data.length" empty-title="No notices right now" @retry="load">
-            <ul class="space-y-3">
+            <ul class="space-y-4">
                 <li v-for="notice in result?.data" :key="notice.id">
-                    <Link :href="`/notices/${notice.slug}`" class="card card-body block transition hover:border-emerald-500">
-                        <p class="flex items-center gap-2 text-xs text-stone-500">
-                            <RiPushpinLine v-if="notice.is_pinned" class="size-3.5 text-amber-600" aria-label="Pinned" />
-                            {{ formatDate(notice.published_at) }}
-                        </p>
-                        <h2 class="mt-1 font-semibold text-stone-900">{{ notice.title }}</h2>
-                        <p class="mt-1 line-clamp-2 text-sm text-stone-600">{{ notice.summary }}</p>
+                    <Link :href="`/notices/${notice.slug}`" class="card card-body group block transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 text-xs text-stone-500">
+                                <span v-if="notice.is_pinned" class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 font-semibold text-amber-900">
+                                    <RiPushpinLine class="size-3" aria-hidden="true" /> Pinned
+                                </span>
+                                <span>{{ formatDate(notice.published_at) }}</span>
+                            </div>
+                            <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 opacity-80 transition group-hover:translate-x-0.5 group-hover:opacity-100">
+                                Read notice <RiArrowRightLine class="size-3.5" aria-hidden="true" />
+                            </span>
+                        </div>
+                        <h2 class="mt-2 text-lg font-bold text-stone-900 group-hover:text-emerald-900">{{ notice.title }}</h2>
+                        <p v-if="notice.summary" class="mt-1.5 line-clamp-2 text-sm leading-6 text-stone-600">{{ notice.summary }}</p>
                     </Link>
                 </li>
             </ul>

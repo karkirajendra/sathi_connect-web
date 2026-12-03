@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
-import { RiArticleLine, RiExternalLinkLine, RiSearchLine } from '@remixicon/vue';
+import { RiArticleLine, RiExternalLinkLine, RiSearchLine, RiStarFill } from '@remixicon/vue';
 import Pagination from '../../../components/ui/Pagination.vue';
 import StateBlock from '../../../components/ui/StateBlock.vue';
 import PublicLayout from '../../../layouts/PublicLayout.vue';
@@ -55,9 +55,10 @@ onMounted(async () => {
 
 <template>
     <Head :title="heading" />
-    <section class="border-b border-stone-200 bg-white">
-        <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-            <h1 class="text-3xl font-bold tracking-tight text-stone-900">{{ heading }}</h1>
+    <section class="border-b border-emerald-100 bg-gradient-to-br from-emerald-50 via-white to-white">
+        <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
+            <p class="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">{{ type === 'news' ? 'Announcements' : 'Journal & guides' }}</p>
+            <h1 class="mt-3 text-3xl font-bold tracking-tight text-stone-950 sm:text-4xl">{{ heading }}</h1>
             <p class="mt-2 text-lg text-stone-600">{{ intro }}</p>
             <form class="mt-6 flex flex-wrap gap-3" @submit.prevent="page = 1; load()">
                 <div class="relative min-w-60 flex-1">
@@ -76,14 +77,20 @@ onMounted(async () => {
     <main class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
         <StateBlock :loading="loading" :error="error" :empty="!posts.length" :empty-title="`No ${heading.toLowerCase()} yet`" empty-text="Check back soon." @retry="load">
             <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                <article v-for="post in posts" :key="post.id" class="card flex flex-col overflow-hidden">
-                    <img v-if="post.image_url" :src="post.image_url" alt="" class="aspect-[16/9] w-full object-cover" loading="lazy" />
-                    <div v-else class="grid aspect-[16/9] place-items-center bg-emerald-50 text-emerald-700"><RiArticleLine class="size-10" aria-hidden="true" /></div>
+                <article v-for="post in posts" :key="post.id" class="card group flex flex-col overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg">
+                    <div class="relative overflow-hidden">
+                        <img v-if="post.image_url" :src="post.image_url" alt="" class="aspect-[16/9] w-full object-cover transition duration-300 group-hover:scale-[1.02]" loading="lazy" />
+                        <div v-else class="grid aspect-[16/9] place-items-center bg-emerald-50 text-emerald-700"><RiArticleLine class="size-10" aria-hidden="true" /></div>
+                        <span v-if="post.is_featured" class="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-amber-300 px-2.5 py-0.5 text-xs font-bold text-stone-900 shadow-sm">
+                            <RiStarFill class="size-3" aria-hidden="true" /> Featured
+                        </span>
+                    </div>
                     <div class="card-body flex flex-1 flex-col">
-                        <p class="text-xs text-stone-500">
-                            {{ formatDate(post.published_at) }}<template v-if="post.category"> · {{ post.category.name }}</template>
+                        <p class="text-xs font-medium text-stone-500">
+                            {{ formatDate(post.published_at) }}
+                            <template v-if="post.category"> · <span class="font-semibold text-emerald-800">{{ post.category.name }}</span></template>
                         </p>
-                        <h2 class="mt-1.5 font-semibold leading-snug text-stone-900">
+                        <h2 class="mt-2 font-bold leading-snug text-stone-900">
                             <a v-if="post.external_url && type === 'news'" :href="post.external_url" target="_blank" rel="noopener noreferrer" class="hover:text-emerald-800">
                                 {{ post.title }} <RiExternalLinkLine class="inline size-3.5" aria-label="opens in a new tab" />
                             </a>

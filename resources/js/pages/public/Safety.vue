@@ -39,9 +39,9 @@ defineOptions({ layout: PublicLayout });
             <li>You can follow the status of your reports under <em>My reports</em>.</li>
         </ul>
 
-        <h2>What we do not do</h2>
+        <h2>What we do and do not do</h2>
         <ul>
-            <li>We do not verify identity documents or run background checks.</li>
+            <li>Staff review submitted identity documents before a member can host, join, share rides, connect or message — however, we do not run criminal background checks.</li>
             <li>We do not track anyone's live location.</li>
             <li>Match scores describe shared preferences only — never trustworthiness.</li>
         </ul>

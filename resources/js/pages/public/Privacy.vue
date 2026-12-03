@@ -11,7 +11,8 @@ defineOptions({ layout: PublicLayout });
     <InfoPage title="Privacy" intro="What we store, who can see it, and how to leave." updated="December 2026">
         <h2>What we store</h2>
         <ul>
-            <li><strong>Account</strong>: name, username, email and a hashed password. Optional two-factor settings.</li>
+            <li><strong>Account</strong>: name, username, mobile number, email and a hashed password. Optional two-factor settings.</li>
+            <li><strong>Identity verification</strong>: encrypted identity document details, family names, emergency contact and document images — reviewed only by authorised staff, with every access logged.</li>
             <li><strong>Profile</strong>: optional photo, short bio, interests, preferred activity types, experience level, budget and a general area chosen from public places.</li>
             <li><strong>Availability</strong>: time windows you add, used only to rank suggestions for you.</li>
             <li><strong>Activity data</strong>: activities, rides, requests, reviews, reports and messages you create.</li>

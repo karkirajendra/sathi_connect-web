@@ -7,7 +7,7 @@ import { formatDateTime, formatMoney, formatTime } from '../../utils/format';
 import MatchPanel from '../ui/MatchPanel.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 
-const props = withDefaults(defineProps<{ activity: Activity; showStatus?: boolean }>(), { showStatus: false });
+const props = withDefaults(defineProps<{ activity: Activity; showStatus?: boolean; compact?: boolean }>(), { showStatus: false, compact: false });
 
 const isRide = computed(() => props.activity.ride !== null);
 // Ride pages are keyed by the ride id (API `rides/{ride}`), not the activity id.
@@ -34,7 +34,7 @@ const pickup = computed(() => {
 </script>
 
 <template>
-    <article class="card flex h-full flex-col p-5 transition hover:border-emerald-300 hover:shadow-md">
+    <article class="card flex h-full flex-col transition hover:border-emerald-300 hover:shadow-md" :class="compact ? 'p-4' : 'p-5'">
         <div class="flex items-start justify-between gap-3">
             <span class="chip">
                 <RiCarLine v-if="isRide" class="size-3.5" aria-hidden="true" />
@@ -44,11 +44,11 @@ const pickup = computed(() => {
             <span v-else-if="activity.is_full" class="text-xs font-medium text-rose-700">Full</span>
         </div>
 
-        <h3 class="mt-3 text-base font-semibold leading-snug text-stone-900">
+        <h3 class="font-semibold leading-snug text-stone-900" :class="compact ? 'mt-2 text-sm' : 'mt-3 text-base'">
             <Link :href="href" class="after:absolute after:inset-0 hover:text-emerald-800 focus:outline-none">{{ activity.title }}</Link>
         </h3>
 
-        <dl class="mt-3 space-y-1.5 text-sm text-stone-600">
+        <dl class="space-y-1.5 text-stone-600" :class="compact ? 'mt-2 text-xs' : 'mt-3 text-sm'">
             <div class="flex items-center gap-2">
                 <dt class="sr-only">When</dt>
                 <RiCalendar2Line class="size-4 shrink-0 text-stone-400" aria-hidden="true" />
@@ -69,10 +69,10 @@ const pickup = computed(() => {
             </div>
         </dl>
 
-        <p v-if="pickup" class="mt-3 text-xs font-medium text-emerald-800">{{ pickup }}</p>
-        <MatchPanel v-if="activity.match" :match="activity.match" compact class="mt-4" />
+        <p v-if="pickup" class="text-xs font-medium text-emerald-800" :class="compact ? 'mt-2' : 'mt-3'">{{ pickup }}</p>
+        <MatchPanel v-if="activity.match" :match="activity.match" compact :class="compact ? 'mt-3' : 'mt-4'" />
 
-        <p class="mt-auto pt-4 text-xs text-stone-500">Hosted by {{ activity.host?.display_name }}</p>
+        <p v-if="!compact" class="mt-auto pt-4 text-xs text-stone-500">Hosted by {{ activity.host?.display_name }}</p>
     </article>
 </template>
 

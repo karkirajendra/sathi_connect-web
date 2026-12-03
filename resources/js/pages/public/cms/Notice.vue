@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { RiArrowLeftLine } from '@remixicon/vue';
+import { RiArrowLeftLine, RiPushpinLine } from '@remixicon/vue';
 import RichText from '../../../components/cms/RichText.vue';
 import StateBlock from '../../../components/ui/StateBlock.vue';
 import { useResource } from '../../../composables/useResource';
@@ -14,15 +14,24 @@ const { data: notice, loading, error, notFound, reload } = useResource(() => cms
 </script>
 
 <template>
-    <main class="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <Link href="/notices" class="inline-flex items-center gap-1 text-sm font-medium text-emerald-800 hover:underline">
+    <main class="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+        <Link href="/notices" class="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-white px-3.5 py-2 text-sm font-semibold text-stone-700 shadow-sm transition hover:border-emerald-200 hover:text-emerald-900">
             <RiArrowLeftLine class="size-4" aria-hidden="true" /> All notices
         </Link>
-        <article v-if="notice" class="mt-4">
+        <article v-if="notice" class="card mt-6 overflow-hidden">
             <Head :title="notice.title" />
-            <p class="text-sm text-stone-500">{{ formatDate(notice.published_at) }}</p>
-            <h1 class="mt-2 text-3xl font-bold tracking-tight text-stone-900">{{ notice.title }}</h1>
-            <RichText :html="notice.body" class="mt-6" />
+            <header class="border-b border-stone-100 bg-gradient-to-br from-emerald-50/70 via-white to-white px-6 py-8 sm:px-10">
+                <div class="flex flex-wrap items-center gap-2 text-xs font-semibold text-stone-500">
+                    <span v-if="notice.is_pinned" class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-amber-900">
+                        <RiPushpinLine class="size-3" aria-hidden="true" /> Pinned
+                    </span>
+                    <span>{{ formatDate(notice.published_at) }}</span>
+                </div>
+                <h1 class="mt-3 text-2xl font-bold tracking-tight text-stone-950 sm:text-3xl">{{ notice.title }}</h1>
+            </header>
+            <div class="px-6 py-8 sm:px-10">
+                <RichText :html="notice.body" />
+            </div>
         </article>
         <template v-else>
             <Head title="Notice" />
