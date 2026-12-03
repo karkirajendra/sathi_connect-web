@@ -14,10 +14,13 @@ import {
     RiInboxLine,
     RiLogoutBoxRLine,
     RiMenuLine,
+    RiMoonLine,
     RiMoreLine,
     RiNotification3Line,
     RiSettings3Line,
+    RiSmartphoneLine,
     RiSteering2Line,
+    RiSunLine,
     RiTeamLine,
     RiUserHeartLine,
 } from '@remixicon/vue';
@@ -30,6 +33,8 @@ import PopupHost from '../components/cms/PopupHost.vue';
 import SmartLink from '../components/cms/SmartLink.vue';
 import Toaster from '../components/ui/Toaster.vue';
 import { useIdentity } from '../composables/useIdentity';
+import { useTheme, type ThemeChoice } from '../composables/useTheme';
+import { useInstallPrompt } from '../composables/useInstallPrompt';
 import { api, onIdentityRequired, onSessionLost, USER } from '../services/api';
 import type { SharedProps } from '../types/domain';
 
@@ -55,6 +60,20 @@ const navPreferenceSet = ref(false);
 const menuOpen = ref(false);
 const signingOut = ref(false);
 const identityPrompt = ref(false);
+const theme = useTheme();
+const darkNow = theme.dark;
+const setTheme = (next: ThemeChoice) => theme.set(next);
+const installer = useInstallPrompt();
+const iosInstallHelp = ref(false);
+async function installApp(): Promise<void> {
+    menuOpen.value = false;
+    await installer.install();
+}
+const themeOptions: { value: ThemeChoice; label: string }[] = [
+    { value: 'light', label: 'Light' },
+    { value: 'dark', label: 'Dark' },
+    { value: 'system', label: 'System' },
+];
 const { verified: identityVerified, pending: identityPending, ready: identityStatusReady, refresh: refreshIdentityStatus } = useIdentity();
 
 watch(identityVerified, (verified) => {
@@ -100,6 +119,8 @@ const currentSection = computed(() => {
     const item = [...primaryItems.value, ...moreItems.value].find((candidate) => isActive(candidate.href));
     if (item) return item.label;
 
+    if (path.value === '/app/rides') return 'Find a ride';
+    if (path.value === '/app/activities/create' || path.value === '/app/rides/create') return 'Create';
     if (path.value.startsWith('/app/activities')) return 'Activity details';
     if (path.value.startsWith('/app/rides')) return 'Ride details';
 
@@ -138,6 +159,7 @@ async function signOut(): Promise<void> {
 }
 
 onMounted(() => {
+    theme.activate(true);
     syncNavigationToViewport();
     window.addEventListener('resize', syncNavigationToViewport, { passive: true });
 
@@ -158,7 +180,10 @@ onMounted(() => {
     });
 });
 
-onUnmounted(() => window.removeEventListener('resize', syncNavigationToViewport));
+onUnmounted(() => {
+    window.removeEventListener('resize', syncNavigationToViewport);
+    theme.activate(false); // public pages stay light
+});
 </script>
 
 <template>
@@ -275,6 +300,16 @@ onUnmounted(() => window.removeEventListener('resize', syncNavigationToViewport)
                 </div>
 
                 <div class="flex items-center gap-3">
+                    <button
+                        type="button"
+                        class="grid size-9 place-items-center rounded-full text-stone-500 transition hover:bg-stone-100 hover:text-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-300"
+                        :aria-label="darkNow ? 'Switch to light theme' : 'Switch to dark theme'"
+                        :title="darkNow ? 'Light theme' : 'Dark theme'"
+                        @click="setTheme(darkNow ? 'light' : 'dark')"
+                    >
+                        <RiSunLine v-if="darkNow" class="size-5" aria-hidden="true" />
+                        <RiMoonLine v-else class="size-5" aria-hidden="true" />
+                    </button>
                     <NotificationCenter />
                     <div class="relative">
                         <button
@@ -293,6 +328,28 @@ onUnmounted(() => window.removeEventListener('resize', syncNavigationToViewport)
                             <Link href="/app/settings/security" class="dropdown-item" role="menuitem">Security</Link>
                             <Link href="/app/settings/privacy" class="dropdown-item" role="menuitem">Privacy</Link>
                             <Link href="/safety" class="dropdown-item" role="menuitem">Safety guide</Link>
+                            <button v-if="installer.canInstall.value && !installer.installed.value" type="button" class="dropdown-item" role="menuitem" @click="installApp">
+                                <RiSmartphoneLine class="size-4" aria-hidden="true" /> Install app
+                            </button>
+                            <button v-else-if="installer.iosHint" type="button" class="dropdown-item" role="menuitem" @click="iosInstallHelp = !iosInstallHelp">
+                                <RiSmartphoneLine class="size-4" aria-hidden="true" /> Add to Home Screen
+                            </button>
+                            <p v-if="iosInstallHelp" class="mx-2 mb-1 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-900">In Safari, tap <strong>Share</strong> then <strong>Add to Home Screen</strong>.</p>
+                            <div class="mx-1 my-1.5 border-t border-stone-100 pt-2">
+                                <p class="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-stone-400">Theme</p>
+                                <div class="tabs" role="radiogroup" aria-label="Theme">
+                                    <button
+                                        v-for="option in themeOptions"
+                                        :key="option.value"
+                                        type="button"
+                                        role="radio"
+                                        class="tab flex-1 px-2 text-xs"
+                                        :class="{ 'tab-active': theme.choice.value === option.value }"
+                                        :aria-checked="theme.choice.value === option.value"
+                                        @click="setTheme(option.value)"
+                                    >{{ option.label }}</button>
+                                </div>
+                            </div>
                             <button
                                 type="button"
                                 class="dropdown-item dropdown-item-danger"

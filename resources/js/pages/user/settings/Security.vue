@@ -133,7 +133,7 @@ function copyCodes(): void {
                 <RiShieldCheckLine class="mt-0.5 size-6 shrink-0" :class="mfaEnabled ? 'text-emerald-700' : 'text-stone-400'" aria-hidden="true" />
                 <div class="flex-1">
                     <h2 class="section-title">Two-step verification</h2>
-                    <StateBlock :loading="mfa.loading.value" :error="mfa.error.value" @retry="mfa.reload">
+                    <StateBlock skeleton="form" :rows="3" :loading="mfa.loading.value" :error="mfa.error.value" @retry="mfa.reload">
                         <template v-if="mfa.data.value">
                             <p v-if="mfaEnabled" class="muted mt-1">
                                 On since {{ formatDate(mfa.data.value.confirmed_at) }} · {{ mfa.data.value.recovery_codes_remaining }} recovery codes left.

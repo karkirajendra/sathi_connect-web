@@ -106,7 +106,7 @@ const locked = new URLSearchParams(window.location.search).get('locked') === '1'
             subtitle="Our team checks every member's identity before they can host, join plans, share rides or message people."
         />
 
-        <StateBlock :loading="state.loading.value" :error="state.error.value" @retry="state.reload">
+        <StateBlock skeleton="form" :rows="5" :loading="state.loading.value" :error="state.error.value" @retry="state.reload">
             <template v-if="state.data.value">
                 <AlertBox v-if="locked && !state.data.value.verified" tone="info" class="mb-6">
                     That part of SathiConnect opens after our team approves your identity documents.

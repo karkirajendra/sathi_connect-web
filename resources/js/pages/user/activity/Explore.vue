@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
-import { RiEqualizerLine, RiFocus3Line, RiListCheck2, RiMap2Line, RiSearchLine, RiSparkling2Line } from '@remixicon/vue';
+import { RiCompass3Line, RiEqualizerLine, RiFocus3Line, RiListCheck2, RiMap2Line, RiSearchLine, RiSparkling2Line } from '@remixicon/vue';
 import ActivityCard from '../../../components/activity/ActivityCard.vue';
 import type { MapPoint } from '../../../components/map/MapView.vue';
 import CategoryIcon from '../../../components/activity/CategoryIcon.vue';
@@ -304,7 +304,7 @@ onMounted(search);
         <p v-if="near.message.value && near.status.value !== 'locating'" class="mb-4 text-sm text-stone-600">{{ near.message.value }}</p>
         <p v-if="disclaimer" class="mb-4 text-xs text-stone-500">{{ disclaimer }}</p>
 
-        <StateBlock
+        <StateBlock skeleton="cards" :rows="6" :empty-icon="RiCompass3Line"
             :loading="loading"
             :error="error"
             :empty="!result?.data.length"

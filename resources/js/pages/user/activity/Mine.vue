@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RiCalendarCheckLine } from '@remixicon/vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 import ActivityCard from '../../../components/activity/ActivityCard.vue';
@@ -65,7 +66,7 @@ watch(page, () => { void list.reload(); });
             </div>
         </div>
 
-        <StateBlock
+        <StateBlock skeleton="cards" :rows="3" :empty-icon="RiCalendarCheckLine" :action-label="role === 'host' ? 'Host an activity' : 'Explore plans'" :action-href="role === 'host' ? '/app/activities/create' : '/app/explore'"
             :loading="list.loading.value"
             :error="list.error.value"
             :empty="!list.data.value?.data.length"

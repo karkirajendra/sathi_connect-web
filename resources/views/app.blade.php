@@ -13,6 +13,24 @@
         <meta name="keywords" content="{{ $site['seo']['keywords'] }}">
     @endif
     <link rel="icon" href="{{ $site['favicon_url'] ?? '/favicon.ico' }}">
+    {{-- Installable app (public/manifest.webmanifest, public/sw.js). --}}
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#065f46">
+    <link rel="apple-touch-icon" href="/app-icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Sathi">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    {{-- Member-portal theme before first paint (see resources/js/composables/useTheme.ts). --}}
+    <script>
+        (function () {
+            try {
+                if (location.pathname.indexOf('/app') !== 0) return;
+                var t = localStorage.getItem('sathi:theme');
+                if (t === 'dark' || (t !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+            } catch (e) {}
+        })();
+    </script>
     @vite('resources/js/app.ts')
     @inertiaHead
 </head>

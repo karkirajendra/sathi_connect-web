@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
-import { RiFlagLine, RiMapPin2Line, RiProhibitedLine, RiStarFill, RiUserAddLine } from '@remixicon/vue';
+import { RiFlagLine, RiMapPin2Line, RiProhibitedLine, RiStarFill, RiStarLine, RiUserAddLine } from '@remixicon/vue';
 import ReportDialog from '../../../components/safety/ReportDialog.vue';
 import AlertBox from '../../../components/ui/AlertBox.vue';
 import Avatar from '../../../components/ui/Avatar.vue';
@@ -75,7 +75,7 @@ const reportOpen = ref(false);
 <template>
     <Head :title="person?.display_name ?? 'Profile'" />
     <main class="page mx-auto max-w-6xl">
-        <StateBlock
+        <StateBlock skeleton="detail"
             :loading="loading"
             :error="notFound ? 'This profile is not available. People appear only if they turned on discovery or are connected with you.' : error"
             @retry="reload"
@@ -149,7 +149,7 @@ const reportOpen = ref(false);
                         <RiStarFill v-for="n in 5" :key="n" class="size-4" :class="n <= Math.round(Number(average)) ? 'text-amber-500' : 'text-stone-200'" aria-hidden="true" />
                         <span class="ml-1 text-xs font-medium text-stone-500">{{ reviews.data.value?.data.length }} ratings</span>
                     </div>
-                    <StateBlock :loading="reviews.loading.value" :error="reviews.error.value" :empty="!reviews.data.value?.data.length" empty-title="No reviews yet" empty-text="Reviews appear after completed activities." @retry="reviews.reload">
+                    <StateBlock :rows="2" :empty-icon="RiStarLine" :loading="reviews.loading.value" :error="reviews.error.value" :empty="!reviews.data.value?.data.length" empty-title="No reviews yet" empty-text="Reviews appear after completed activities." @retry="reviews.reload">
                         <ul class="mt-4 divide-y divide-stone-100">
                             <li v-for="review in reviews.data.value?.data" :key="review.id" class="py-4 first:pt-0 last:pb-0">
                                 <div class="flex flex-wrap items-center gap-2">

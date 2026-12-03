@@ -52,7 +52,7 @@ async function cancelRide(reason: string): Promise<void> {
 <template>
     <Head :title="ride ? `Edit · ${ride.title}` : 'Edit ride'" />
     <main class="page-narrow">
-        <StateBlock :loading="loading" :error="notFound ? 'This ride does not exist or is not visible to you.' : error" @retry="reload">
+        <StateBlock skeleton="form" :rows="5" :loading="loading" :error="notFound ? 'This ride does not exist or is not visible to you.' : error" @retry="reload">
             <template v-if="ride">
                 <AlertBox v-if="!isHost" tone="error">Only the driver can edit this ride.</AlertBox>
                 <template v-else>

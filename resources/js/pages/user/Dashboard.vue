@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
-import { RiAddLine, RiArrowRightLine, RiCalendar2Line, RiChat3Line, RiCompass3Line, RiIdCardLine, RiInboxLine, RiPushpinLine, RiShieldCheckLine, RiTeamLine } from '@remixicon/vue';
+import { RiAddLine, RiArrowRightLine, RiCalendar2Line, RiChat3Line, RiCompass3Line, RiIdCardLine, RiInboxLine, RiPushpinLine, RiShieldCheckLine, RiTeamLine, RiUserHeartLine } from '@remixicon/vue';
 import ActivityCard from '../../components/activity/ActivityCard.vue';
+import GettingStarted from '../../components/dashboard/GettingStarted.vue';
 import PersonCard from '../../components/social/PersonCard.vue';
 import AlertBox from '../../components/ui/AlertBox.vue';
 import StateBlock from '../../components/ui/StateBlock.vue';
@@ -75,6 +76,8 @@ onMounted(() => {
             </div>
         </section>
 
+        <GettingStarted v-if="summary.data.value?.checklist" :checklist="summary.data.value.checklist" />
+
         <!-- Counts -->
         <section v-if="!verified" class="card card-body flex flex-col gap-4 sm:flex-row sm:items-center" aria-label="Verification">
             <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-amber-50 text-amber-700"><RiShieldCheckLine class="size-6" aria-hidden="true" /></span>
@@ -120,7 +123,7 @@ onMounted(() => {
                 <p class="mb-3 text-xs text-stone-500">{{ recommendationTab === 'activities' ? 'A couple of ideas picked from your interests.' : 'Discovery suggestions from people who opted in.' }}</p>
                 <AlertBox v-if="recommendationTab === 'activities' && matchingUnavailable(activities.errorCode.value)" tone="info">Suggestions are not available right now. You can still browse all activities.</AlertBox>
                 <AlertBox v-else-if="recommendationTab === 'people' && matchingUnavailable(people.errorCode.value)" tone="info">People suggestions are not available right now.</AlertBox>
-                <StateBlock
+                <StateBlock skeleton="cards" :rows="2" :empty-icon="RiCompass3Line" action-label="Update interests" action-href="/app/settings/profile"
                     v-else-if="recommendationTab === 'activities'"
                     :loading="activities.loading.value"
                     :error="activities.error.value"
@@ -133,7 +136,7 @@ onMounted(() => {
                         <ActivityCard v-for="activity in activities.data.value?.data" :key="activity.id" :activity="activity" compact />
                     </div>
                 </StateBlock>
-                <StateBlock
+                <StateBlock skeleton="cards" :rows="2" :empty-icon="RiUserHeartLine" action-label="Privacy settings" action-href="/app/settings/privacy"
                     v-else
                     :loading="people.loading.value"
                     :error="people.error.value"
@@ -170,7 +173,7 @@ onMounted(() => {
                             <h3 class="text-xs font-bold text-stone-800">Coming up</h3>
                             <Link href="/app/notifications" class="text-xs font-semibold text-emerald-800 hover:underline">Notifications</Link>
                         </div>
-                        <StateBlock :loading="summary.loading.value" :empty="!summary.data.value?.upcoming.length" empty-title="Nothing planned" empty-text="Join or host an activity to see it here.">
+                        <StateBlock :rows="2" :empty-icon="RiCalendar2Line" action-label="Explore plans" action-href="/app/explore" :loading="summary.loading.value" :empty="!summary.data.value?.upcoming.length" empty-title="Nothing planned" empty-text="Join or host an activity to see it here.">
                             <ul class="divide-y divide-stone-100">
                                 <li v-for="item in summary.data.value?.upcoming" :key="item.id">
                                     <Link :href="`/app/activities/${item.id}`" class="block py-3 transition hover:text-emerald-900">
@@ -190,7 +193,7 @@ onMounted(() => {
                         <h2 class="section-title">Coming up</h2>
                         <Link href="/app/notifications" class="text-xs font-semibold text-emerald-800 hover:underline">Notifications</Link>
                     </div>
-                    <StateBlock :loading="summary.loading.value" :empty="!summary.data.value?.upcoming.length" empty-title="Nothing planned" empty-text="Join or host an activity to see it here.">
+                    <StateBlock :rows="2" :empty-icon="RiCalendar2Line" action-label="Explore plans" action-href="/app/explore" :loading="summary.loading.value" :empty="!summary.data.value?.upcoming.length" empty-title="Nothing planned" empty-text="Join or host an activity to see it here.">
                         <ul class="divide-y divide-stone-100">
                             <li v-for="item in summary.data.value?.upcoming" :key="item.id">
                                 <Link :href="`/app/activities/${item.id}`" class="block py-3">

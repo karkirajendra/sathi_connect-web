@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RiRoadMapLine, RiSteering2Line } from '@remixicon/vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 import ActivityCard from '../../../components/activity/ActivityCard.vue';
@@ -40,7 +41,7 @@ watch(page, () => { void current().reload(); });
             <button type="button" class="tab" :class="{ 'tab-active': view === 'passenger' }" @click="view = 'passenger'">As passenger</button>
         </div>
 
-        <StateBlock
+        <StateBlock skeleton="cards" :rows="3" :empty-icon="RiSteering2Line" action-label="Offer a ride" action-href="/app/rides/create"
             v-if="view === 'driver'"
             :loading="driving.loading.value"
             :error="driving.error.value"
@@ -55,7 +56,7 @@ watch(page, () => { void current().reload(); });
             <Pagination :page="page" :last-page="driving.data.value?.meta?.last_page ?? 1" @change="page = $event" />
         </StateBlock>
 
-        <StateBlock
+        <StateBlock skeleton="cards" :rows="3" :empty-icon="RiRoadMapLine" action-label="Find a ride" action-href="/app/rides"
             v-else
             :loading="bookings.loading.value"
             :error="bookings.error.value"

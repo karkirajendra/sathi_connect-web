@@ -23,3 +23,11 @@ void createInertiaApp({
             .mount(el);
     },
 });
+
+// Installable app + offline page (public/sw.js). Production builds only, so the
+// Vite dev server's hot-reloaded files are never served from a cache.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => undefined);
+    });
+}

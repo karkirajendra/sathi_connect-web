@@ -190,4 +190,21 @@ final class SocialTest extends TestCase
             ->assertJsonPath('data.counts.unread_messages', 0)
             ->assertJsonPath('data.upcoming', []);
     }
+
+    public function test_dashboard_checklist_tracks_setup_steps(): void
+    {
+        $a = $this->person('a@example.test');
+        $a->forceFill(['identity_verified_at' => null, 'image' => null])->save();
+        $a->profile->forceFill(['bio' => null, 'discovery_enabled' => false])->save();
+        $a->interests()->detach();
+        $this->actingAsPerson($a);
+
+        $this->getJson($this->userUrl('api/v1/user/dashboard'))->assertOk()
+            ->assertJsonPath('data.checklist', ['photo' => false, 'about' => false, 'interests' => false, 'identity' => 'missing', 'first_plan' => false, 'discoverable' => false]);
+
+        $a->forceFill(['identity_verified_at' => now()])->save();
+        $a->profile->forceFill(['discovery_enabled' => true])->save();
+        $this->getJson($this->userUrl('api/v1/user/dashboard'))
+            ->assertJsonPath('data.checklist.identity', 'verified')->assertJsonPath('data.checklist.discoverable', true);
+    }
 }

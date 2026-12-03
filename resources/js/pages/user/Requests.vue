@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RiInboxLine } from '@remixicon/vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 import Avatar from '../../components/ui/Avatar.vue';
@@ -15,7 +16,8 @@ import { formatDateTime, formatTime, relativeTime } from '../../utils/format';
 
 defineOptions({ layout: UserLayout });
 
-const direction = ref<'incoming' | 'outgoing'>('incoming');
+// `?direction=outgoing` opens "Sent by me" (linked from the request tracker).
+const direction = ref<'incoming' | 'outgoing'>(new URLSearchParams(window.location.search).get('direction') === 'outgoing' ? 'outgoing' : 'incoming');
 const status = ref<JoinRequestStatus | ''>('pending');
 const page = ref(1);
 const working = ref<number | null>(null);
@@ -70,7 +72,7 @@ function activityHref(request: JoinRequest): string {
             </select>
         </div>
 
-        <StateBlock
+        <StateBlock :empty-icon="RiInboxLine"
             :loading="list.loading.value"
             :error="list.error.value"
             :empty="!list.data.value?.data.length"

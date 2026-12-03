@@ -33,7 +33,7 @@ async function changed(): Promise<void> {
 <template>
     <Head :title="ride ? `Seats · ${ride.title}` : 'Manage ride'" />
     <main class="page">
-        <StateBlock :loading="loading && !ride" :error="notFound ? 'This ride does not exist or is not visible to you.' : error" @retry="reload">
+        <StateBlock :rows="5" :loading="loading && !ride" :error="notFound ? 'This ride does not exist or is not visible to you.' : error" @retry="reload">
             <template v-if="ride && ride.ride">
                 <AlertBox v-if="!isHost" tone="error">Only the driver can manage this ride.</AlertBox>
                 <template v-else>

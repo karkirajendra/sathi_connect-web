@@ -5,6 +5,9 @@
 @source '../js/**/*.vue';
 @source '../js/**/*.ts';
 
+/* `dark:` follows the .dark class (set on <html> in the member portal only), not the OS. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
@@ -71,6 +74,16 @@
     .muted { @apply text-sm text-stone-500; }
     .link { @apply font-medium text-emerald-800 underline-offset-2 hover:underline; }
 
+    /* Loading placeholder with a soft sweep; static when the user prefers reduced motion. */
+    .skeleton {
+        @apply rounded-md bg-stone-200/80;
+        background-image: linear-gradient(90deg, transparent 0, rgb(255 255 255 / 0.45) 50%, transparent 100%);
+        background-size: 200% 100%;
+        background-repeat: no-repeat;
+        animation: skeleton-sweep 1.4s ease-in-out infinite;
+    }
+    @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
     .tabs { @apply flex gap-1 overflow-x-auto rounded-xl bg-stone-100 p-1; }
     .tab { @apply whitespace-nowrap rounded-lg px-3.5 py-1.5 text-sm font-medium text-stone-600 hover:text-stone-900; }
     .tab-active { @apply bg-white text-stone-900 shadow-sm; }
@@ -91,9 +104,97 @@
     .prose-page > :last-child { @apply mb-0; }
 }
 
+@keyframes skeleton-sweep { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.dark .skeleton { background-image: linear-gradient(90deg, transparent 0, rgb(255 255 255 / 0.06) 50%, transparent 100%); }
+
 /* flatpickr (DatePicker.vue) — match the portal's emerald theme. */
 .flatpickr-calendar { border-radius: 0.75rem; box-shadow: 0 10px 30px -10px rgb(28 25 23 / 0.25); font-family: inherit; }
 .flatpickr-day.selected, .flatpickr-day.selected:hover, .flatpickr-day.startRange, .flatpickr-day.endRange { background: #047857; border-color: #047857; }
 .flatpickr-day.today { border-color: #10b981; }
 .flatpickr-day:hover { background: #ecfdf5; border-color: #ecfdf5; }
 .flatpickr-months .flatpickr-month, .flatpickr-current-month .flatpickr-monthDropdown-months { font-weight: 600; }
+
+/*
+ * Member-portal dark theme. Tailwind v4 colours are CSS variables, so the
+ * neutral (stone) scale is inverted, white becomes the card surface and the
+ * pale tints become deep tints. Saturated brand colours (buttons, hero) keep
+ * their values; dark text shades are lifted below so they stay readable.
+ * Unlayered rules on purpose: they must win over the utilities layer.
+ */
+html.dark {
+    color-scheme: dark;
+    --color-white: #191c1b;
+    --color-stone-50: #1f2321;
+    --color-stone-100: #252927;
+    --color-stone-200: #323735;
+    --color-stone-300: #444a47;
+    --color-stone-400: #7d8581;
+    --color-stone-500: #9aa29e;
+    --color-stone-600: #b4bbb7;
+    --color-stone-700: #cdd3d0;
+    --color-stone-800: #e1e6e3;
+    --color-stone-900: #eef2f0;
+    --color-stone-950: #f7f9f8;
+    --color-emerald-50: #0f2a20;
+    --color-emerald-100: #133427;
+    --color-emerald-200: #1c4a37;
+    --color-amber-50: #2b2312;
+    --color-amber-100: #3a2e14;
+    --color-amber-200: #5a4517;
+    --color-rose-50: #2e1619;
+    --color-rose-100: #3e1b20;
+    --color-rose-200: #5e2730;
+    --color-sky-50: #0f2330;
+    --color-sky-200: #1d4157;
+    background-color: #121514;
+}
+html.dark body { background-color: #121514; }
+
+/* Light text on saturated surfaces stays light. */
+.dark .text-white, .dark .hover\:text-white:hover { color: #ffffff; }
+.dark .text-emerald-50 { color: #ecfdf5; }
+.dark .text-emerald-100 { color: #d1fae5; }
+.dark .text-emerald-200 { color: #a7f3d0; }
+.dark .text-amber-200 { color: #fde68a; }
+
+.dark .text-emerald-50\/80 { color: rgb(236 253 245 / 0.8); }
+.dark .text-emerald-100\/75 { color: rgb(209 250 229 / 0.75); }
+.dark .text-emerald-200\/60 { color: rgb(167 243 208 / 0.6); }
+
+/* Component classes built with @apply use the variables directly. */
+.dark :is(.link, .prose-page a, .chip-selected) { color: #6ee7b7; }
+.dark .chip-selected { border-color: #10b981; }
+.dark .dropdown-item:hover { color: #a7f3d0; }
+.dark :is(.field-error, .dropdown-item-danger, .btn-danger-outline) { color: #fda4af; }
+.dark .btn-danger-outline { border-color: rgb(253 164 175 / 0.4); }
+.dark .input-error { border-color: #fb7185; }
+
+/* Dark brand text on dark surfaces → lifted shades. */
+.dark :is(.text-emerald-700, .text-emerald-800, .text-emerald-900, .text-emerald-950),
+.dark :is(.hover\:text-emerald-800, .hover\:text-emerald-900, .hover\:text-emerald-950):hover { color: #6ee7b7; }
+.dark .text-emerald-600 { color: #34d399; }
+.dark :is(.text-rose-700, .text-rose-800), .dark .hover\:text-rose-800:hover { color: #fda4af; }
+.dark :is(.text-amber-700, .text-amber-800, .text-amber-900, .text-amber-950) { color: #fcd34d; }
+.dark :is(.text-sky-800, .text-sky-900) { color: #7dd3fc; }
+.dark :is(.border-emerald-300, .border-emerald-500, .border-rose-300) { border-color: rgb(110 231 183 / 0.35); }
+
+/* Text that sits on bright brand fills (amber CTA, primary buttons) stays dark/white. */
+.dark :is(.bg-amber-300, .bg-amber-400, .bg-amber-500) { color: #1c1917; }
+.dark :is(.bg-emerald-700, .bg-emerald-800, .bg-emerald-900) .text-emerald-50 { color: #ecfdf5; }
+
+/* Overlays and shadows. */
+.dark .bg-stone-900\/40 { background-color: rgb(0 0 0 / 0.6); }
+.dark .card, .dark .dropdown-panel { box-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 28px rgb(0 0 0 / 0.35); }
+.dark select.input option { background: #191c1b; color: #eef2f0; }
+.dark select.input option:checked { background: #133427; color: #a7f3d0; }
+.dark .btn-primary { background-color: #047857; }
+.dark .btn-primary:hover { background-color: #065f46; }
+
+/* Third-party widgets. */
+.dark .flatpickr-calendar { background: #191c1b; color: #eef2f0; box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.6); }
+.dark .flatpickr-calendar .flatpickr-day, .dark .flatpickr-calendar .flatpickr-weekday,
+.dark .flatpickr-calendar .flatpickr-month, .dark .flatpickr-calendar .flatpickr-current-month { color: #e1e6e3; fill: #e1e6e3; }
+.dark .flatpickr-day:hover { background: #133427; border-color: #133427; }
+.dark .flatpickr-day.flatpickr-disabled { color: #4a504d; }
+.dark .leaflet-tile-pane { filter: brightness(0.75) contrast(1.1) saturate(0.85); }
+.dark .leaflet-container { background: #121514; }

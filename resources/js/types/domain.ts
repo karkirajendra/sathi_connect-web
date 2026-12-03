@@ -215,6 +215,14 @@ export interface Dashboard {
         unread_messages: number;
     };
     upcoming: { id: number; title: string; category: string; starts_at: string; meeting_location: string; role: 'host' | 'participant' }[];
+    checklist?: {
+        photo: boolean;
+        about: boolean;
+        interests: boolean;
+        identity: 'verified' | 'pending' | 'missing';
+        first_plan: boolean;
+        discoverable: boolean;
+    };
 }
 
 export interface MfaStatus { enabled: boolean; confirmed_at: string | null; mandatory: boolean; recovery_codes_remaining: number }

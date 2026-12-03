@@ -17,6 +17,9 @@ import { useSubmit } from '../../../composables/useForm';
 import { useResource } from '../../../composables/useResource';
 import { useToast } from '../../../composables/useToast';
 import UserLayout from '../../../layouts/UserLayout.vue';
+import PlanTools from '../../../components/activity/PlanTools.vue';
+import type { CalendarEvent } from '../../../utils/calendar';
+import RequestTracker from '../../../components/activity/RequestTracker.vue';
 import { api, errorMessage, getData, USER } from '../../../services/api';
 import type { Activity, Member } from '../../../types/domain';
 import { formatDateTime, isoToLocalInput, labelize, localInputToIso } from '../../../utils/format';
@@ -50,8 +53,26 @@ const canRequest = computed(() => ride.value?.status === 'published' && !isHost.
     && viewer.value?.membership !== 'removed' && !started.value);
 const passengers = computed(() => members.value.filter((m) => m.status === 'active' && m.role === 'participant'));
 
+// Calendar entry for the driver and passengers (built in the browser; see utils/calendar.ts).
+const calendarEvent = computed<CalendarEvent | null>(() => {
+    const r = ride.value;
+    const first = stops.value[0];
+    const last = stops.value.at(-1);
+    if (!r || !first || !last) return null;
+    return {
+        uid: `ride-${r.id}@sathiconnect`,
+        title: `Ride: ${first.location.name} → ${last.location.name}`,
+        startsAt: r.starts_at,
+        endsAt: r.ends_at,
+        location: `${first.location.name}, ${first.location.district}`,
+        details: `Shared ride via ${stops.value.map((stop) => stop.location.name).join(' → ')}. Driver: ${r.host.display_name}.`,
+        url: `${window.location.origin}/app/rides/${r.id}`,
+    };
+});
+
 // Seat request
 const seatOpen = ref(false);
+const justSent = ref(false);
 const seat = reactive({ pickup: null as number | null, dropoff: null as number | null, from: '', to: '', message: '' });
 const request = useSubmit();
 
@@ -94,6 +115,7 @@ async function requestSeat(): Promise<void> {
         seatOpen.value = false;
         toast.success('Seat requested. The driver will be notified.');
         await reload();
+        justSent.value = true;
     }
 }
 
@@ -147,7 +169,7 @@ const routePoints = computed<MapPoint[]>(() => stops.value.map((stop, index) => 
 <template>
     <Head :title="ride?.title ?? 'Ride'" />
     <main class="page">
-        <StateBlock :loading="loading" :error="notFound ? 'This ride does not exist, is a draft, or is not visible to you.' : error" @retry="reload">
+        <StateBlock skeleton="detail" :loading="loading" :error="notFound ? 'This ride does not exist, is a draft, or is not visible to you.' : error" @retry="reload">
             <template v-if="ride && ride.ride">
                 <Link href="/app/rides" class="mb-4 inline-block text-sm font-medium text-stone-500 hover:text-stone-800">← Find a ride</Link>
 
@@ -215,14 +237,17 @@ const routePoints = computed<MapPoint[]>(() => stops.value.map((stop, index) => 
                                     <button v-if="canRequest" type="button" class="btn btn-primary w-full" :disabled="ride.is_full" @click="openSeatRequest">
                                         {{ ride.is_full ? 'No seats left' : 'Request a seat' }}
                                     </button>
-                                    <div v-else-if="pendingRequest" class="space-y-2">
-                                        <AlertBox tone="info">Your seat request is waiting for the driver.</AlertBox>
-                                        <button type="button" class="btn btn-secondary w-full" :disabled="busy" @click="withdraw">Withdraw request</button>
-                                    </div>
+                                    <RequestTracker v-else-if="pendingRequest" decider="driver" :just-sent="justSent" :busy="busy" @withdraw="withdraw" />
                                     <AlertBox v-else-if="viewer?.membership === 'removed'" tone="warning">The driver removed you from this ride.</AlertBox>
                                     <AlertBox v-else-if="viewer?.request?.status === 'rejected'" tone="info">The driver declined your request.</AlertBox>
                                     <button v-if="isMember && !started && ride.status === 'published'" type="button" class="btn btn-danger-outline w-full" @click="leaveOpen = true">Give up my seat</button>
                                 </template>
+                                <PlanTools
+                                    v-if="calendarEvent && stops[0] && ['published', 'completed'].includes(ride.status)"
+                                    :event="calendarEvent"
+                                    :place="stops[0].location"
+                                    :show-calendar="(isMember || isHost) && !started"
+                                />
                                 <Link v-if="isMember" href="/app/messages" class="btn btn-secondary w-full"><RiChat3Line class="size-4" aria-hidden="true" /> Ride chat</Link>
                             </div>
                         </div>

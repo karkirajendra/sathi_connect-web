@@ -58,7 +58,7 @@ function next(updated?: OwnProfile): void {
             </ol>
 
             <section class="card card-body mt-6">
-                <StateBlock :loading="loading" :error="error" @retry="reload">
+                <StateBlock skeleton="form" :rows="5" :loading="loading" :error="error" @retry="reload">
                     <template v-if="current">
                         <ProfileDetailsForm v-if="step === 0" :profile="current" submit-label="Save and continue" @saved="next" />
                         <PreferencesForm v-else-if="step === 1" :profile="current" submit-label="Save and continue" @saved="next" />

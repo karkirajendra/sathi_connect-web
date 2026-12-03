@@ -1,0 +1,24 @@
+{
+    "name": "SathiConnect",
+    "short_name": "Sathi",
+    "description": "Find companions for walks, sports, hikes, trips and shared rides around Kathmandu.",
+    "id": "/app/dashboard",
+    "start_url": "/app/dashboard?source=pwa",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait-primary",
+    "background_color": "#f5f5f4",
+    "theme_color": "#065f46",
+    "lang": "en",
+    "categories": ["social", "lifestyle", "travel"],
+    "icons": [
+        { "src": "/app-icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "/app-icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        { "src": "/app-icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ],
+    "shortcuts": [
+        { "name": "Explore plans", "url": "/app/explore", "icons": [{ "src": "/app-icons/icon-192.png", "sizes": "192x192" }] },
+        { "name": "Messages", "url": "/app/messages", "icons": [{ "src": "/app-icons/icon-192.png", "sizes": "192x192" }] },
+        { "name": "Find a ride", "url": "/app/rides", "icons": [{ "src": "/app-icons/icon-192.png", "sizes": "192x192" }] }
+    ]
+}

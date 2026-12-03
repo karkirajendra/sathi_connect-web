@@ -37,7 +37,7 @@ async function changed(): Promise<void> {
 <template>
     <Head :title="activity ? `Manage · ${activity.title}` : 'Manage activity'" />
     <main class="page">
-        <StateBlock :loading="loading && !activity" :error="notFound ? 'This activity does not exist or is not visible to you.' : error" @retry="reload">
+        <StateBlock :rows="5" :loading="loading && !activity" :error="notFound ? 'This activity does not exist or is not visible to you.' : error" @retry="reload">
             <template v-if="activity">
                 <AlertBox v-if="!isHost" tone="error">Only the host can manage this activity.</AlertBox>
                 <template v-else>

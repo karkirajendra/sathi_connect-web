@@ -71,7 +71,7 @@ function saved(next: OwnProfile): void {
     <main class="page-narrow">
         <PageHeader title="Settings" />
         <SettingsNav />
-        <StateBlock :loading="loading" :error="error" @retry="reload">
+        <StateBlock skeleton="form" :rows="6" :loading="loading" :error="error" @retry="reload">
             <template v-if="profile">
                 <section class="card card-body mb-6">
                     <h2 class="section-title mb-4">Photo</h2>

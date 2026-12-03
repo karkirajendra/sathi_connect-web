@@ -2,7 +2,7 @@
 import DatePicker from '../../../components/ui/DatePicker.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
-import { RiArrowLeftRightLine, RiSparkling2Line } from '@remixicon/vue';
+import { RiArrowLeftRightLine, RiRoadMapLine, RiSparkling2Line } from '@remixicon/vue';
 import ActivityCard from '../../../components/activity/ActivityCard.vue';
 import AlertBox from '../../../components/ui/AlertBox.vue';
 import FormField from '../../../components/ui/FormField.vue';
@@ -127,7 +127,7 @@ function changePage(next: number): void {
         <p v-if="!searched" class="rounded-2xl border border-dashed border-stone-300 bg-white/60 px-5 py-10 text-center text-sm text-stone-500">
             Choose a pickup and drop-off to see rides that pass both, in that order.
         </p>
-        <StateBlock
+        <StateBlock skeleton="cards" :rows="3" :empty-icon="RiRoadMapLine" action-label="Offer a ride" action-href="/app/rides/create"
             v-else
             :loading="loading"
             :error="error"

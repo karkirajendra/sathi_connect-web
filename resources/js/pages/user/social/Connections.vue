@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RiTeamLine } from '@remixicon/vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 import Avatar from '../../../components/ui/Avatar.vue';
@@ -58,7 +59,7 @@ async function act(connection: Connection, action: 'accept' | 'reject' | 'cancel
             <button type="button" class="tab" :class="{ 'tab-active': tab === 'outgoing' }" @click="tab = 'outgoing'">Requests sent</button>
         </div>
 
-        <StateBlock
+        <StateBlock :empty-icon="RiTeamLine" action-label="Find Sathi" action-href="/app/find-sathi"
             :loading="list.loading.value"
             :error="list.error.value"
             :empty="!list.data.value?.data.length"

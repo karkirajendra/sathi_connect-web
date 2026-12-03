@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { RiSearchLine } from '@remixicon/vue';
+import { RiSearchLine, RiUserHeartLine } from '@remixicon/vue';
 import PersonCard from '../../../components/social/PersonCard.vue';
 import AlertBox from '../../../components/ui/AlertBox.vue';
 import LocationSelect from '../../../components/ui/LocationSelect.vue';
@@ -103,7 +103,7 @@ onMounted(fetchPeople);
         </form>
 
         <AlertBox v-if="unavailable" tone="info">Suggestions are not available right now. Use Search instead.</AlertBox>
-        <StateBlock
+        <StateBlock skeleton="cards" :rows="6" :empty-icon="RiUserHeartLine" action-label="Update interests" action-href="/app/settings/profile"
             v-else
             :loading="loading"
             :error="error"

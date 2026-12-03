@@ -51,6 +51,28 @@ final class DashboardService
                 'meeting_location' => $a->meetingLocation->name,
                 'role' => (int) $a->host_user_id === (int) $user->id ? 'host' : 'participant',
             ])->all(),
+            'checklist' => $this->checklist($user),
+        ];
+    }
+
+    /**
+     * Getting-started steps for the dashboard card (each a cheap existence check).
+     *
+     * @return array<string, bool|string>
+     */
+    private function checklist(User $user): array
+    {
+        $profile = $user->profile()->first(['bio', 'location_id', 'discovery_enabled']);
+
+        return [
+            'photo' => $user->image !== null && $user->image !== '',
+            'about' => $profile !== null && trim((string) $profile->bio) !== '' && $profile->location_id !== null,
+            'interests' => $user->interests()->exists(),
+            'identity' => $user->identity_verified_at !== null
+                ? 'verified'
+                : ($user->identityVerifications()->where('status', 'pending')->exists() ? 'pending' : 'missing'),
+            'first_plan' => $user->activityMemberships()->exists(),
+            'discoverable' => (bool) $profile?->discovery_enabled,
         ];
     }
 

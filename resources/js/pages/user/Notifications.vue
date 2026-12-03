@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RiNotification3Line } from '@remixicon/vue';
 import { Head, router } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 import PageHeader from '../../components/ui/PageHeader.vue';
@@ -47,7 +48,7 @@ async function readAll(): Promise<void> {
                 <button type="button" class="btn btn-secondary btn-sm" :disabled="!list.data.value?.meta.unread_count" @click="readAll">Mark all as read</button>
             </template>
         </PageHeader>
-        <StateBlock :loading="list.loading.value" :error="list.error.value" :empty="!list.data.value?.data.length" empty-title="You're all caught up" @retry="list.reload">
+        <StateBlock :rows="6" :empty-icon="RiNotification3Line" empty-text="New requests, messages and updates will show up here." :loading="list.loading.value" :error="list.error.value" :empty="!list.data.value?.data.length" empty-title="You're all caught up" @retry="list.reload">
             <ul class="card divide-y divide-stone-100">
                 <li v-for="n in list.data.value?.data" :key="n.id">
                     <button type="button" class="flex w-full items-start gap-3 px-4 py-3.5 text-left hover:bg-stone-50" @click="open(n)">

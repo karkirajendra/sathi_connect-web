@@ -27,6 +27,9 @@ import { useResource } from '../../../composables/useResource';
 import type { MapPoint } from '../../../components/map/MapView.vue';
 import { useToast } from '../../../composables/useToast';
 import UserLayout from '../../../layouts/UserLayout.vue';
+import PlanTools from '../../../components/activity/PlanTools.vue';
+import type { CalendarEvent } from '../../../utils/calendar';
+import RequestTracker from '../../../components/activity/RequestTracker.vue';
 import { useIdentity } from '../../../composables/useIdentity';
 import { api, errorMessage, getData, USER } from '../../../services/api';
 import type { Activity, JoinRequest, Member, SharedProps } from '../../../types/domain';
@@ -64,10 +67,25 @@ const canRequest = computed(() => activity.value?.status === 'published' && !isH
     && viewer.value?.membership !== 'removed' && !started.value);
 const activeMembers = computed(() => members.value.filter((m) => m.status === 'active'));
 const reviewable = computed(() => activeMembers.value.map((m) => m.user).filter((u) => u.id !== me.value));
+// Calendar entry for members (built in the browser; see utils/calendar.ts).
+const calendarEvent = computed<CalendarEvent | null>(() => {
+    const a = activity.value;
+    if (!a) return null;
+    return {
+        uid: `activity-${a.id}@sathiconnect`,
+        title: a.title,
+        startsAt: a.starts_at,
+        endsAt: a.ends_at,
+        location: `${a.meeting_location.name}, ${a.meeting_location.district}`,
+        details: `Meet at ${a.meeting_location.name}. Hosted by ${a.host.display_name} on SathiConnect.`,
+        url: `${window.location.origin}/app/activities/${a.id}`,
+    };
+});
 const showExpenses = computed(() => activity.value?.category.kind === 'trip' && isMember.value && ['published', 'completed'].includes(activity.value.status));
 
 // Join request
 const joinOpen = ref(false);
+const justSent = ref(false);
 const joinMessage = ref('');
 const join = useSubmit();
 async function requestToJoin(): Promise<void> {
@@ -76,6 +94,7 @@ async function requestToJoin(): Promise<void> {
         joinOpen.value = false;
         toast.success('Request sent. The host will be notified.');
         await reload();
+        justSent.value = true;
     }
 }
 
@@ -133,7 +152,7 @@ const mapPoints = computed<MapPoint[]>(() => {
 <template>
     <Head :title="activity?.title ?? 'Activity'" />
     <main class="page">
-        <StateBlock :loading="loading" :error="notFound ? 'This activity does not exist, is a draft, or is not visible to you.' : error" @retry="reload">
+        <StateBlock skeleton="detail" :loading="loading" :error="notFound ? 'This activity does not exist, is a draft, or is not visible to you.' : error" @retry="reload">
             <template v-if="activity">
                 <Link href="/app/explore" class="mb-4 inline-block text-sm font-medium text-stone-500 hover:text-stone-800">← Explore</Link>
 
@@ -223,15 +242,18 @@ const mapPoints = computed<MapPoint[]>(() => {
                                     <button v-else-if="canRequest" type="button" class="btn btn-primary w-full" :disabled="activity.is_full" @click="joinOpen = true">
                                         {{ activity.is_full ? 'Activity is full' : 'Request to join' }}
                                     </button>
-                                    <div v-else-if="pendingRequest" class="space-y-2">
-                                        <AlertBox tone="info">Your request is waiting for the host.</AlertBox>
-                                        <button type="button" class="btn btn-secondary w-full" :disabled="busy" @click="cancelRequest">Withdraw request</button>
-                                    </div>
+                                    <RequestTracker v-else-if="pendingRequest" decider="host" :just-sent="justSent" :busy="busy" @withdraw="cancelRequest" />
                                     <AlertBox v-else-if="viewer?.membership === 'removed'" tone="warning">The host removed you from this activity.</AlertBox>
                                     <AlertBox v-else-if="viewer?.request?.status === 'rejected'" tone="info">The host declined your request.</AlertBox>
                                     <button v-if="isMember && !started && activity.status === 'published'" type="button" class="btn btn-danger-outline w-full" @click="leaveOpen = true">Leave activity</button>
                                 </template>
 
+                                <PlanTools
+                                    v-if="calendarEvent && ['published', 'completed'].includes(activity.status)"
+                                    :event="calendarEvent"
+                                    :place="activity.meeting_location"
+                                    :show-calendar="(isMember || isHost) && !started"
+                                />
                                 <Link v-if="isMember && activity.status !== 'draft'" href="/app/messages" class="btn btn-secondary w-full">
                                     <RiChat3Line class="size-4" aria-hidden="true" /> Group chat
                                 </Link>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RiFlagLine } from '@remixicon/vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 import AlertBox from '../../../components/ui/AlertBox.vue';
@@ -27,7 +28,7 @@ watch(page, () => { void list.reload(); });
             To report someone, open their profile, an activity or a message and choose <strong>Report</strong>.
             In an emergency call Police 100. <Link href="/safety" class="link">Safety guide</Link>
         </AlertBox>
-        <StateBlock :loading="list.loading.value" :error="list.error.value" :empty="!list.data.value?.data.length" empty-title="No reports" empty-text="Reports you send appear here with their status." @retry="list.reload">
+        <StateBlock :empty-icon="RiFlagLine" :loading="list.loading.value" :error="list.error.value" :empty="!list.data.value?.data.length" empty-title="No reports" empty-text="Reports you send appear here with their status." @retry="list.reload">
             <ul class="card divide-y divide-stone-100">
                 <li v-for="report in list.data.value?.data" :key="report.id" class="flex flex-wrap items-start justify-between gap-3 p-4">
                     <div>

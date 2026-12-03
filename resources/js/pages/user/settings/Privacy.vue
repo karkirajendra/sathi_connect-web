@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RiShieldUserLine } from '@remixicon/vue';
 import { Head } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import PrivacyForm from '../../../components/profile/PrivacyForm.vue';
@@ -69,7 +70,7 @@ async function closeAccount(): Promise<void> {
 
         <section class="card card-body mb-6">
             <h2 class="section-title mb-4">Visibility</h2>
-            <StateBlock :loading="profile.loading.value" :error="profile.error.value" @retry="profile.reload">
+            <StateBlock skeleton="form" :rows="2" :loading="profile.loading.value" :error="profile.error.value" @retry="profile.reload">
                 <PrivacyForm v-if="profile.data.value" :profile="profile.data.value" @saved="(p) => { profile.data.value = p; toast.success('Privacy settings saved.'); }" />
             </StateBlock>
         </section>
@@ -77,7 +78,7 @@ async function closeAccount(): Promise<void> {
         <section class="card card-body mb-6">
             <h2 class="section-title">Blocked people</h2>
             <p class="muted mt-1 mb-3">Blocked people can't see you, message you or join your plans, and you won't see theirs.</p>
-            <StateBlock :loading="blocks.loading.value" :error="blocks.error.value" :empty="!blocks.data.value?.length" empty-title="You haven't blocked anyone" @retry="blocks.reload">
+            <StateBlock :rows="2" :empty-icon="RiShieldUserLine" empty-text="People you block can't see you in suggestions or message you." :loading="blocks.loading.value" :error="blocks.error.value" :empty="!blocks.data.value?.length" empty-title="You haven't blocked anyone" @retry="blocks.reload">
                 <ul class="divide-y divide-stone-100">
                     <li v-for="user in blocks.data.value" :key="user.user_id" class="flex items-center justify-between gap-3 py-3">
                         <div>

@@ -122,7 +122,7 @@ async function settlementAction(s: Settlement, action: 'confirm' | 'cancel'): Pr
             </template>
         </PageHeader>
 
-        <StateBlock
+        <StateBlock :rows="4"
             :loading="ledger.loading.value"
             :error="ledger.notFound.value ? 'Expenses are only available to members of this trip.' : ledger.errorCode.value === 'EXPENSES_NOT_AVAILABLE' ? 'Shared expenses are available for trips only.' : ledger.error.value"
             @retry="ledger.reload"

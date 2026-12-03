@@ -61,7 +61,7 @@ function saved(next: Activity): void {
 <template>
     <Head :title="activity ? `Edit · ${activity.title}` : 'Edit activity'" />
     <main class="page-narrow">
-        <StateBlock :loading="loading" :error="notFound ? 'This activity does not exist or is not visible to you.' : error" @retry="reload">
+        <StateBlock skeleton="form" :rows="5" :loading="loading" :error="notFound ? 'This activity does not exist or is not visible to you.' : error" @retry="reload">
             <template v-if="activity">
                 <AlertBox v-if="!isHost" tone="error">Only the host can edit this activity.</AlertBox>
                 <template v-else>
