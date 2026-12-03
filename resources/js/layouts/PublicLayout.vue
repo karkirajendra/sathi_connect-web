@@ -48,26 +48,26 @@ const isActive = (href: string) => page.url === href || page.url.startsWith(`${h
 </script>
 
 <template>
-    <div class="flex min-h-screen flex-col bg-stone-50 text-stone-800">
-        <div v-if="site?.announcement" class="bg-emerald-800 px-4 py-2 text-center text-sm text-emerald-50" role="status">
+    <div class="flex min-h-screen flex-col bg-stone-50 text-stone-800 antialiased">
+        <div v-if="site?.announcement" class="bg-emerald-950 px-4 py-2.5 text-center text-sm font-medium text-emerald-50" role="status">
             <RiMegaphoneLine class="mr-1.5 inline size-4 align-[-3px]" aria-hidden="true" />{{ site.announcement }}
         </div>
-        <header class="sticky top-0 z-40 border-b border-stone-200/80 bg-white/90 backdrop-blur">
-            <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-                <Link href="/" :aria-label="`${site?.site_name ?? 'SathiConnect'} home`"><BrandMark /></Link>
+        <header class="sticky top-0 z-40 border-b border-stone-200/70 bg-white/90 shadow-[0_6px_24px_-20px_rgba(15,23,42,0.4)] backdrop-blur-xl">
+            <div class="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+                <Link href="/" class="shrink-0" :aria-label="`${site?.site_name ?? 'SathiConnect'} home`"><BrandMark size="size-10" /></Link>
 
-                <nav class="hidden items-center gap-1 md:flex" aria-label="Main">
+                <nav class="hidden items-center gap-1 rounded-2xl bg-stone-50 p-1 md:flex" aria-label="Main">
                     <SmartLink
                         v-for="link in links"
                         :key="link.href + link.label"
                         :href="link.href"
                         :new-tab="link.new_tab"
-                        class="rounded-lg px-3 py-2 text-sm font-medium hover:bg-stone-100"
-                        :class="isActive(link.href) ? 'text-emerald-800' : 'text-stone-600'"
+                        class="rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors hover:text-emerald-900"
+                        :class="isActive(link.href) ? 'bg-white text-emerald-900 shadow-sm ring-1 ring-stone-200/80' : 'text-stone-600 hover:bg-white/80'"
                     >{{ link.label }}</SmartLink>
                 </nav>
 
-                <div class="hidden items-center gap-2 md:flex">
+                <div class="hidden items-center gap-2.5 md:flex">
                     <Link v-if="user" href="/app/dashboard" class="btn btn-primary">Open dashboard</Link>
                     <template v-else>
                         <Link href="/login" class="btn btn-ghost">Log in</Link>
@@ -80,9 +80,11 @@ const isActive = (href: string) => page.url === href || page.url.startsWith(`${h
                     <RiMenuLine v-else class="size-6" aria-hidden="true" />
                 </button>
             </div>
-            <nav v-if="menuOpen" class="border-t border-stone-200 bg-white px-4 py-3 md:hidden" aria-label="Mobile">
-                <SmartLink v-for="link in links" :key="link.href + link.label" :href="link.href" :new-tab="link.new_tab" class="block rounded-lg px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-100">{{ link.label }}</SmartLink>
-                <div class="mt-2 flex gap-2 border-t border-stone-100 pt-3">
+            <nav v-if="menuOpen" class="border-t border-stone-200 bg-white px-4 py-4 shadow-lg md:hidden" aria-label="Mobile">
+                <div class="mx-auto max-w-7xl space-y-1">
+                    <SmartLink v-for="link in links" :key="link.href + link.label" :href="link.href" :new-tab="link.new_tab" class="block rounded-xl px-3.5 py-3 text-sm font-semibold text-stone-700 transition hover:bg-emerald-50 hover:text-emerald-900">{{ link.label }}</SmartLink>
+                </div>
+                <div class="mx-auto mt-3 flex max-w-7xl gap-2 border-t border-stone-100 pt-4">
                     <Link v-if="user" href="/app/dashboard" class="btn btn-primary flex-1">Open dashboard</Link>
                     <template v-else>
                         <Link href="/login" class="btn btn-secondary flex-1">Log in</Link>
@@ -96,45 +98,45 @@ const isActive = (href: string) => page.url === href || page.url.startsWith(`${h
             <slot />
         </main>
 
-        <footer class="border-t border-stone-200 bg-white">
-            <div class="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.5fr_1fr_1fr_1.2fr] lg:px-8">
+        <footer class="mt-16 border-t border-emerald-900 bg-gradient-to-br from-emerald-950 via-emerald-950 to-teal-950 text-emerald-50">
+            <div class="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.5fr_0.8fr_0.8fr_1.1fr] lg:px-8 lg:py-16">
                 <div>
-                    <BrandMark size="size-8" footer />
-                    <p class="mt-3 max-w-sm text-sm leading-6 text-stone-500">
+                    <BrandMark size="size-9" footer light />
+                    <p class="mt-4 max-w-sm text-sm leading-7 text-emerald-100/75">
                         {{ site?.description || 'Find companions for walks, hikes, trips and shared rides in Nepal. Free to use, no payments, no commercial transport.' }}
                     </p>
-                    <div v-if="socialLinks.length || whatsapp" class="mt-4 flex gap-2">
-                        <a v-for="link in socialLinks" :key="link.key" :href="link.href" target="_blank" rel="noopener noreferrer" class="grid size-9 place-items-center rounded-full bg-stone-100 text-stone-600 hover:bg-emerald-50 hover:text-emerald-800" :aria-label="link.key">
+                    <div v-if="socialLinks.length || whatsapp" class="mt-5 flex gap-2">
+                        <a v-for="link in socialLinks" :key="link.key" :href="link.href" target="_blank" rel="noopener noreferrer" class="grid size-10 place-items-center rounded-full bg-white/10 text-emerald-50 ring-1 ring-white/10 transition hover:bg-amber-300 hover:text-emerald-950" :aria-label="link.key">
                             <component :is="link.icon" class="size-5" aria-hidden="true" />
                         </a>
-                        <a v-if="whatsapp" :href="`https://wa.me/${whatsapp}`" target="_blank" rel="noopener noreferrer" class="grid size-9 place-items-center rounded-full bg-stone-100 text-stone-600 hover:bg-emerald-50 hover:text-emerald-800" aria-label="WhatsApp">
+                        <a v-if="whatsapp" :href="`https://wa.me/${whatsapp}`" target="_blank" rel="noopener noreferrer" class="grid size-10 place-items-center rounded-full bg-white/10 text-emerald-50 ring-1 ring-white/10 transition hover:bg-amber-300 hover:text-emerald-950" aria-label="WhatsApp">
                             <RiWhatsappLine class="size-5" aria-hidden="true" />
                         </a>
                     </div>
                 </div>
                 <div>
-                    <h2 class="text-sm font-semibold text-stone-900">Platform</h2>
-                    <ul class="mt-3 space-y-2 text-sm text-stone-600">
-                        <li v-for="link in footerLinks" :key="link.href + link.label"><SmartLink :href="link.href" :new-tab="link.new_tab" class="hover:text-emerald-800">{{ link.label }}</SmartLink></li>
-                        <li v-if="!user && site?.registration_open !== false"><Link href="/register" class="hover:text-emerald-800">Create an account</Link></li>
+                    <h2 class="text-xs font-bold uppercase tracking-[0.16em] text-emerald-200">Explore</h2>
+                    <ul class="mt-4 space-y-3 text-sm text-emerald-50/75">
+                        <li v-for="link in footerLinks" :key="link.href + link.label"><SmartLink :href="link.href" :new-tab="link.new_tab" class="transition hover:text-amber-300">{{ link.label }}</SmartLink></li>
+                        <li v-if="!user && site?.registration_open !== false"><Link href="/register" class="transition hover:text-amber-300">Create an account</Link></li>
                     </ul>
                 </div>
                 <div>
-                    <h2 class="text-sm font-semibold text-stone-900">Legal</h2>
-                    <ul class="mt-3 space-y-2 text-sm text-stone-600">
-                        <li v-for="link in legalLinks" :key="link.href + link.label"><SmartLink :href="link.href" :new-tab="link.new_tab" class="hover:text-emerald-800">{{ link.label }}</SmartLink></li>
+                    <h2 class="text-xs font-bold uppercase tracking-[0.16em] text-emerald-200">Trust & safety</h2>
+                    <ul class="mt-4 space-y-3 text-sm text-emerald-50/75">
+                        <li v-for="link in legalLinks" :key="link.href + link.label"><SmartLink :href="link.href" :new-tab="link.new_tab" class="transition hover:text-amber-300">{{ link.label }}</SmartLink></li>
                     </ul>
                 </div>
                 <div v-if="site?.contact.email || site?.contact.phone || site?.contact.address">
-                    <h2 class="text-sm font-semibold text-stone-900">Contact</h2>
-                    <ul class="mt-3 space-y-2 text-sm text-stone-600">
-                        <li v-if="site.contact.email" class="flex items-start gap-2"><RiMailLine class="mt-0.5 size-4 shrink-0" aria-hidden="true" /><a :href="`mailto:${site.contact.email}`" class="hover:text-emerald-800">{{ site.contact.email }}</a></li>
-                        <li v-if="site.contact.phone" class="flex items-start gap-2"><RiPhoneLine class="mt-0.5 size-4 shrink-0" aria-hidden="true" /><a :href="`tel:${site.contact.phone.replace(/\s/g, '')}`" class="hover:text-emerald-800">{{ site.contact.phone }}</a></li>
-                        <li v-if="site.contact.address" class="flex items-start gap-2"><RiMapPinLine class="mt-0.5 size-4 shrink-0" aria-hidden="true" />{{ site.contact.address }}</li>
+                    <h2 class="text-xs font-bold uppercase tracking-[0.16em] text-emerald-200">Get in touch</h2>
+                    <ul class="mt-4 space-y-3 text-sm leading-6 text-emerald-50/75">
+                        <li v-if="site.contact.email" class="flex items-start gap-2.5"><RiMailLine class="mt-1 size-4 shrink-0 text-amber-300" aria-hidden="true" /><a :href="`mailto:${site.contact.email}`" class="transition hover:text-amber-300">{{ site.contact.email }}</a></li>
+                        <li v-if="site.contact.phone" class="flex items-start gap-2.5"><RiPhoneLine class="mt-1 size-4 shrink-0 text-amber-300" aria-hidden="true" /><a :href="`tel:${site.contact.phone.replace(/\s/g, '')}`" class="transition hover:text-amber-300">{{ site.contact.phone }}</a></li>
+                        <li v-if="site.contact.address" class="flex items-start gap-2.5"><RiMapPinLine class="mt-1 size-4 shrink-0 text-amber-300" aria-hidden="true" />{{ site.contact.address }}</li>
                     </ul>
                 </div>
             </div>
-            <p class="border-t border-stone-100 py-4 text-center text-xs text-stone-400">{{ site?.copyright_text || `© ${new Date().getFullYear()} ${site?.site_name ?? 'SathiConnect'}` }}</p>
+            <p class="border-t border-white/10 px-4 py-5 text-center text-xs text-emerald-100/55">{{ site?.copyright_text || `© ${new Date().getFullYear()} ${site?.site_name ?? 'SathiConnect'}` }}</p>
         </footer>
         <div
             v-if="site?.cookie_notice.enabled && !cookieAccepted"

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { onMounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { RiSearchLine } from '@remixicon/vue';
 import PersonCard from '../../../components/social/PersonCard.vue';
 import AlertBox from '../../../components/ui/AlertBox.vue';
 import LocationSelect from '../../../components/ui/LocationSelect.vue';
+import OptionSelect from '../../../components/ui/OptionSelect.vue';
 import PageHeader from '../../../components/ui/PageHeader.vue';
 import Pagination from '../../../components/ui/Pagination.vue';
 import StateBlock from '../../../components/ui/StateBlock.vue';
@@ -19,6 +20,14 @@ type Person = PublicProfile & { match?: Match };
 
 const { categories, interests, load } = useCatalog();
 onMounted(() => { void load('categories', 'interests').catch(() => undefined); });
+const interestOptions = computed(() => [
+    { value: '', label: 'Any interest' },
+    ...interests.value.map((interest) => ({ value: String(interest.id), label: interest.name })),
+]);
+const categoryOptions = computed(() => [
+    { value: '', label: 'Any activity type' },
+    ...categories.value.map((category) => ({ value: String(category.id), label: category.name })),
+]);
 
 const mode = ref<'suggested' | 'search'>('suggested');
 const filters = reactive({ q: '', location_id: null as number | null, category_id: '', interest_id: '' });
@@ -86,14 +95,8 @@ onMounted(fetchPeople);
                 <input v-model="filters.q" class="input pl-10" placeholder="Name or username" aria-label="Name or username" />
             </div>
             <LocationSelect v-model="filters.location_id" placeholder="Any area" aria-label="Area" />
-            <select v-model="filters.interest_id" class="input" aria-label="Interest">
-                <option value="">Any interest</option>
-                <option v-for="i in interests" :key="i.id" :value="String(i.id)">{{ i.name }}</option>
-            </select>
-            <select v-model="filters.category_id" class="input" aria-label="Activity type">
-                <option value="">Any activity type</option>
-                <option v-for="c in categories" :key="c.id" :value="String(c.id)">{{ c.name }}</option>
-            </select>
+            <OptionSelect v-model="filters.interest_id" :options="interestOptions" placeholder="Any interest" aria-label="Interest" />
+            <OptionSelect v-model="filters.category_id" :options="categoryOptions" placeholder="Any activity type" aria-label="Activity type" />
             <div class="flex justify-end md:col-span-2 lg:col-span-4">
                 <button type="submit" class="btn btn-primary btn-sm">Search</button>
             </div>

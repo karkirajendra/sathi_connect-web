@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue';
+import { computed, reactive, watch } from 'vue';
 import AlertBox from '../ui/AlertBox.vue';
 import FormField from '../ui/FormField.vue';
 import LocationSelect from '../ui/LocationSelect.vue';
+import OptionSelect from '../ui/OptionSelect.vue';
 import { useSubmit } from '../../composables/useForm';
 import { patchData, USER } from '../../services/api';
 import type { ExperienceLevel, OwnProfile } from '../../types/domain';
@@ -19,6 +20,16 @@ const props = withDefaults(defineProps<{ profile: OwnProfile; withIdentity?: boo
 const emit = defineEmits<{ saved: [profile: OwnProfile] }>();
 
 const timezones = ['Asia/Kathmandu', 'Asia/Kolkata', 'Asia/Dubai', 'Asia/Tokyo', 'Europe/London', 'America/New_York', 'UTC'];
+const experienceOptions = [
+    { value: '', label: 'Prefer not to say' },
+    { value: 'beginner', label: 'Beginner' },
+    { value: 'intermediate', label: 'Intermediate' },
+    { value: 'advanced', label: 'Advanced' },
+];
+const timezoneOptions = computed(() => [
+    ...(!timezones.includes(form.timezone) ? [{ value: form.timezone, label: form.timezone }] : []),
+    ...timezones.map((timezone) => ({ value: timezone, label: timezone })),
+]);
 
 const form = reactive({
     first_name: '',
@@ -114,12 +125,7 @@ async function save(): Promise<void> {
                 <LocationSelect id="p-location" v-model="form.location_id" placeholder="Choose the area you're usually in" with-map />
             </FormField>
             <FormField label="Experience level" for="p-exp" optional :error="submit.fieldErrors.experience_level">
-                <select id="p-exp" v-model="form.experience_level" class="input">
-                    <option value="">Prefer not to say</option>
-                    <option value="beginner">Beginner</option>
-                    <option value="intermediate">Intermediate</option>
-                    <option value="advanced">Advanced</option>
-                </select>
+                <OptionSelect id="p-exp" v-model="form.experience_level" :options="experienceOptions" placeholder="Prefer not to say" aria-label="Experience level" />
             </FormField>
             <FormField label="How far will you travel?" for="p-radius" :error="submit.fieldErrors.preferred_radius_km" :hint="`${form.preferred_radius_km} km from your area`">
                 <input id="p-radius" v-model.number="form.preferred_radius_km" type="range" min="1" max="50" step="1" class="w-full accent-emerald-700" />
@@ -128,10 +134,7 @@ async function save(): Promise<void> {
                 <input id="p-budget" v-model="form.budget" type="number" min="0" step="50" inputmode="decimal" class="input" placeholder="e.g. 1500" />
             </FormField>
             <FormField label="Time zone" for="p-tz" :error="submit.fieldErrors.timezone">
-                <select id="p-tz" v-model="form.timezone" class="input">
-                    <option v-if="!timezones.includes(form.timezone)" :value="form.timezone">{{ form.timezone }}</option>
-                    <option v-for="tz in timezones" :key="tz" :value="tz">{{ tz }}</option>
-                </select>
+                <OptionSelect id="p-tz" v-model="form.timezone" :options="timezoneOptions" aria-label="Time zone" />
             </FormField>
         </div>
 

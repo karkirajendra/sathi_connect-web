@@ -29,6 +29,13 @@
 
     .card { @apply rounded-2xl border border-stone-200 bg-white shadow-sm; }
     .card-body { @apply p-5 sm:p-6; }
+    .dropdown-panel { @apply rounded-2xl border border-stone-200/90 bg-white p-1.5 shadow-xl ring-1 ring-stone-900/5; }
+    .dropdown-item {
+        @apply flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-stone-700 transition-colors
+            hover:bg-emerald-50 hover:text-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-[-2px]
+            focus-visible:outline-emerald-600;
+    }
+    .dropdown-item-danger { @apply text-rose-700 hover:bg-rose-50 hover:text-rose-800; }
 
     .label { @apply mb-1.5 block text-sm font-medium text-stone-700; }
     .input {
@@ -37,6 +44,18 @@
             disabled:bg-stone-100 disabled:text-stone-500;
     }
     .input-error { @apply border-rose-400 focus:border-rose-500 focus:ring-rose-500/20; }
+    select.input {
+        appearance: none;
+        padding-right: 2.75rem;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5 7.5 5 5 5-5' stroke='%2357554e' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.875rem center;
+        background-size: 1rem;
+        cursor: pointer;
+    }
+    select.input:hover:not(:disabled) { @apply border-stone-400; }
+    select.input option { background: white; color: #1c1917; }
+    select.input option:checked { background: #d1fae5; color: #064e3b; }
     .hint { @apply mt-1 text-xs text-stone-500; }
     .field-error { @apply mt-1 text-xs font-medium text-rose-700; }
     .checkbox { @apply size-4 shrink-0 accent-emerald-700; }

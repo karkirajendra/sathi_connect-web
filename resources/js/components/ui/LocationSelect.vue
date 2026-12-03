@@ -23,18 +23,18 @@ const { locations, load } = useCatalog();
 onMounted(() => { void load('locations'); });
 const near = useNearMe();
 
-const groups = computed(() => {
-    const map = new Map<string, Location[]>();
-    for (const location of locations.value) {
-        const list = map.get(location.district) ?? [];
-        list.push(location);
-        map.set(location.district, list);
-    }
-
-    return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
-});
-
 const distances = computed(() => new Map(near.rank(locations.value).map((l) => [l.id, l.distanceKm])));
+const options = computed(() => locations.value.map((location) => {
+    const km = distances.value.get(location.id);
+    const distance = km === undefined ? '' : ` · ${km < 1 ? '<1' : km.toFixed(1)} km`;
+
+    return {
+        value: String(location.id),
+        label: location.name,
+        detail: `${location.district}${distance}`,
+        disabled: props.exclude.includes(location.id),
+    };
+}));
 
 const value = computed({
     get: () => (model.value === null ? '' : String(model.value)),
@@ -66,22 +66,19 @@ async function nearest(): Promise<void> {
     if (best) model.value = best.id;
 }
 
-const label = (l: Location) => {
-    const km = distances.value.get(l.id);
-    return km === undefined ? l.name : `${l.name} · ${km < 1 ? '<1' : km.toFixed(1)} km`;
-};
 </script>
 
 <template>
     <div>
-        <select :id="id" v-model="value" class="input" :class="{ 'input-error': invalid }" :disabled="disabled">
-            <option value="">{{ locations.length ? placeholder : 'Loading places…' }}</option>
-            <optgroup v-for="[district, items] in groups" :key="district" :label="district">
-                <option v-for="location in items" :key="location.id" :value="String(location.id)" :disabled="exclude.includes(location.id)">
-                    {{ label(location) }}
-                </option>
-            </optgroup>
-        </select>
+        <OptionSelect
+            :id="id"
+            v-model="value"
+            :options="options"
+            :placeholder="locations.length ? placeholder : 'Loading places…'"
+            :aria-label="placeholder"
+            :invalid="invalid"
+            :disabled="disabled"
+        />
         <div v-if="withMap && !disabled" class="mt-1.5 flex flex-wrap gap-3 text-xs">
             <button type="button" class="inline-flex items-center gap-1 font-medium text-emerald-800 hover:underline" @click="mapOpen = true">
                 <RiMap2Line class="size-3.5" aria-hidden="true" /> Pick on map

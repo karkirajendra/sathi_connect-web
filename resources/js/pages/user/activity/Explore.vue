@@ -7,6 +7,7 @@ import CategoryIcon from '../../../components/activity/CategoryIcon.vue';
 import AlertBox from '../../../components/ui/AlertBox.vue';
 import DatePicker from '../../../components/ui/DatePicker.vue';
 import LocationSelect from '../../../components/ui/LocationSelect.vue';
+import OptionSelect from '../../../components/ui/OptionSelect.vue';
 import PageHeader from '../../../components/ui/PageHeader.vue';
 import Pagination from '../../../components/ui/Pagination.vue';
 import StateBlock from '../../../components/ui/StateBlock.vue';
@@ -61,7 +62,23 @@ const notice = ref<string | null>(null);
 const disclaimer = ref<string | null>(null);
 
 const activityCategories = computed(() => categories.value.filter((c) => c.kind !== 'ride'));
-const categoryOptions = computed(() => categories.value.filter((c) => c.kind !== 'ride' && (!filters.kind || c.kind === filters.kind)));
+const categoryOptions = computed(() => [
+    { value: '', label: 'All categories' },
+    ...categories.value
+        .filter((category) => category.kind !== 'ride' && (!filters.kind || category.kind === filters.kind))
+        .map((category) => ({ value: String(category.id), label: category.name })),
+]);
+const kindOptions = [
+    { value: '', label: 'Local and trips' },
+    { value: 'local', label: 'Local activities' },
+    { value: 'trip', label: 'Trips' },
+];
+const sortOptions = [
+    { value: 'soonest', label: 'Soonest first' },
+    { value: 'newest', label: 'Newest posted' },
+    { value: 'cost_low', label: 'Lowest cost' },
+    { value: 'cost_high', label: 'Highest cost' },
+];
 
 let controller: AbortController | null = null;
 
@@ -170,15 +187,8 @@ onMounted(search);
                     <RiSearchLine class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-stone-400" aria-hidden="true" />
                     <input id="ex-q" v-model="filters.q" class="input pl-10" placeholder="Search titles and descriptions" :disabled="ranked" />
                 </div>
-                <select v-model="filters.kind" class="input" aria-label="Type">
-                    <option value="">Local and trips</option>
-                    <option value="local">Local activities</option>
-                    <option value="trip">Trips</option>
-                </select>
-                <select v-model="filters.category_id" class="input" aria-label="Category">
-                    <option value="">All categories</option>
-                    <option v-for="category in categoryOptions" :key="category.id" :value="String(category.id)">{{ category.name }}</option>
-                </select>
+                <OptionSelect v-model="filters.kind" :options="kindOptions" placeholder="Local and trips" aria-label="Type" />
+                <OptionSelect v-model="filters.category_id" :options="categoryOptions" placeholder="All categories" aria-label="Category" />
                 <template v-if="!ranked">
                     <LocationSelect v-model="filters.location_id" placeholder="Any meeting point" aria-label="Meeting point" />
                     <DatePicker v-model="filters.from" placeholder="From date" aria-label="From date" />
@@ -204,12 +214,7 @@ onMounted(search);
                             <RiFocus3Line class="size-4" aria-hidden="true" />
                             {{ near.status.value === 'locating' ? 'Locating…' : `Near me (${near.radiusKm.value} km)` }}
                         </button>
-                        <select v-model="filters.sort" class="input w-auto py-1.5 text-sm" aria-label="Sort by">
-                            <option value="soonest">Soonest first</option>
-                            <option value="newest">Newest posted</option>
-                            <option value="cost_low">Lowest cost</option>
-                            <option value="cost_high">Highest cost</option>
-                        </select>
+                        <OptionSelect v-model="filters.sort" class="w-48" :options="sortOptions" placeholder="Sort by" aria-label="Sort by" />
                         <button type="submit" class="btn btn-primary btn-sm">Apply filters</button>
                     </div>
                 </div>

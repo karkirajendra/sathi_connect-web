@@ -68,7 +68,7 @@ final class AdminInsightService
     public function analytics(): array
     {
         $byKind = Activity::query()->join('activity_categories as c', 'c.id', '=', 'activities.activity_category_id')
-            ->selectRaw('c.kind, activities.status, count(*) as total')->groupBy('c.kind', 'activities.status')->get()
+            ->selectRaw('c.kind, activities.status, count(*) as total')->groupBy('c.kind', 'activities.status')->toBase()->get()
             ->groupBy('kind')->map(fn ($rows) => $rows->pluck('total', 'status')->map(fn ($n) => (int) $n));
 
         $publishedRides = Ride::query()->whereHas('activity', fn ($a) => $a->where('status', ActivityStatus::Published->value));

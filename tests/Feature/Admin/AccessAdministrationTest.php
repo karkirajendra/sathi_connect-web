@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\Enums\Catalog\CategoryKind;
 use App\Models\Activity\Activity;
 use App\Models\AdminUser\AdminUser;
 use App\Models\Catalog\Location;
@@ -204,5 +205,21 @@ final class AccessAdministrationTest extends TestCase
 
         $this->patchJson($this->adminUrl('api/v1/admin/profile'), ['first_name' => 'Gita', 'is_active' => false, 'email' => 'x@y.z'])
             ->assertOk()->assertJsonPath('data.first_name', 'Gita')->assertJsonPath('data.email', 'me@staff.example.test')->assertJsonPath('data.is_active', true);
+    }
+
+    public function test_analytics_aggregates_activities_by_kind_and_status(): void
+    {
+        [$root, $s] = $this->staff('analytics@staff.example.test', Role::SUPER_ADMIN);
+        Activity::factory()->ofKind(CategoryKind::Local)->published()->create();
+        Activity::factory()->ofKind(CategoryKind::Local)->create();
+        Activity::factory()->ofKind(CategoryKind::Ride)->cancelled()->create();
+        Activity::factory()->ofKind(CategoryKind::Local)->published()->create()->delete();
+        $this->loginAdmin($root, $s);
+
+        $this->getJson($this->adminUrl('api/v1/admin/analytics'))
+            ->assertOk()
+            ->assertJsonPath('data.activities_by_kind_and_status.local.published', 1)
+            ->assertJsonPath('data.activities_by_kind_and_status.local.draft', 1)
+            ->assertJsonPath('data.activities_by_kind_and_status.ride.cancelled', 1);
     }
 }

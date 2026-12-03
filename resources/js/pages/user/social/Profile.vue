@@ -74,39 +74,52 @@ const reportOpen = ref(false);
 
 <template>
     <Head :title="person?.display_name ?? 'Profile'" />
-    <main class="page-narrow">
+    <main class="page mx-auto max-w-6xl">
         <StateBlock
             :loading="loading"
             :error="notFound ? 'This profile is not available. People appear only if they turned on discovery or are connected with you.' : error"
             @retry="reload"
         >
             <template v-if="person">
-                <section class="card card-body">
-                    <div class="flex flex-wrap items-start gap-5">
-                        <Avatar :name="person.display_name" :src="person.avatar_url" size="xl" />
-                        <div class="min-w-0 flex-1">
-                            <h1 class="text-2xl font-semibold tracking-tight text-stone-900">{{ person.display_name }}</h1>
-                            <p class="text-sm text-stone-500">@{{ person.username }}<template v-if="person.member_since"> · member since {{ person.member_since }}</template></p>
-                            <div class="mt-2 flex flex-wrap items-center gap-3 text-sm text-stone-600">
-                                <span v-if="person.area" class="inline-flex items-center gap-1"><RiMapPin2Line class="size-4" aria-hidden="true" /> {{ person.area.name }}, {{ person.area.district }}</span>
-                                <span v-if="person.experience_level">{{ labelize(person.experience_level) }}</span>
-                                <span v-if="average" class="inline-flex items-center gap-1"><RiStarFill class="size-4 text-amber-500" aria-hidden="true" /> {{ average }} ({{ reviews.data.value?.data.length }})</span>
-                            </div>
+              <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(18rem,0.75fr)]">
+                <section class="card overflow-hidden">
+                    <div class="relative h-28 overflow-hidden bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-700 sm:h-36">
+                        <div class="absolute -right-8 -top-24 size-64 rounded-full border border-white/15 bg-white/5" />
+                        <div class="absolute -right-2 -top-20 size-48 rounded-full border border-white/10" />
+                        <div class="absolute bottom-4 left-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-50 backdrop-blur sm:left-8">
+                            <span class="size-1.5 rounded-full bg-amber-300" /> SathiConnect community
+                        </div>
+                    </div>
+                    <div class="px-5 pb-6 sm:px-8 sm:pb-8">
+                    <div class="-mt-11 flex flex-wrap items-end gap-4 sm:-mt-14 sm:gap-5">
+                        <Avatar :name="person.display_name" :src="person.avatar_url" size="xl" class="rounded-3xl ring-4 ring-white shadow-xl" />
+                        <div class="min-w-0 flex-1 pb-1">
+                            <h1 class="text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">{{ person.display_name }}</h1>
+                            <p class="mt-1 text-sm font-medium text-stone-500">@{{ person.username }}</p>
+                        </div>
+                        <div v-if="average" class="mb-1 inline-flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950 ring-1 ring-amber-200/80">
+                            <RiStarFill class="size-4 text-amber-500" aria-hidden="true" /> {{ average }} <span class="text-xs font-medium text-amber-800">({{ reviews.data.value?.data.length }} reviews)</span>
                         </div>
                     </div>
 
-                    <p v-if="person.bio" class="mt-5 whitespace-pre-line text-sm leading-7 text-stone-700">{{ person.bio }}</p>
-
-                    <div v-if="person.interests?.length" class="mt-5">
-                        <h2 class="text-xs font-semibold uppercase tracking-wide text-stone-400">Interests</h2>
-                        <div class="mt-2 flex flex-wrap gap-1.5"><span v-for="i in person.interests" :key="i.id" class="chip">{{ i.name }}</span></div>
-                    </div>
-                    <div v-if="person.categories?.length" class="mt-4">
-                        <h2 class="text-xs font-semibold uppercase tracking-wide text-stone-400">Enjoys</h2>
-                        <div class="mt-2 flex flex-wrap gap-1.5"><span v-for="c in person.categories" :key="c.id" class="chip">{{ c.name }}</span></div>
+                    <div class="mt-5 flex flex-wrap gap-2">
+                        <span v-if="person.area" class="inline-flex items-center gap-1.5 rounded-full bg-stone-100 px-3 py-1.5 text-xs font-medium text-stone-700"><RiMapPin2Line class="size-3.5 text-emerald-700" aria-hidden="true" /> {{ person.area.name }}, {{ person.area.district }}</span>
+                        <span v-if="person.experience_level" class="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900">{{ labelize(person.experience_level) }} experience</span>
+                        <span v-if="person.member_since" class="rounded-full bg-stone-100 px-3 py-1.5 text-xs font-medium text-stone-600">Member since {{ person.member_since }}</span>
                     </div>
 
-                    <div v-if="!isSelf" class="mt-6 flex flex-wrap gap-2 border-t border-stone-100 pt-5">
+                    <p v-if="person.bio" class="mt-6 whitespace-pre-line border-t border-stone-100 pt-5 text-sm leading-7 text-stone-700">{{ person.bio }}</p>
+
+                    <div v-if="person.interests?.length" class="mt-6">
+                        <h2 class="text-[11px] font-bold uppercase tracking-[0.15em] text-stone-400">Interests</h2>
+                        <div class="mt-3 flex flex-wrap gap-2"><span v-for="i in person.interests" :key="i.id" class="chip rounded-full border border-emerald-100 bg-emerald-50/70 px-3 py-1.5 text-emerald-900">{{ i.name }}</span></div>
+                    </div>
+                    <div v-if="person.categories?.length" class="mt-5">
+                        <h2 class="text-[11px] font-bold uppercase tracking-[0.15em] text-stone-400">Enjoys</h2>
+                        <div class="mt-3 flex flex-wrap gap-2"><span v-for="c in person.categories" :key="c.id" class="chip rounded-full border border-stone-200 bg-white px-3 py-1.5">{{ c.name }}</span></div>
+                    </div>
+
+                    <div v-if="!isSelf" class="mt-7 flex flex-wrap items-center gap-2 border-t border-stone-100 pt-5">
                         <button v-if="!connection || ['rejected', 'cancelled', 'disconnected'].includes(connection.status)" type="button" class="btn btn-primary" :disabled="busy" @click="connect">
                             <RiUserAddLine class="size-4" aria-hidden="true" /> Connect
                         </button>
@@ -124,26 +137,35 @@ const reportOpen = ref(false);
                         <button type="button" class="btn btn-ghost text-rose-700" @click="blockOpen = true"><RiProhibitedLine class="size-4" aria-hidden="true" /> Block</button>
                     </div>
                     <AlertBox v-else tone="info" class="mt-6">This is how other members see your profile. <Link href="/app/settings/profile" class="link">Edit profile</Link></AlertBox>
+                    </div>
                 </section>
 
-                <section class="card card-body mt-6">
-                    <h2 class="section-title">Reviews</h2>
+                <section class="card card-body lg:sticky lg:top-24">
+                    <div class="flex items-start justify-between gap-4">
+                        <div><p class="text-[11px] font-bold uppercase tracking-[0.15em] text-emerald-700">Community feedback</p><h2 class="mt-1 text-lg font-bold tracking-tight text-stone-900">Reviews</h2></div>
+                        <div v-if="average" class="text-right"><p class="text-3xl font-bold tracking-tight text-stone-900">{{ average }}</p><p class="text-xs text-stone-500">out of 5</p></div>
+                    </div>
+                    <div v-if="average" class="mt-3 flex items-center gap-1" :aria-label="`${average} average rating`">
+                        <RiStarFill v-for="n in 5" :key="n" class="size-4" :class="n <= Math.round(Number(average)) ? 'text-amber-500' : 'text-stone-200'" aria-hidden="true" />
+                        <span class="ml-1 text-xs font-medium text-stone-500">{{ reviews.data.value?.data.length }} ratings</span>
+                    </div>
                     <StateBlock :loading="reviews.loading.value" :error="reviews.error.value" :empty="!reviews.data.value?.data.length" empty-title="No reviews yet" empty-text="Reviews appear after completed activities." @retry="reviews.reload">
-                        <ul class="mt-3 divide-y divide-stone-100">
-                            <li v-for="review in reviews.data.value?.data" :key="review.id" class="py-3">
-                                <div class="flex items-center gap-2">
+                        <ul class="mt-4 divide-y divide-stone-100">
+                            <li v-for="review in reviews.data.value?.data" :key="review.id" class="py-4 first:pt-0 last:pb-0">
+                                <div class="flex flex-wrap items-center gap-2">
                                     <span class="flex text-amber-500" :aria-label="`${review.rating} out of 5`">
                                         <RiStarFill v-for="n in review.rating" :key="n" class="size-4" aria-hidden="true" />
                                     </span>
-                                    <span class="text-sm font-medium text-stone-800">{{ review.reviewer?.display_name }}</span>
-                                    <span class="text-xs text-stone-400">{{ formatDate(review.created_at) }}</span>
+                                    <span class="text-sm font-semibold text-stone-800">{{ review.reviewer?.display_name }}</span>
+                                    <span class="ml-auto text-xs text-stone-400">{{ formatDate(review.created_at) }}</span>
                                 </div>
-                                <p v-if="review.activity" class="text-xs text-stone-500">{{ review.activity.title }}</p>
-                                <p v-if="review.comment" class="mt-1 text-sm text-stone-700">{{ review.comment }}</p>
+                                <p v-if="review.activity" class="mt-1 text-xs font-medium text-stone-500">{{ review.activity.title }}</p>
+                                <p v-if="review.comment" class="mt-2 text-sm leading-6 text-stone-700">{{ review.comment }}</p>
                             </li>
                         </ul>
                     </StateBlock>
                 </section>
+              </div>
 
                 <ConfirmDialog
                     :open="blockOpen"
