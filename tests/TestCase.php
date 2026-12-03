@@ -37,6 +37,17 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
+     * Built frontend assets (public/build) are not committed, so a fresh
+     * checkout such as CI has no Vite manifest. Page tests assert the Inertia
+     * component and props, not compiled assets, so render without Vite.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+    }
+
+    /**
      * Asserts the database itself rejects the write with an INTEGRITY error:
      * SQLSTATE 23000 (unique / foreign key / not null) or MySQL 3819 (CHECK
      * constraint violated). Any other QueryException (e.g. an unknown column
