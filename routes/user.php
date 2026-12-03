@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\Activity\ActivityController;
 use App\Http\Controllers\Api\V1\Activity\MembershipController;
+use App\Http\Controllers\Api\V1\Activity\PhotoController;
+use App\Http\Controllers\Api\V1\Activity\PlanRepeatController;
+use App\Http\Controllers\Api\V1\Activity\PollController;
 use App\Http\Controllers\Api\V1\Activity\WaitlistController;
 use App\Http\Controllers\Api\V1\Auth\MfaController;
 use App\Http\Controllers\Api\V1\Auth\RegisterController;
@@ -18,10 +21,14 @@ use App\Http\Controllers\Api\V1\Geo\PlaceSearchController;
 use App\Http\Controllers\Api\V1\Identity\IdentityVerificationController;
 use App\Http\Controllers\Api\V1\Matching\RecommendationController;
 use App\Http\Controllers\Api\V1\Notification\NotificationController;
+use App\Http\Controllers\Api\V1\Notification\NotificationPreferenceController;
 use App\Http\Controllers\Api\V1\Push\PushSubscriptionController;
 use App\Http\Controllers\Api\V1\Ride\ReservationController;
 use App\Http\Controllers\Api\V1\Ride\RideAlertController;
 use App\Http\Controllers\Api\V1\Ride\RideController;
+use App\Http\Controllers\Api\V1\Ride\RideSeriesController;
+use App\Http\Controllers\Api\V1\Ride\RideStatusController;
+use App\Http\Controllers\Api\V1\Ride\TripShareController;
 use App\Http\Controllers\Api\V1\Safety\SafetyController;
 use App\Http\Controllers\Api\V1\User\AvailabilityController;
 use App\Http\Controllers\Api\V1\User\BlockController;
@@ -115,6 +122,15 @@ Route::middleware(['portal.auth', 'portal.verified'])->group(function (): void {
             Route::post('leave', [MembershipController::class, 'leave'])->name('leave');
             Route::post('waitlist', [WaitlistController::class, 'store'])->middleware(['user.identity', 'throttle:requests'])->name('waitlist.store');
             Route::delete('waitlist', [WaitlistController::class, 'destroy'])->name('waitlist.destroy');
+            Route::get('polls', [PollController::class, 'index'])->name('polls.index');
+            Route::post('polls', [PollController::class, 'store'])->middleware('throttle:requests')->name('polls.store');
+            Route::post('polls/{poll}/vote', [PollController::class, 'vote'])->whereNumber('poll')->name('polls.vote');
+            Route::post('polls/{poll}/close', [PollController::class, 'close'])->whereNumber('poll')->name('polls.close');
+            Route::get('photos', [PhotoController::class, 'index'])->name('photos.index');
+            Route::post('photos', [PhotoController::class, 'store'])->middleware('throttle:requests')->name('photos.store');
+            Route::get('photos/{photo}/{size}', [PhotoController::class, 'show'])->whereNumber('photo')->whereIn('size', ['thumb', 'full'])->name('photos.show');
+            Route::delete('photos/{photo}', [PhotoController::class, 'destroy'])->whereNumber('photo')->name('photos.destroy');
+            Route::post('repeat', [PlanRepeatController::class, 'store'])->middleware(['user.identity', 'throttle:requests'])->name('repeat');
             Route::post('members/{user}/remove', [MembershipController::class, 'remove'])->whereNumber('user')->name('members.remove');
         });
 
@@ -124,11 +140,18 @@ Route::middleware(['portal.auth', 'portal.verified'])->group(function (): void {
         Route::post('rides/alerts', [RideAlertController::class, 'store'])->middleware(['user.identity', 'throttle:requests'])->name('rides.alerts.store');
         Route::delete('rides/alerts/{alert}', [RideAlertController::class, 'destroy'])->whereNumber('alert')->name('rides.alerts.destroy');
         Route::post('rides', [RideController::class, 'store'])->middleware(['user.identity', 'throttle:requests'])->name('rides.store');
+        Route::get('rides/series', [RideSeriesController::class, 'index'])->name('rides.series.index');
+        Route::post('rides/series', [RideSeriesController::class, 'store'])->middleware(['user.identity', 'throttle:requests'])->name('rides.series.store');
+        Route::post('rides/series/{series}/stop', [RideSeriesController::class, 'stop'])->whereNumber('series')->name('rides.series.stop');
         Route::prefix('rides/{ride}')->whereNumber('ride')->name('rides.')->group(function (): void {
             Route::get('/', [RideController::class, 'show'])->name('show');
             Route::patch('/', [RideController::class, 'update'])->name('update');
             Route::post('requests', [ReservationController::class, 'store'])->middleware(['user.identity', 'throttle:requests'])->name('requests.store');
             Route::get('reservations', [ReservationController::class, 'index'])->name('reservations.index');
+            Route::get('status', [RideStatusController::class, 'index'])->name('status.index');
+            Route::post('share', [TripShareController::class, 'store'])->middleware('throttle:requests')->name('share.store');
+            Route::delete('share', [TripShareController::class, 'destroy'])->name('share.destroy');
+            Route::post('status', [RideStatusController::class, 'store'])->middleware('throttle:requests')->name('status.store');
         });
 
         // Phase 6 — messaging and notifications (blueprint §21). No create/add-member endpoints by design.
@@ -142,6 +165,8 @@ Route::middleware(['portal.auth', 'portal.verified'])->group(function (): void {
         });
 
         // Browser push notifications for this member's browsers/devices (opt-in per browser).
+        Route::get('notification-preferences', [NotificationPreferenceController::class, 'show'])->name('notification-preferences.show');
+        Route::put('notification-preferences', [NotificationPreferenceController::class, 'update'])->name('notification-preferences.update');
         Route::prefix('push')->name('push.')->group(function (): void {
             Route::get('/', [PushSubscriptionController::class, 'show'])->name('show');
             Route::post('subscriptions', [PushSubscriptionController::class, 'store'])->middleware('throttle:push')->name('subscriptions.store');

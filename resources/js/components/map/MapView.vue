@@ -228,7 +228,7 @@ const listId = `map-search-${Math.random().toString(36).slice(2, 8)}`;
 
         <div v-if="searchable && interactive" class="absolute inset-x-3 top-3 z-[1000] sm:left-14 sm:right-auto sm:w-80">
             <div class="relative">
-                <RiSearchLine class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-stone-400" aria-hidden="true" />
+                <RiSearchLine class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-stone-500" aria-hidden="true" />
                 <input
                     v-model="query"
                     type="search"
@@ -277,7 +277,7 @@ const listId = `map-search-${Math.random().toString(36).slice(2, 8)}`;
                 <p v-if="searching" class="px-3 py-2 text-xs text-stone-500">Searching places…</p>
                 <p v-else-if="remoteNote" class="px-3 py-2 text-xs text-amber-700">{{ remoteNote }}</p>
                 <p v-else-if="!options.length" class="px-3 py-2 text-xs text-stone-500">{{ query.trim().length < 3 && remoteEnabled ? 'Keep typing to search places…' : 'No matches.' }}</p>
-                <p v-if="places.length" class="border-t border-stone-100 px-3 pt-1.5 text-[11px] text-stone-400">Places © OpenStreetMap contributors</p>
+                <p v-if="places.length" class="border-t border-stone-100 px-3 pt-1.5 text-[11px] text-stone-500">Places © OpenStreetMap contributors</p>
             </div>
         </div>
     </div>

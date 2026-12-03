@@ -51,20 +51,20 @@ const pickup = computed(() => {
         <dl class="space-y-1.5 text-stone-600" :class="compact ? 'mt-2 text-xs' : 'mt-3 text-sm'">
             <div class="flex items-center gap-2">
                 <dt class="sr-only">When</dt>
-                <RiCalendar2Line class="size-4 shrink-0 text-stone-400" aria-hidden="true" />
+                <RiCalendar2Line class="size-4 shrink-0 text-stone-500" aria-hidden="true" />
                 <dd>{{ formatDateTime(activity.starts_at) }}</dd>
             </div>
             <div class="flex items-center gap-2">
                 <dt class="sr-only">Where</dt>
-                <RiMapPin2Line class="size-4 shrink-0 text-stone-400" aria-hidden="true" />
+                <RiMapPin2Line class="size-4 shrink-0 text-stone-500" aria-hidden="true" />
                 <dd class="truncate">{{ route ?? activity.meeting_location?.name }}</dd>
             </div>
             <div class="flex items-center gap-2">
                 <dt class="sr-only">Spots</dt>
-                <RiGroupLine class="size-4 shrink-0 text-stone-400" aria-hidden="true" />
+                <RiGroupLine class="size-4 shrink-0 text-stone-500" aria-hidden="true" />
                 <dd>
                     {{ activity.available_spots }} {{ isRide ? 'seat' : 'spot' }}{{ activity.available_spots === 1 ? '' : 's' }} left
-                    <span v-if="!isRide && activity.estimated_cost_minor" class="text-stone-400">· ~{{ formatMoney(activity.estimated_cost_minor, activity.currency) }}</span>
+                    <span v-if="!isRide && activity.estimated_cost_minor" class="text-stone-500">· ~{{ formatMoney(activity.estimated_cost_minor, activity.currency) }}</span>
                 </dd>
             </div>
         </dl>

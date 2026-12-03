@@ -93,6 +93,8 @@ export interface Match {
     components: Record<string, number | null>;
 }
 
+export interface HostStats { completed: number; rating: number | null; reviews: number; member_since: string | null }
+
 export type Luggage = 'none' | 'small' | 'medium' | 'large';
 
 export interface RouteMatch {
@@ -166,6 +168,8 @@ export interface Activity {
     viewer: Viewer | null;
     match?: Match;
     route_match?: RouteMatch;
+    /** Host's track record (rides/plans completed, rating); sent on ride pages and search. */
+    host_stats?: HostStats;
 }
 
 export interface Member {

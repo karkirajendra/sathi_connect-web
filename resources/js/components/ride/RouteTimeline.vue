@@ -3,7 +3,9 @@ import type { RideStop } from '../../types/domain';
 import { formatDateTime, formatTime } from '../../utils/format';
 
 /** Ordered ride stops with estimated times; optional highlighted pickup/drop-off. */
-withDefaults(defineProps<{ stops: RideStop[]; pickupId?: number | null; dropoffId?: number | null }>(), { pickupId: null, dropoffId: null });
+const props = withDefaults(defineProps<{ stops: RideStop[]; pickupId?: number | null; dropoffId?: number | null; delayMinutes?: number }>(), { pickupId: null, dropoffId: null, delayMinutes: 0 });
+// With a "running late" update, show the shifted time next to the planned one.
+const shifted = (iso: string) => new Date(new Date(iso).getTime() + props.delayMinutes * 60_000).toISOString();
 </script>
 
 <template>
@@ -19,7 +21,10 @@ withDefaults(defineProps<{ stops: RideStop[]; pickupId?: number | null; dropoffI
                 <span v-if="stop.id === pickupId" class="chip bg-amber-100 text-amber-900">Your pickup</span>
                 <span v-if="stop.id === dropoffId" class="chip bg-amber-100 text-amber-900">Your drop-off</span>
             </div>
-            <p class="text-xs text-stone-500">{{ index === 0 ? formatDateTime(stop.estimated_at) : `~${formatTime(stop.estimated_at)}` }}</p>
+            <p class="text-xs text-stone-500">
+                <span :class="delayMinutes ? 'line-through' : ''">{{ index === 0 ? formatDateTime(stop.estimated_at) : `~${formatTime(stop.estimated_at)}` }}</span>
+                <span v-if="delayMinutes" class="ml-1.5 font-semibold text-amber-700">now ~{{ formatTime(shifted(stop.estimated_at)) }}</span>
+            </p>
         </li>
     </ol>
 </template>

@@ -23,7 +23,7 @@ defineEmits<{ withdraw: [] }>();
                 </span>
             </li>
             <li class="flex items-start gap-3 opacity-60">
-                <span class="grid size-6 shrink-0 place-items-center rounded-full border border-stone-300 bg-white text-stone-400"><RiUserAddLine class="size-3.5" aria-hidden="true" /></span>
+                <span class="grid size-6 shrink-0 place-items-center rounded-full border border-stone-300 bg-white text-stone-500"><RiUserAddLine class="size-3.5" aria-hidden="true" /></span>
                 <span class="text-sm text-stone-700">
                     You're in
                     <span class="block text-xs text-stone-500">The group chat opens for you once you're accepted.</span>

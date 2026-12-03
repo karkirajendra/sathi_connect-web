@@ -12,3 +12,5 @@
 - **Folder name with a trailing space:** Apache + PHP-FPM cannot serve paths containing a space, because the path is URL-encoded and FPM reports "Primary script unknown". Local Apache therefore serves via the symlink `/var/www/html/sathiconnect`. Renaming the folder would remove the workaround.
 - **Place search depends on an outside geocoder** (public OpenStreetMap Nominatim by default: at most 1 request per second for the whole site, best effort). When it is busy or down, map search still finds meeting points but not towns or landmarks. Heavy use needs a self-hosted Nominatim or a paid provider (`GEOCODER_URL`).
 - **The map view on Explore shows the current page of results only** (12 activities), not every match.
+- **Nepali covers the interface shell only:** navigation, layouts, settings tabs and shared controls. Page bodies are still English; anything without a Nepali entry falls back to English (`resources/js/i18n/ne.ts`).
+- **The weekly email needs a working mailer and queue worker.** With `MAIL_MAILER=log` it is written to the log. Unsubscribe links are valid for 30 days; after that, members turn it off in settings.

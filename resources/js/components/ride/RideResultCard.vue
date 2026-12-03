@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import { RiFlashlightLine, RiWalkLine } from '@remixicon/vue';
+import { RiFlashlightLine, RiStarFill, RiWalkLine } from '@remixicon/vue';
 import type { Activity } from '../../types/domain';
 import { formatDate, formatTime } from '../../utils/format';
 import Avatar from '../ui/Avatar.vue';
@@ -62,7 +62,7 @@ const car = computed(() => [ride.value.vehicle_colour, ride.value.vehicle_model]
                 </span>
             </li>
             <li class="contents">
-                <span class="whitespace-nowrap py-1 text-[11px] text-stone-400">{{ duration }}</span>
+                <span class="whitespace-nowrap py-1 text-[11px] text-stone-500">{{ duration }}</span>
                 <span class="relative flex justify-center" aria-hidden="true"><span class="absolute inset-y-0 w-0.5 bg-emerald-200" /></span>
                 <span />
             </li>
@@ -87,7 +87,12 @@ const car = computed(() => [ride.value.vehicle_colour, ride.value.vehicle_model]
                 <p class="truncate text-sm font-medium text-stone-900">
                     <Link :href="href" class="after:absolute after:inset-0 focus:outline-none">{{ activity.host?.display_name }}</Link>
                 </p>
-                <p class="truncate text-xs text-stone-500">{{ car }}</p>
+                <p class="flex items-center gap-1 truncate text-xs text-stone-500">
+                    <template v-if="activity.host_stats?.rating"><RiStarFill class="size-3 text-amber-500" aria-hidden="true" /><span class="font-medium text-stone-700">{{ activity.host_stats.rating }}</span> ·</template>
+                    <template v-if="activity.host_stats?.completed">{{ activity.host_stats.completed }} trip{{ activity.host_stats.completed === 1 ? '' : 's' }} ·</template>
+                    <template v-else-if="activity.host_stats">New driver ·</template>
+                    {{ car }}
+                </p>
             </div>
             <p class="text-right text-sm">
                 <span class="font-semibold" :class="seats > 0 ? 'text-stone-900' : 'text-rose-700'">{{ seats > 0 ? seats : 'Full' }}</span>

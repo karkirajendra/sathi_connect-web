@@ -7,6 +7,7 @@ use App\Http\Controllers\Web\Admin\AdminSpaController;
 use App\Http\Controllers\Web\Auth\EmailVerificationLinkController;
 use App\Http\Controllers\Web\Auth\ResetPasswordPageController;
 use App\Http\Controllers\Web\Chat\ChatPageController;
+use App\Http\Controllers\Web\Notification\DigestUnsubscribeController;
 use App\Http\Controllers\Web\PortalPageController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +19,8 @@ Route::middleware('portal:user')->name('user.')->group(function (): void {
     Route::get('/reset-password/{token}', ResetPasswordPageController::class)->name('password.reset');
     Route::get('/email/verify/{id}/{hash}', EmailVerificationLinkController::class)
         ->whereNumber('id')->middleware(['signed:relative', 'throttle:6,1'])->name('verification.verify');
+    Route::get('/digest/unsubscribe/{user}', DigestUnsubscribeController::class)
+        ->whereNumber('user')->middleware(['signed:relative', 'throttle:6,1'])->name('digest.unsubscribe');
 });
 
 Route::middleware('portal:admin')->prefix('admin')->name('admin.')->group(function (): void {
@@ -56,6 +59,7 @@ Route::domain(Portal::User->host())->middleware('portal:user')->group(function (
     $page('/notices', 'public/cms/Notices', 'any');
     $page('/notices/{slug}', 'public/cms/Notice', 'any')->where('slug', $slug);
     $page('/contact', 'public/cms/Contact', 'any');
+    $page('/trip/{token}', 'public/TripShare', 'any')->where('token', '[A-Za-z0-9]{40}');
 
     // Authentication screens.
     $page('/login', 'public/auth/Login', 'guest', 'login');

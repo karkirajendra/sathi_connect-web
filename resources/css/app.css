@@ -115,6 +115,12 @@
 .flatpickr-months .flatpickr-month, .flatpickr-current-month .flatpickr-monthDropdown-months { font-weight: 600; }
 
 /*
+ * Light theme: secondary text (stone-500) a touch darker than Tailwind's
+ * default so it meets WCAG AA (4.5:1) on the pale stone-50/100 panels too.
+ */
+:root { --color-stone-500: #736b65; }
+
+/*
  * Member-portal dark theme. Tailwind v4 colours are CSS variables, so the
  * neutral (stone) scale is inverted, white becomes the card surface and the
  * pale tints become deep tints. Saturated brand colours (buttons, hero) keep
@@ -187,6 +193,7 @@ html.dark body { background-color: #121514; }
 .dark .card, .dark .dropdown-panel { box-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 28px rgb(0 0 0 / 0.35); }
 .dark select.input option { background: #191c1b; color: #eef2f0; }
 .dark select.input option:checked { background: #133427; color: #a7f3d0; }
+.dark .btn-primary, .dark .btn-danger { color: #ffffff; }
 .dark .btn-primary { background-color: #047857; }
 .dark .btn-primary:hover { background-color: #065f46; }
 
@@ -198,3 +205,6 @@ html.dark body { background-color: #121514; }
 .dark .flatpickr-day.flatpickr-disabled { color: #4a504d; }
 .dark .leaflet-tile-pane { filter: brightness(0.75) contrast(1.1) saturate(0.85); }
 .dark .leaflet-container { background: #121514; }
+
+/* Nepali (Devanagari): letter-spacing splits conjuncts, so wide tracking is off. */
+html[lang="ne"] [class*="tracking-"] { letter-spacing: normal; }

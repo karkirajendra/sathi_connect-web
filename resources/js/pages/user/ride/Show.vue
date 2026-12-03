@@ -2,9 +2,11 @@
 import DatePicker from '../../../components/ui/DatePicker.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, defineAsyncComponent, reactive, ref, watch } from 'vue';
-import { RiCarLine, RiChat3Line, RiFlagLine, RiFlashlightLine, RiGroupLine, RiInformationLine } from '@remixicon/vue';
+import { RiArrowGoBackLine, RiStarFill, RiCarLine, RiChat3Line, RiFlagLine, RiFlashlightLine, RiGroupLine, RiInformationLine } from '@remixicon/vue';
 import RideOptionBadges from '../../../components/ride/RideOptionBadges.vue';
 import RouteTimeline from '../../../components/ride/RouteTimeline.vue';
+import TripStatus from '../../../components/ride/TripStatus.vue';
+import ShareTrip from '../../../components/ride/ShareTrip.vue';
 import type { MapPoint } from '../../../components/map/MapView.vue';
 import ReportDialog from '../../../components/safety/ReportDialog.vue';
 import AlertBox from '../../../components/ui/AlertBox.vue';
@@ -53,6 +55,18 @@ const pendingRequest = computed(() => viewer.value?.request?.status === 'pending
 const started = computed(() => ride.value ? new Date(ride.value.starts_at) <= new Date() : false);
 const canRequest = computed(() => ride.value?.status === 'published' && !isHost.value && !isMember.value && !pendingRequest.value
     && viewer.value?.membership !== 'removed' && !started.value);
+const memberSince = computed(() => {
+    const d = ride.value?.host_stats?.member_since;
+    return d ? new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : '—';
+});
+// Return trip: the driver offers the reverse route; a passenger searches for a ride back.
+const rideBackHref = computed(() => {
+    const list = stops.value;
+    if (list.length < 2) return '/app/rides';
+    const from = list.find((s) => s.id === highlight.value.dropoff)?.location.id ?? list[list.length - 1].location.id;
+    const to = list.find((s) => s.id === highlight.value.pickup)?.location.id ?? list[0].location.id;
+    return `/app/rides?pickup=${from}&dropoff=${to}`;
+});
 const car = computed(() => {
     const r = ride.value?.ride;
     if (!r) return null;
@@ -167,6 +181,7 @@ async function leave(): Promise<void> {
 }
 
 const reportOpen = ref(false);
+const delayMinutes = ref(0);
 const highlight = computed(() => ({ pickup: Number(queryParam('pickup')) || null, dropoff: Number(queryParam('dropoff')) || null }));
 
 const routePoints = computed<MapPoint[]>(() => stops.value.map((stop, index) => ({
@@ -198,7 +213,7 @@ const routePoints = computed<MapPoint[]>(() => stops.value.map((stop, index) => 
                             <h1 class="mt-3 text-2xl font-semibold tracking-tight text-stone-900 sm:text-3xl">{{ ride.title }}</h1>
                             <p class="mt-2 text-sm text-stone-600">Departs {{ formatDateTime(ride.starts_at) }}</p>
                             <p class="mt-1 flex items-center gap-1.5 text-sm text-stone-600">
-                                <RiGroupLine class="size-4 text-stone-400" aria-hidden="true" />
+                                <RiGroupLine class="size-4 text-stone-500" aria-hidden="true" />
                                 {{ ride.ride.seats_available }} of {{ ride.ride.passenger_seats }} seats available
                             </p>
                             <RideOptionBadges :ride="ride.ride" size="md" class="mt-4" />
@@ -206,10 +221,12 @@ const routePoints = computed<MapPoint[]>(() => stops.value.map((stop, index) => 
 
                         <AlertBox v-if="ride.status === 'cancelled'" tone="error">This ride was cancelled.</AlertBox>
 
+                        <TripStatus v-if="(isHost || isMember) && ride.status === 'published'" :ride-id="ride.ride.id" :stops="stops" @delay="delayMinutes = $event" />
+
                         <section class="card card-body">
                             <h2 class="section-title mb-4">Route</h2>
                             <MapView :points="routePoints" route height="15rem" class="mb-4" aria-label="Ride route" />
-                            <RouteTimeline :stops="stops" :pickup-id="highlight.pickup" :dropoff-id="highlight.dropoff" />
+                            <RouteTimeline :stops="stops" :pickup-id="highlight.pickup" :dropoff-id="highlight.dropoff" :delay-minutes="delayMinutes" />
                             <p class="mt-4 flex items-start gap-1.5 text-xs text-stone-500">
                                 <RiInformationLine class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                                 Times are the driver's estimates. There is no live tracking — agree on details in the ride chat.
@@ -242,8 +259,25 @@ const routePoints = computed<MapPoint[]>(() => stops.value.map((stop, index) => 
                                     <Link :href="`/app/people/${ride.host.id}`" class="block truncate font-semibold text-stone-900 hover:text-emerald-800">{{ ride.host.display_name }}</Link>
                                 </div>
                             </div>
+                            <dl v-if="ride.host_stats" class="mt-4 grid grid-cols-3 gap-2 text-center">
+                                <div class="rounded-xl bg-stone-50 px-2 py-2">
+                                    <dt class="text-[11px] text-stone-500">Rating</dt>
+                                    <dd class="flex items-center justify-center gap-1 text-sm font-semibold text-stone-900">
+                                        <template v-if="ride.host_stats.rating"><RiStarFill class="size-3.5 text-amber-500" aria-hidden="true" />{{ ride.host_stats.rating }}<span class="text-[11px] font-normal text-stone-500">({{ ride.host_stats.reviews }})</span></template>
+                                        <template v-else>—</template>
+                                    </dd>
+                                </div>
+                                <div class="rounded-xl bg-stone-50 px-2 py-2">
+                                    <dt class="text-[11px] text-stone-500">Completed</dt>
+                                    <dd class="text-sm font-semibold text-stone-900">{{ ride.host_stats.completed || 'New' }}</dd>
+                                </div>
+                                <div class="rounded-xl bg-stone-50 px-2 py-2">
+                                    <dt class="text-[11px] text-stone-500">Member since</dt>
+                                    <dd class="text-sm font-semibold text-stone-900">{{ memberSince }}</dd>
+                                </div>
+                            </dl>
                             <div v-if="car || ride.ride.plate_suffix" class="mt-4 flex items-center gap-3 rounded-xl bg-stone-50 px-3 py-2.5">
-                                <RiCarLine class="size-5 shrink-0 text-stone-400" aria-hidden="true" />
+                                <RiCarLine class="size-5 shrink-0 text-stone-500" aria-hidden="true" />
                                 <div class="min-w-0 flex-1 text-sm">
                                     <p class="truncate font-medium text-stone-900">{{ car ?? labelize(ride.ride.vehicle_type) }}</p>
                                     <p v-if="ride.ride.plate_suffix" class="text-xs text-stone-500">Plate ends in <span class="font-mono font-semibold tracking-wider text-stone-800">{{ ride.ride.plate_suffix }}</span></p>
@@ -280,6 +314,9 @@ const routePoints = computed<MapPoint[]>(() => stops.value.map((stop, index) => 
                                     :show-calendar="(isMember || isHost) && !started"
                                 />
                                 <Link v-if="isMember" href="/app/messages" class="btn btn-secondary w-full"><RiChat3Line class="size-4" aria-hidden="true" /> Ride chat</Link>
+                                <ShareTrip v-if="(isMember || isHost) && ride.status === 'published'" :ride-id="ride.ride.id" :title="ride.title" />
+                                <Link v-if="isHost" :href="`/app/rides/create?return=${ride.ride.id}`" class="btn btn-ghost w-full"><RiArrowGoBackLine class="size-4" aria-hidden="true" /> Offer the return trip</Link>
+                                <Link v-else-if="isMember" :href="rideBackHref" class="btn btn-ghost w-full"><RiArrowGoBackLine class="size-4" aria-hidden="true" /> Find a ride back</Link>
                             </div>
                         </div>
                         <div class="card card-body text-sm text-stone-600">

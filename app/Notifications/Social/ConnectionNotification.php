@@ -6,6 +6,7 @@ namespace App\Notifications\Social;
 
 use App\Models\Social\Connection;
 use App\Models\User\User;
+use App\Services\Notification\NotificationPreferences;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -35,7 +36,8 @@ final class ConnectionNotification extends Notification implements ShouldQueue
     /** @return list<string> */
     public function via(object $notifiable): array
     {
-        return ['database'];
+        // Members choose per category (see NotificationPreferences); essential types always pass.
+        return app(NotificationPreferences::class)->allowsInApp((int) $notifiable->getKey(), 'connection.'.$this->event) ? ['database'] : [];
     }
 
     /** @return array<string, mixed> */

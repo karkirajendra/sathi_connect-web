@@ -12,6 +12,7 @@ use App\Models\Ride\Ride;
 use App\Services\Activity\ActivityQueryService;
 use App\Services\Ride\RideQueryService;
 use App\Services\Ride\RideService;
+use App\Services\Social\HostStats;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -22,6 +23,7 @@ final class RideController extends Controller
         private readonly RideService $rides,
         private readonly RideQueryService $queries,
         private readonly ActivityQueryService $activities,
+        private readonly HostStats $hostStats,
     ) {}
 
     public function index(RideSearchRequest $request): JsonResponse
@@ -29,10 +31,12 @@ final class RideController extends Controller
         $page = $this->queries->search($request->user(), $request->toDto());
         $activities = $page->getCollection()->map(fn (Ride $r) => $r->activity->setRelation('ride', $r));
         $states = $this->activities->viewerStates($request->user(), $activities);
+        $stats = $this->hostStats->for($activities->pluck('host_user_id')->all());
 
-        $data = $page->getCollection()->map(function (Ride $ride) use ($states, $request): array {
+        $data = $page->getCollection()->map(function (Ride $ride) use ($states, $stats, $request): array {
             $resource = new ActivityResource($ride->activity);
             $resource->viewer = $states[$ride->activity_id] ?? null;
+            $resource->hostStats = $stats[(int) $ride->activity->host_user_id] ?? null;
 
             return $resource->toArray($request) + ['route_match' => $ride->getAttribute('route_match')];
         });
@@ -70,6 +74,7 @@ final class RideController extends Controller
         $activity = $this->activities->show($request->user(), $activityId);
         $resource = new ActivityResource($activity);
         $resource->viewer = $this->activities->viewerStates($request->user(), [$activity])[$activity->id] ?? null;
+        $resource->hostStats = $this->hostStats->for([(int) $activity->host_user_id])[(int) $activity->host_user_id] ?? null;
 
         return $resource;
     }

@@ -113,6 +113,11 @@ final class PushNotificationService
             $type === 'activity.join_requested' => ['New request to join', $activity, '/app/requests'],
             $type === 'activity.seat_requested' => ['New seat request', $activity, '/app/requests'],
             $type === 'activity.seat_booked' => ['Seat booked', $activity, $this->activityUrl($id('activity_id'))],
+            // Generated status text only (never free text typed by a member).
+            $type === 'activity.ride_status' => ['Trip update', Str::limit((string) ($data['reason'] ?? $activity), 100), $this->activityUrl($id('activity_id'))],
+            $type === 'activity.poll_created' => ['New poll', $activity, $this->activityUrl($id('activity_id'))],
+            $type === 'activity.photos_added' => ['New photos', $activity, $this->activityUrl($id('activity_id'))],
+            $type === 'activity.repeat_published' => ['New date for a plan you joined', $activity, $this->activityUrl($id('activity_id'))],
             $type === 'activity.ride_alert_matched' => ['A ride matches your route', $activity, $this->activityUrl($id('activity_id'))],
             $type === 'activity.waitlist_spot_open' => ['A spot just opened', $activity.' — request it before someone else does.', $this->activityUrl($id('activity_id'))],
             $type === 'activity.reminder_day' => ['Coming up', $activity, $this->activityUrl($id('activity_id'))],

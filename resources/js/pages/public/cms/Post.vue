@@ -17,7 +17,7 @@ const { data: post, loading, error, notFound, reload } = useResource(() => cms.p
 </script>
 
 <template>
-    <main class="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+    <div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
         <Link :href="back.href" class="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-white px-3.5 py-2 text-sm font-semibold text-stone-700 shadow-sm transition hover:border-emerald-200 hover:text-emerald-900">
             <RiArrowLeftLine class="size-4" aria-hidden="true" /> {{ back.label }}
         </Link>
@@ -45,5 +45,5 @@ const { data: post, loading, error, notFound, reload } = useResource(() => cms.p
             <Head title="Article" />
             <StateBlock :loading="loading" :error="notFound ? null : error" :empty="notFound" empty-title="Article not found" empty-text="It may have been unpublished." @retry="reload" />
         </template>
-    </main>
+    </div>
 </template>

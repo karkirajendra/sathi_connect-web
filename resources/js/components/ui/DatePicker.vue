@@ -97,7 +97,7 @@ onBeforeUnmount(() => {
         <button
             v-if="clearable && modelValue && !disabled"
             type="button"
-            class="absolute right-9 top-1/2 -translate-y-1/2 rounded p-0.5 text-stone-400 hover:text-stone-700"
+            class="absolute right-9 top-1/2 -translate-y-1/2 rounded p-0.5 text-stone-500 hover:text-stone-700"
             aria-label="Clear"
             @click="clear"
         >
@@ -105,7 +105,7 @@ onBeforeUnmount(() => {
         </button>
         <component
             :is="mode === 'time' ? RiTimeLine : RiCalendarLine"
-            class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-stone-400"
+            class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-stone-500"
             aria-hidden="true"
         />
     </div>

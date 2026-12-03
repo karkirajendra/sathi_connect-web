@@ -8,6 +8,7 @@ import {
     RiGroupLine,
     RiMapPin2Line,
     RiMoneyRupeeCircleLine,
+    RiRepeatLine,
     RiRouteLine,
     RiStarLine,
     RiUserStarLine,
@@ -31,6 +32,8 @@ import PlanTools from '../../../components/activity/PlanTools.vue';
 import type { CalendarEvent } from '../../../utils/calendar';
 import RequestTracker from '../../../components/activity/RequestTracker.vue';
 import WaitlistPanel from '../../../components/activity/WaitlistPanel.vue';
+import PlanPolls from '../../../components/activity/PlanPolls.vue';
+import PlanPhotos from '../../../components/activity/PlanPhotos.vue';
 import { useIdentity } from '../../../composables/useIdentity';
 import { api, errorMessage, getData, USER } from '../../../services/api';
 import type { Activity, JoinRequest, Member, SharedProps } from '../../../types/domain';
@@ -82,6 +85,9 @@ const calendarEvent = computed<CalendarEvent | null>(() => {
         url: `${window.location.origin}/app/activities/${a.id}`,
     };
 });
+const ended = computed(() => activity.value ? new Date(activity.value.ends_at) <= new Date() : false);
+const inGroup = computed(() => isMember.value || isHost.value);
+const durationMinutes = computed(() => activity.value ? Math.round((new Date(activity.value.ends_at).getTime() - new Date(activity.value.starts_at).getTime()) / 60_000) : 0);
 const showExpenses = computed(() => activity.value?.category.kind === 'trip' && isMember.value && ['published', 'completed'].includes(activity.value.status));
 
 // Join request
@@ -132,6 +138,25 @@ async function leave(): Promise<void> {
     }
 }
 
+// Repeat this plan (host): copies it every 1, 2 or 4 weeks.
+const repeatOpen = ref(false);
+const repeatEvery = ref(1);
+const repeatCount = ref(4);
+const repeating = useSubmit();
+const repeatDates = computed(() => {
+    const a = activity.value;
+    if (!a) return [];
+    return Array.from({ length: repeatCount.value }, (_, i) => new Date(new Date(a.starts_at).getTime() + (i + 1) * repeatEvery.value * 7 * 86_400_000).toISOString());
+});
+async function repeatPlan(): Promise<void> {
+    const res = await repeating.run(() => api.post<{ data: { created: number[] } }>(`${USER}/activities/${props.id}/repeat`, { interval_weeks: repeatEvery.value, count: repeatCount.value }));
+    if (res) {
+        repeatOpen.value = false;
+        const n = res.data.created.length;
+        toast.success(`${n} new ${n === 1 ? 'date' : 'dates'} published. People who went are notified.`);
+    }
+}
+
 const reportOpen = ref(false);
 const reviewOpen = ref(false);
 
@@ -168,12 +193,12 @@ const mapPoints = computed<MapPoint[]>(() => {
                             </div>
                             <h1 class="mt-3 text-2xl font-semibold tracking-tight text-stone-900 sm:text-3xl">{{ activity.title }}</h1>
                             <dl class="mt-4 grid gap-3 text-sm text-stone-700 sm:grid-cols-2">
-                                <div class="flex gap-2"><RiCalendar2Line class="mt-0.5 size-4 text-stone-400" aria-hidden="true" /><div><dt class="sr-only">When</dt><dd>{{ formatRange(activity.starts_at, activity.ends_at) }}</dd></div></div>
-                                <div class="flex gap-2"><RiMapPin2Line class="mt-0.5 size-4 text-stone-400" aria-hidden="true" /><div><dt class="sr-only">Meeting point</dt><dd>Meet at <strong>{{ activity.meeting_location.name }}</strong>, {{ activity.meeting_location.district }}</dd></div></div>
-                                <div v-if="activity.destination_location" class="flex gap-2"><RiRouteLine class="mt-0.5 size-4 text-stone-400" aria-hidden="true" /><div><dt class="sr-only">Destination</dt><dd>To {{ activity.destination_location.name }}</dd></div></div>
-                                <div class="flex gap-2"><RiGroupLine class="mt-0.5 size-4 text-stone-400" aria-hidden="true" /><div><dt class="sr-only">Spots</dt><dd>{{ activity.available_spots }} of {{ activity.capacity - 1 }} spots open</dd></div></div>
-                                <div v-if="activity.estimated_cost_minor" class="flex gap-2"><RiMoneyRupeeCircleLine class="mt-0.5 size-4 text-stone-400" aria-hidden="true" /><div><dt class="sr-only">Cost</dt><dd>About {{ formatMoney(activity.estimated_cost_minor, activity.currency) }} per person</dd></div></div>
-                                <div v-if="activity.experience_required" class="flex gap-2"><RiUserStarLine class="mt-0.5 size-4 text-stone-400" aria-hidden="true" /><div><dt class="sr-only">Experience</dt><dd>{{ labelize(activity.experience_required) }} experience or more</dd></div></div>
+                                <div class="flex gap-2"><RiCalendar2Line class="mt-0.5 size-4 text-stone-500" aria-hidden="true" /><div><dt class="sr-only">When</dt><dd>{{ formatRange(activity.starts_at, activity.ends_at) }}</dd></div></div>
+                                <div class="flex gap-2"><RiMapPin2Line class="mt-0.5 size-4 text-stone-500" aria-hidden="true" /><div><dt class="sr-only">Meeting point</dt><dd>Meet at <strong>{{ activity.meeting_location.name }}</strong>, {{ activity.meeting_location.district }}</dd></div></div>
+                                <div v-if="activity.destination_location" class="flex gap-2"><RiRouteLine class="mt-0.5 size-4 text-stone-500" aria-hidden="true" /><div><dt class="sr-only">Destination</dt><dd>To {{ activity.destination_location.name }}</dd></div></div>
+                                <div class="flex gap-2"><RiGroupLine class="mt-0.5 size-4 text-stone-500" aria-hidden="true" /><div><dt class="sr-only">Spots</dt><dd>{{ activity.available_spots }} of {{ activity.capacity - 1 }} spots open</dd></div></div>
+                                <div v-if="activity.estimated_cost_minor" class="flex gap-2"><RiMoneyRupeeCircleLine class="mt-0.5 size-4 text-stone-500" aria-hidden="true" /><div><dt class="sr-only">Cost</dt><dd>About {{ formatMoney(activity.estimated_cost_minor, activity.currency) }} per person</dd></div></div>
+                                <div v-if="activity.experience_required" class="flex gap-2"><RiUserStarLine class="mt-0.5 size-4 text-stone-500" aria-hidden="true" /><div><dt class="sr-only">Experience</dt><dd>{{ labelize(activity.experience_required) }} experience or more</dd></div></div>
                             </dl>
                             <div v-if="activity.interests?.length" class="mt-4 flex flex-wrap gap-1.5">
                                 <span v-for="interest in activity.interests" :key="interest.id" class="chip">{{ interest.name }}</span>
@@ -203,6 +228,17 @@ const mapPoints = computed<MapPoint[]>(() => {
                                 </li>
                             </ol>
                         </section>
+
+                        <PlanPolls
+                            v-if="inGroup && ['published', 'completed'].includes(activity.status)"
+                            :activity-id="activity.id"
+                            :can-create="activity.status === 'published' && !started"
+                            :is-host="isHost"
+                            :duration-minutes="durationMinutes"
+                            :can-reschedule="activity.status === 'published' && !started"
+                            @rescheduled="reload"
+                        />
+                        <PlanPhotos v-if="inGroup && ended && activity.status !== 'cancelled'" :activity-id="activity.id" :can-upload="true" />
 
                         <section v-if="activeMembers.length" class="card card-body">
                             <h2 class="section-title">Who's going ({{ activeMembers.length }})</h2>
@@ -234,6 +270,9 @@ const mapPoints = computed<MapPoint[]>(() => {
                                 <template v-if="isHost">
                                     <Link :href="`/app/activities/${activity.id}/manage`" class="btn btn-primary w-full">Requests &amp; members</Link>
                                     <Link :href="`/app/activities/${activity.id}/edit`" class="btn btn-secondary w-full">Edit or publish</Link>
+                                    <button v-if="['published', 'completed'].includes(activity.status)" type="button" class="btn btn-secondary w-full" @click="repeatOpen = true">
+                                        <RiRepeatLine class="size-4" aria-hidden="true" /> Repeat this plan
+                                    </button>
                                 </template>
                                 <template v-else>
                                     <div v-if="canRequest && !verified" class="space-y-2">
@@ -289,6 +328,37 @@ const mapPoints = computed<MapPoint[]>(() => {
                     <template #footer>
                         <button type="button" class="btn btn-secondary" @click="joinOpen = false">Cancel</button>
                         <button type="submit" form="join-form" class="btn btn-primary" :disabled="join.busy.value">{{ join.busy.value ? 'Sending…' : 'Send request' }}</button>
+                    </template>
+                </Modal>
+
+                <Modal :open="repeatOpen" title="Repeat this plan" @close="repeatOpen = false">
+                    <form id="repeat-form" class="space-y-4" @submit.prevent="repeatPlan">
+                        <p class="text-sm text-stone-600">Publishes copies of this plan at the same time of day. Everyone starts fresh — people request to join each date. Those who joined this one get one notice.</p>
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <FormField label="Every" for="repeat-every">
+                                <select id="repeat-every" v-model.number="repeatEvery" class="input">
+                                    <option :value="1">Week</option>
+                                    <option :value="2">2 weeks</option>
+                                    <option :value="4">4 weeks</option>
+                                </select>
+                            </FormField>
+                            <FormField label="How many times" for="repeat-count">
+                                <select id="repeat-count" v-model.number="repeatCount" class="input">
+                                    <option v-for="n in 8" :key="n" :value="n">{{ n }}</option>
+                                </select>
+                            </FormField>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-stone-700">New dates</p>
+                            <ul class="mt-1 flex flex-wrap gap-1.5">
+                                <li v-for="d in repeatDates" :key="d" class="chip">{{ formatDateTime(d) }}</li>
+                            </ul>
+                        </div>
+                        <AlertBox v-if="repeating.error.value" tone="error">{{ repeating.error.value }}</AlertBox>
+                    </form>
+                    <template #footer>
+                        <button type="button" class="btn btn-secondary" @click="repeatOpen = false">Cancel</button>
+                        <button type="submit" form="repeat-form" class="btn btn-primary" :disabled="repeating.busy.value">{{ repeating.busy.value ? 'Publishing…' : 'Publish dates' }}</button>
                     </template>
                 </Modal>
 

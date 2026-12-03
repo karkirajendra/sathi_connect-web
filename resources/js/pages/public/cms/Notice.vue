@@ -14,7 +14,7 @@ const { data: notice, loading, error, notFound, reload } = useResource(() => cms
 </script>
 
 <template>
-    <main class="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+    <div class="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
         <Link href="/notices" class="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-white px-3.5 py-2 text-sm font-semibold text-stone-700 shadow-sm transition hover:border-emerald-200 hover:text-emerald-900">
             <RiArrowLeftLine class="size-4" aria-hidden="true" /> All notices
         </Link>
@@ -37,5 +37,5 @@ const { data: notice, loading, error, notFound, reload } = useResource(() => cms
             <Head title="Notice" />
             <StateBlock :loading="loading" :error="notFound ? null : error" :empty="notFound" empty-title="Notice not found" empty-text="It may have expired, or you may need to sign in to see it." @retry="reload" />
         </template>
-    </main>
+    </div>
 </template>

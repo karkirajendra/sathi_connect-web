@@ -6,6 +6,7 @@ namespace Tests\Feature\Push;
 
 use App\Models\Push\PushSubscription;
 use App\Models\User\User;
+use App\Services\Notification\NotificationPreferences;
 use App\Services\Push\PushNotificationService;
 use App\Services\Push\PushSender;
 use App\Services\Social\ConnectionService;
@@ -183,5 +184,57 @@ final class PushNotificationTest extends TestCase
         $this->assertSame(PushNotificationService::MAX_DEVICES, PushSubscription::query()->where('user_id', $member->id)->count());
         $this->assertDatabaseMissing('push_subscriptions', ['endpoint_hash' => PushSubscription::hashEndpoint('https://fcm.googleapis.com/fcm/send/device-1')]);
         $this->assertInstanceOf(User::class, PushSubscription::query()->first()->user);
+    }
+
+    public function test_categories_and_quiet_hours_decide_what_reaches_the_phone(): void
+    {
+        $a = $this->member('pa@example.test');
+        $b = $this->member('pb@example.test');
+        $this->loginAs($b);
+        $this->postJson($this->userUrl('api/v1/user/push/subscriptions'), $this->browser())->assertCreated();
+
+        // Connections: in-app only → stored for the bell, nothing pushed.
+        $this->putJson($this->userUrl('api/v1/user/notification-preferences'), ['channels' => ['connections' => 'app']])->assertOk()
+            ->assertJsonPath('data.channels.connections', 'app')->assertJsonPath('data.channels.messages', 'push');
+        app(ConnectionService::class)->request($a, $b->id);
+        $this->assertCount(0, $this->sender->sent);
+        $this->assertSame(1, $b->notifications()->count());
+
+        // Off → not even stored.
+        $this->putJson($this->userUrl('api/v1/user/notification-preferences'), ['channels' => ['connections' => 'off']])->assertOk();
+        app(ConnectionService::class)->request($this->member('pc@example.test'), $b->id);
+        $this->assertSame(1, $b->notifications()->count());
+
+        // Quiet hours silence the phone only (22:00–07:00 Kathmandu = 16:15–01:15 UTC).
+        $this->putJson($this->userUrl('api/v1/user/notification-preferences'), ['channels' => ['connections' => 'push'], 'quiet_start' => '22:00', 'quiet_end' => '07:00'])->assertOk();
+        $this->travelTo(now()->setTimezone('Asia/Kathmandu')->setTime(23, 30));
+        app(ConnectionService::class)->request($this->member('pd@example.test'), $b->id);
+        $this->assertCount(0, $this->sender->sent);
+        $this->assertSame(2, $b->notifications()->count());
+
+        $this->travelTo(now()->setTimezone('Asia/Kathmandu')->addDay()->setTime(9, 0));
+        app(ConnectionService::class)->request($this->member('pe@example.test'), $b->id);
+        $this->assertCount(1, $this->sender->sent);
+
+        $this->loginAs($b); // the session expired during the time jump
+        $this->putJson($this->userUrl('api/v1/user/notification-preferences'), ['channels' => ['nonsense' => 'push']])->assertStatus(422);
+        $this->putJson($this->userUrl('api/v1/user/notification-preferences'), ['channels' => ['messages' => 'loud']])->assertJsonValidationErrors('channels.messages');
+    }
+
+    public function test_essential_notices_ignore_preferences(): void
+    {
+        $prefs = app(NotificationPreferences::class);
+        $user = $this->member('ess@example.test');
+        $prefs->save((int) $user->id, array_fill_keys(array_keys(NotificationPreferences::CATEGORIES), 'off'), '00:00', '23:59');
+
+        foreach (['activity.cancelled', 'activity.member_removed', 'identity.rejected', 'report.resolved'] as $type) {
+            $this->assertNull(NotificationPreferences::categoryFor($type), $type);
+            $this->assertTrue($prefs->allowsInApp((int) $user->id, $type));
+            $this->assertTrue($prefs->allowsPush((int) $user->id, $type));
+        }
+        $this->assertFalse($prefs->allowsInApp((int) $user->id, 'message.created'));
+        $this->assertSame('requests', NotificationPreferences::categoryFor('activity.seat_booked'));
+        $this->assertSame('rides', NotificationPreferences::categoryFor('activity.ride_status'));
+        $this->assertSame('plan_updates', NotificationPreferences::categoryFor('activity.member_left'));
     }
 }

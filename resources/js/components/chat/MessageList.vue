@@ -60,7 +60,7 @@ function confirmDelete(id: number) {
                 >
                     <RiDeleteBinLine class="size-3.5" aria-hidden="true" />
                 </button>
-                <time class="text-[10px]" :class="message.is_own ? 'text-emerald-100/75' : 'text-stone-400'" :datetime="message.created_at">
+                <time class="text-[10px]" :class="message.is_own ? 'text-emerald-100/75' : 'text-stone-500'" :datetime="message.created_at">
                     {{ timeLabel(message.created_at) }}
                 </time>
             </div>

@@ -223,7 +223,7 @@ const locked = new URLSearchParams(window.location.search).get('locked') === '1'
                                     :class="submit.fieldErrors[kind] || fileErrors[kind] ? 'border-rose-300' : 'border-stone-200'"
                                 >
                                     <img v-if="previews[kind]" :src="previews[kind]!" :alt="fileLabels[kind]" class="h-36 w-full object-cover" />
-                                    <span v-else class="flex h-36 flex-col items-center justify-center gap-1 bg-stone-50 text-stone-400">
+                                    <span v-else class="flex h-36 flex-col items-center justify-center gap-1 bg-stone-50 text-stone-500">
                                         <RiUploadCloud2Line class="size-7" aria-hidden="true" />
                                         <span class="text-xs">Choose photo</span>
                                     </span>

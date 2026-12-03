@@ -111,11 +111,11 @@ const reportOpen = ref(false);
                     <p v-if="person.bio" class="mt-6 whitespace-pre-line border-t border-stone-100 pt-5 text-sm leading-7 text-stone-700">{{ person.bio }}</p>
 
                     <div v-if="person.interests?.length" class="mt-6">
-                        <h2 class="text-[11px] font-bold uppercase tracking-[0.15em] text-stone-400">Interests</h2>
+                        <h2 class="text-[11px] font-bold uppercase tracking-[0.15em] text-stone-500">Interests</h2>
                         <div class="mt-3 flex flex-wrap gap-2"><span v-for="i in person.interests" :key="i.id" class="chip rounded-full border border-emerald-100 bg-emerald-50/70 px-3 py-1.5 text-emerald-900">{{ i.name }}</span></div>
                     </div>
                     <div v-if="person.categories?.length" class="mt-5">
-                        <h2 class="text-[11px] font-bold uppercase tracking-[0.15em] text-stone-400">Enjoys</h2>
+                        <h2 class="text-[11px] font-bold uppercase tracking-[0.15em] text-stone-500">Enjoys</h2>
                         <div class="mt-3 flex flex-wrap gap-2"><span v-for="c in person.categories" :key="c.id" class="chip rounded-full border border-stone-200 bg-white px-3 py-1.5">{{ c.name }}</span></div>
                     </div>
 
@@ -157,7 +157,7 @@ const reportOpen = ref(false);
                                         <RiStarFill v-for="n in review.rating" :key="n" class="size-4" aria-hidden="true" />
                                     </span>
                                     <span class="text-sm font-semibold text-stone-800">{{ review.reviewer?.display_name }}</span>
-                                    <span class="ml-auto text-xs text-stone-400">{{ formatDate(review.created_at) }}</span>
+                                    <span class="ml-auto text-xs text-stone-500">{{ formatDate(review.created_at) }}</span>
                                 </div>
                                 <p v-if="review.activity" class="mt-1 text-xs font-medium text-stone-500">{{ review.activity.title }}</p>
                                 <p v-if="review.comment" class="mt-2 text-sm leading-6 text-stone-700">{{ review.comment }}</p>

@@ -45,7 +45,7 @@ function dismiss(): void {
                 <h2 id="getting-started-title" class="section-title">Get set up</h2>
                 <p class="mt-0.5 text-xs text-stone-500">{{ doneCount }} of {{ steps.length }} done<template v-if="next"> · next: {{ next.label.toLowerCase() }}</template></p>
             </div>
-            <button type="button" class="grid size-8 shrink-0 place-items-center rounded-full text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide checklist" title="Hide checklist" @click="dismiss">
+            <button type="button" class="grid size-8 shrink-0 place-items-center rounded-full text-stone-500 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide checklist" title="Hide checklist" @click="dismiss">
                 <RiCloseLine class="size-4" aria-hidden="true" />
             </button>
         </header>
@@ -57,13 +57,13 @@ function dismiss(): void {
                 <Link
                     :href="step.href"
                     class="flex h-full items-start gap-3 px-4 py-3 transition hover:bg-emerald-50/60 sm:px-5"
-                    :class="step.done ? 'opacity-60' : ''"
+                    :class="step.done ? 'bg-stone-50' : ''"
                 >
                     <RiCheckboxCircleFill v-if="step.done" class="mt-0.5 size-5 shrink-0 text-emerald-600" aria-label="Done" />
                     <RiTimeLine v-else-if="step.waiting" class="mt-0.5 size-5 shrink-0 text-amber-600" aria-label="Waiting" />
                     <RiCheckboxBlankCircleLine v-else class="mt-0.5 size-5 shrink-0 text-stone-300" aria-label="To do" />
                     <span class="min-w-0">
-                        <span class="block text-sm font-semibold text-stone-800" :class="step.done ? 'line-through decoration-stone-300' : ''">{{ step.label }}</span>
+                        <span class="block text-sm font-semibold" :class="step.done ? 'text-stone-600 line-through decoration-stone-400' : 'text-stone-800'">{{ step.label }}</span>
                         <span class="mt-0.5 block text-xs text-stone-500">{{ step.hint }}</span>
                     </span>
                 </Link>

@@ -91,7 +91,7 @@ onMounted(fetchPeople);
 
         <form v-if="mode === 'search'" class="card card-body mb-6 grid gap-3 md:grid-cols-2 lg:grid-cols-4" @submit.prevent="apply">
             <div class="relative">
-                <RiSearchLine class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-stone-400" aria-hidden="true" />
+                <RiSearchLine class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-stone-500" aria-hidden="true" />
                 <input v-model="filters.q" class="input pl-10" placeholder="Name or username" aria-label="Name or username" />
             </div>
             <LocationSelect v-model="filters.location_id" placeholder="Any area" aria-label="Area" />

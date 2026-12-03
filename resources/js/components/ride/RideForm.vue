@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import DatePicker from '../ui/DatePicker.vue';
 import type { MapPoint } from '../map/MapView.vue';
-import { computed, defineAsyncComponent, onMounted, reactive, ref } from 'vue';
-import { RiAddLine, RiDeleteBinLine, RiFlashlightLine } from '@remixicon/vue';
+import { computed, defineAsyncComponent, onMounted, reactive, ref, watch } from 'vue';
+import { RiAddLine, RiDeleteBinLine, RiFlashlightLine, RiRepeatLine } from '@remixicon/vue';
 import AlertBox from '../ui/AlertBox.vue';
 import FormField from '../ui/FormField.vue';
 import LocationSelect from '../ui/LocationSelect.vue';
@@ -20,23 +20,32 @@ const MapView = defineAsyncComponent(() => import('../map/MapView.vue'));
  * increasing times). Editing sends changed fields only; the route can be
  * replaced only while nobody has requested a seat (409 ROUTE_LOCKED).
  */
-const props = withDefaults(defineProps<{ ride?: Activity | null; routeLocked?: boolean; minSeats?: number }>(), {
+const props = withDefaults(defineProps<{ ride?: Activity | null; routeLocked?: boolean; minSeats?: number; template?: Activity | null }>(), {
     ride: null,
+    template: null,
     routeLocked: false,
     minSeats: 1,
 });
-const emit = defineEmits<{ saved: [ride: Activity] }>();
+const emit = defineEmits<{ saved: [ride: Activity]; series: [result: { id: number; published: number }] }>();
 
 const { categories, load } = useCatalog();
 onMounted(() => { void load('categories').catch(() => undefined); });
 const rideCategories = computed(() => categories.value.filter((c) => c.kind === 'ride'));
 
-const r = props.ride;
+// Editing uses `ride`; a return trip starts from `template` with the route reversed and no times.
+const r = props.ride ?? props.template;
+const isReturn = !props.ride && props.template !== null;
 interface Stop { location_id: number | null; at: string }
-const initialStops: Stop[] = r?.ride?.stops.map((s) => ({ location_id: s.location?.id ?? null, at: isoToLocalInput(s.estimated_at) }))
+const initialStops: Stop[] = (isReturn
+    ? [...(r?.ride?.stops ?? [])].reverse().map((s) => ({ location_id: s.location?.id ?? null, at: '' }))
+    : r?.ride?.stops.map((s) => ({ location_id: s.location?.id ?? null, at: isoToLocalInput(s.estimated_at) })))
     ?? [{ location_id: null, at: '' }, { location_id: null, at: '' }];
+const reversedTitle = () => {
+    const list = r?.ride?.stops ?? [];
+    return list.length >= 2 ? `${list[list.length - 1].location?.name} to ${list[0].location?.name}` : '';
+};
 const initial = {
-    title: r?.title ?? '',
+    title: isReturn ? reversedTitle() : r?.title ?? '',
     description: r?.description ?? '',
     vehicle_type: r?.ride?.vehicle_type ?? 'car',
     passenger_seats: r?.ride?.passenger_seats ?? 3,
@@ -86,7 +95,57 @@ const routePoints = computed<MapPoint[]>(() => stops.value
 const stopPayload = () => stops.value.map((s) => ({ location_id: s.location_id, estimated_at: localInputToIso(s.at) }));
 const stopsChanged = () => JSON.stringify(stopPayload()) !== JSON.stringify(initialStops.map((s) => ({ location_id: s.location_id, estimated_at: localInputToIso(s.at) })));
 
+// Repeat (new rides only): the stops above are the first trip; it repeats on the chosen weekdays.
+const weekdays = [
+    { iso: 1, short: 'Mon' }, { iso: 2, short: 'Tue' }, { iso: 3, short: 'Wed' }, { iso: 4, short: 'Thu' },
+    { iso: 5, short: 'Fri' }, { iso: 6, short: 'Sat' }, { iso: 7, short: 'Sun' },
+];
+const repeat = reactive({ on: false, days: [1, 2, 3, 4, 5] as number[], until: '' });
+const firstDate = computed(() => (stops.value[0]?.at ? new Date(stops.value[0].at) : null));
+const isoDay = (d: Date) => ((d.getDay() + 6) % 7) + 1;
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const addDays = (d: Date, n: number) => { const c = new Date(d); c.setDate(c.getDate() + n); return c; };
+const untilMin = computed(() => (firstDate.value ? ymd(firstDate.value) : undefined));
+const untilMax = computed(() => (firstDate.value ? ymd(addDays(firstDate.value, 90)) : undefined));
+
+watch([() => repeat.on, firstDate], ([on]) => {
+    if (!on || !firstDate.value) return;
+    if (!repeat.days.includes(isoDay(firstDate.value))) repeat.days = [...repeat.days, isoDay(firstDate.value)].sort();
+    if (!repeat.until) repeat.until = ymd(addDays(firstDate.value, 28));
+});
+
+function toggleDay(iso: number): void {
+    repeat.days = repeat.days.includes(iso) ? repeat.days.filter((d) => d !== iso) : [...repeat.days, iso].sort();
+}
+
+const repeatSummary = computed(() => {
+    if (!repeat.on || !repeat.days.length) return '';
+    const names = repeat.days.length === 7 ? 'every day' : repeat.days.join() === '1,2,3,4,5' ? 'every weekday' : weekdays.filter((d) => repeat.days.includes(d.iso)).map((d) => d.short).join(', ');
+    return `Repeats ${names} until ${repeat.until || '…'} at the same times. We publish two weeks ahead and keep adding dates.`;
+});
+
 async function save(): Promise<void> {
+    if (!props.ride && repeat.on) {
+        if (!repeat.days.length || !repeat.until) {
+            submit.error.value = 'Choose the days and the last date for this repeating ride.';
+            return;
+        }
+        const result = await submit.run(() => postData<{ id: number; published: number }>(`${USER}/rides/series`, {
+            ...form,
+            title: form.title.trim(),
+            description: form.description.trim(),
+            notes: form.notes.trim() || null,
+            vehicle_model: form.vehicle_model.trim() || null,
+            vehicle_colour: form.vehicle_colour.trim() || null,
+            plate_suffix: form.plate_suffix.trim() || null,
+            category_id: form.category_id ?? undefined,
+            contribution_minor: 0,
+            stops: stopPayload(),
+            repeat: { weekdays: repeat.days, until: repeat.until },
+        }));
+        if (result) emit('series', result);
+        return;
+    }
     if (!props.ride) {
         const saved = await submit.run(() => postData<Activity>(`${USER}/rides`, {
             ...form,
@@ -235,10 +294,35 @@ async function save(): Promise<void> {
             </button>
         </section>
 
+        <section v-if="!ride" class="space-y-3">
+            <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 p-3.5">
+                <input v-model="repeat.on" type="checkbox" class="checkbox mt-0.5" />
+                <span class="text-sm">
+                    <span class="flex items-center gap-1.5 font-semibold text-stone-900"><RiRepeatLine class="size-4 text-emerald-700" aria-hidden="true" /> Repeat this ride</span>
+                    <span class="block text-stone-600">For a regular commute: set it up once and it is published for every chosen day.</span>
+                </span>
+            </label>
+            <div v-if="repeat.on" class="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
+                <div>
+                    <p class="mb-2 text-sm font-medium text-stone-700">On these days</p>
+                    <div class="flex flex-wrap gap-2" role="group" aria-label="Repeat on">
+                        <button v-for="d in weekdays" :key="d.iso" type="button" class="chip cursor-pointer" :class="repeat.days.includes(d.iso) ? 'chip-selected' : ''"
+                            :aria-pressed="repeat.days.includes(d.iso)" @click="toggleDay(d.iso)">{{ d.short }}</button>
+                    </div>
+                    <p v-if="submit.under('repeat.weekdays')" class="field-error">{{ submit.under('repeat.weekdays') }}</p>
+                </div>
+                <FormField label="Last date" for="rf-until" :error="submit.under('repeat.until')" hint="Up to 90 days. You can stop it any time from My rides.">
+                    <input id="rf-until" v-model="repeat.until" type="date" class="input w-48" :min="untilMin" :max="untilMax" />
+                </FormField>
+                <p v-if="repeatSummary" class="text-xs text-emerald-900">{{ repeatSummary }}</p>
+                <p v-if="!stops[0]?.at" class="text-xs text-amber-800">Set the start time of the first trip above — every repeat uses the same times.</p>
+            </div>
+        </section>
+
         <AlertBox v-if="submit.error.value" tone="error">{{ submit.error.value }}</AlertBox>
         <div class="flex justify-end">
             <button type="submit" class="btn btn-primary" :disabled="submit.busy.value">
-                {{ submit.busy.value ? 'Saving…' : ride ? 'Save changes' : 'Save as draft' }}
+                {{ submit.busy.value ? 'Saving…' : ride ? 'Save changes' : repeat.on ? 'Publish repeating ride' : 'Save as draft' }}
             </button>
         </div>
     </form>

@@ -27,6 +27,9 @@ final class ActivityResource extends JsonResource
     /** Viewer-relative state, set per instance by the controller. */
     public ?array $viewer = null;
 
+    /** Trust signals for the host (see HostStats); only set where shown. */
+    public ?array $hostStats = null;
+
     /** @param array<int, array<string, mixed>> $states */
     public static function collectionWithViewer(iterable $activities, array $states): AnonymousResourceCollection
     {
@@ -90,6 +93,7 @@ final class ActivityResource extends JsonResource
             'cancelled_at' => $this->cancelled_at?->toIso8601ZuluString(),
             'completed_at' => $this->completed_at?->toIso8601ZuluString(),
             'viewer' => $this->viewer,
+            'host_stats' => $this->when($this->hostStats !== null, fn () => $this->hostStats),
         ];
     }
 

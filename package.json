@@ -5,7 +5,9 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "typecheck": "vue-tsc --noEmit"
+        "typecheck": "vue-tsc --noEmit",
+        "test": "vitest run",
+        "test:watch": "vitest"
     },
     "dependencies": {
         "@inertiajs/vue3": "^3.11.0",
@@ -20,11 +22,15 @@
         "@tailwindcss/vite": "^4.0.0",
         "@types/leaflet": "^1.9.23",
         "@vitejs/plugin-vue": "^6.1.1",
+        "@vue/test-utils": "^2.6.0",
+        "axe-core": "^4.14.1",
         "concurrently": "^10.0.3",
+        "happy-dom": "^21.0.4",
         "laravel-vite-plugin": "^3.1",
         "tailwindcss": "^4.0.0",
         "typescript": "^5.9.3",
         "vite": "^8.0.0",
+        "vitest": "^5.1.2",
         "vue-tsc": "^3.3.14"
     },
     "optionalDependencies": {

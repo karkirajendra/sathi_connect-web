@@ -43,7 +43,7 @@ function resetForm(): void {
             <p class="mt-3 max-w-2xl text-lg leading-8 text-stone-600">Questions, feedback or partnership ideas — send us a note and our team will get back to you.</p>
         </div>
     </section>
-    <main class="mx-auto grid max-w-6xl items-start gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(18rem,.75fr)] lg:px-8 lg:py-14">
+    <div class="mx-auto grid max-w-6xl items-start gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(18rem,.75fr)] lg:px-8 lg:py-14">
         <section class="card card-body">
             <div v-if="sent" class="py-10 text-center">
                 <RiCheckboxCircleLine class="mx-auto size-12 text-emerald-600" aria-hidden="true" />
@@ -101,5 +101,5 @@ function resetForm(): void {
                 <div><p class="text-xs font-semibold text-stone-500">Address</p><p class="mt-0.5 font-medium">{{ site.contact.address }}</p></div>
             </div>
         </aside>
-    </main>
+    </div>
 </template>

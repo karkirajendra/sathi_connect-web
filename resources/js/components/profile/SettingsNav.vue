@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '../../i18n';
 import { Link, usePage } from '@inertiajs/vue3';
 
 const page = usePage();
@@ -12,7 +13,7 @@ const items = [
 </script>
 
 <template>
-    <nav class="tabs mb-6 w-fit" aria-label="Settings">
+    <nav class="tabs mb-6 w-fit" :aria-label="t('Settings')">
         <Link
             v-for="item in items"
             :key="item.href"
@@ -20,6 +21,6 @@ const items = [
             class="tab"
             :class="{ 'tab-active': page.url.startsWith(item.href) }"
             :aria-current="page.url.startsWith(item.href) ? 'page' : undefined"
-        >{{ item.label }}</Link>
+        >{{ t(item.label) }}</Link>
     </nav>
 </template>

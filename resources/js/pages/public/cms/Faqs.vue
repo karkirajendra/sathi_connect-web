@@ -40,7 +40,7 @@ const filteredGroups = computed(() => {
 
             <div v-if="groups?.length" class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <div class="relative flex-1">
-                    <RiSearchLine class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-stone-400" aria-hidden="true" />
+                    <RiSearchLine class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-stone-500" aria-hidden="true" />
                     <input v-model="q" type="search" class="input pl-10" placeholder="Search questions…" aria-label="Search FAQs" />
                 </div>
                 <div v-if="categoryNames.length > 1" class="tabs">
@@ -58,7 +58,7 @@ const filteredGroups = computed(() => {
         </div>
     </section>
 
-    <main class="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
         <StateBlock
             :loading="loading"
             :error="error"
@@ -73,12 +73,12 @@ const filteredGroups = computed(() => {
                     <details v-for="item in group.items" :key="item.id" class="group px-5 py-4 transition hover:bg-stone-50/70 sm:px-6">
                         <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-stone-900">
                             <span>{{ item.question }}</span>
-                            <RiArrowDownSLine class="size-5 shrink-0 text-stone-400 transition duration-200 group-open:rotate-180 group-open:text-emerald-700" aria-hidden="true" />
+                            <RiArrowDownSLine class="size-5 shrink-0 text-stone-500 transition duration-200 group-open:rotate-180 group-open:text-emerald-700" aria-hidden="true" />
                         </summary>
                         <RichText :html="item.answer" class="mt-3 border-t border-stone-100 pt-3 text-sm" />
                     </details>
                 </div>
             </section>
         </StateBlock>
-    </main>
+    </div>
 </template>

@@ -111,7 +111,7 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); document.b
                     <img :src="current.url" :alt="current.alt" class="max-h-[80vh] w-auto rounded-xl object-contain shadow-2xl" />
                     <figcaption class="mt-3 flex items-center justify-center gap-2 text-sm text-stone-200">
                         <RiImage2Line class="size-4" aria-hidden="true" /> {{ current.title }}
-                        <span class="text-stone-400">· {{ (open ?? 0) + 1 }} / {{ items.length }}</span>
+                        <span class="text-stone-500">· {{ (open ?? 0) + 1 }} / {{ items.length }}</span>
                     </figcaption>
                 </figure>
                 <button v-if="items.length > 1" type="button" class="absolute right-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 sm:right-6" aria-label="Next photo" @click="step(1)">

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Notifications\Chat;
 
+use App\Services\Notification\NotificationPreferences;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -21,7 +22,8 @@ final class NewMessageNotification extends Notification implements ShouldQueue
     /** @return list<string> */
     public function via(object $notifiable): array
     {
-        return ['database'];
+        // Members choose per category (see NotificationPreferences); essential types always pass.
+        return app(NotificationPreferences::class)->allowsInApp((int) $notifiable->getKey(), 'message.created') ? ['database'] : [];
     }
 
     /** @return array<string, int|string> */

@@ -3,6 +3,7 @@ import { RiRoadMapLine, RiSteering2Line } from '@remixicon/vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 import ActivityCard from '../../../components/activity/ActivityCard.vue';
+import RideSeriesList from '../../../components/ride/RideSeriesList.vue';
 import PageHeader from '../../../components/ui/PageHeader.vue';
 import Pagination from '../../../components/ui/Pagination.vue';
 import StateBlock from '../../../components/ui/StateBlock.vue';
@@ -40,6 +41,8 @@ watch(page, () => { void current().reload(); });
             <button type="button" class="tab" :class="{ 'tab-active': view === 'driver' }" @click="view = 'driver'">As driver</button>
             <button type="button" class="tab" :class="{ 'tab-active': view === 'passenger' }" @click="view = 'passenger'">As passenger</button>
         </div>
+
+        <RideSeriesList v-if="view === 'driver'" @changed="driving.reload" />
 
         <StateBlock skeleton="cards" :rows="3" :empty-icon="RiSteering2Line" action-label="Offer a ride" action-href="/app/rides/create"
             v-if="view === 'driver'"

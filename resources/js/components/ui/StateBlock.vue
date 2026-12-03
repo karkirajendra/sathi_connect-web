@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import type { Component } from 'vue';
 import { RiErrorWarningLine, RiInboxLine, RiRefreshLine } from '@remixicon/vue';
+import { t } from '../../i18n';
 
 /**
  * Loading / error / empty states for a data section. Renders the default slot
@@ -30,7 +31,7 @@ defineEmits<{ retry: [] }>();
 
 <template>
     <div v-if="loading" role="status" aria-live="polite" aria-busy="true">
-        <span class="sr-only">Loading…</span>
+        <span class="sr-only">{{ t('Loading…') }}</span>
 
         <div v-if="skeleton === 'cards'" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
             <div v-for="i in rows" :key="i" class="card card-body space-y-3">
@@ -84,7 +85,7 @@ defineEmits<{ retry: [] }>();
         <RiErrorWarningLine class="mx-auto size-6 text-rose-600" aria-hidden="true" />
         <p class="mt-2 text-sm font-medium text-rose-800">{{ error }}</p>
         <button type="button" class="btn btn-secondary btn-sm mt-3" @click="$emit('retry')">
-            <RiRefreshLine class="size-3.5" aria-hidden="true" /> Try again
+            <RiRefreshLine class="size-3.5" aria-hidden="true" /> {{ t('Try again') }}
         </button>
     </div>
 
@@ -94,7 +95,7 @@ defineEmits<{ retry: [] }>();
             <span class="absolute -inset-2 rounded-full border border-emerald-100" />
             <component :is="emptyIcon ?? RiInboxLine" class="relative size-7 text-emerald-700" />
         </div>
-        <p class="mt-5 text-base font-semibold text-stone-900">{{ emptyTitle ?? 'Nothing here yet' }}</p>
+        <p class="mt-5 text-base font-semibold text-stone-900">{{ emptyTitle ?? t('Nothing here yet') }}</p>
         <p v-if="emptyText" class="mx-auto mt-1.5 max-w-md text-sm leading-6 text-stone-500">{{ emptyText }}</p>
         <div v-if="$slots.empty || (actionLabel && actionHref)" class="mt-5 flex flex-wrap justify-center gap-2">
             <slot name="empty" />

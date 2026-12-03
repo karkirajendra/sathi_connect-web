@@ -99,14 +99,14 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsidePoint
             class="input flex items-center justify-between gap-3 text-left"
             :class="{ 'input-error': invalid, 'cursor-not-allowed opacity-60': disabled }"
             :disabled="disabled"
-            :aria-label="ariaLabel"
+            :aria-label="ariaLabel ? `${ariaLabel}: ${selected?.label ?? placeholder ?? ''}` : undefined"
             :aria-haspopup="'listbox'"
             :aria-expanded="open"
             :aria-controls="listId"
             @click="open ? hide() : show()"
             @keydown="onTriggerKeydown"
         >
-            <span class="truncate" :class="selected ? 'text-stone-900' : 'text-stone-400'">{{ selected?.label ?? placeholder }}</span>
+            <span class="truncate" :class="selected ? 'text-stone-900' : 'text-stone-500'">{{ selected?.label ?? placeholder }}</span>
             <svg class="size-4 shrink-0 text-stone-500 transition-transform" :class="{ 'rotate-180 text-emerald-700': open }" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                 <path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
             </svg>

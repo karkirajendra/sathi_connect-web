@@ -130,7 +130,7 @@ function copyCodes(): void {
 
         <section class="card card-body mb-6">
             <div class="flex items-start gap-3">
-                <RiShieldCheckLine class="mt-0.5 size-6 shrink-0" :class="mfaEnabled ? 'text-emerald-700' : 'text-stone-400'" aria-hidden="true" />
+                <RiShieldCheckLine class="mt-0.5 size-6 shrink-0" :class="mfaEnabled ? 'text-emerald-700' : 'text-stone-500'" aria-hidden="true" />
                 <div class="flex-1">
                     <h2 class="section-title">Two-step verification</h2>
                     <StateBlock skeleton="form" :rows="3" :loading="mfa.loading.value" :error="mfa.error.value" @retry="mfa.reload">

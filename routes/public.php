@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\Public\CatalogController;
 use App\Http\Controllers\Api\V1\Public\CmsPublicController;
+use App\Http\Controllers\Api\V1\Ride\TripShareController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('throttle:public')->group(function (): void {
@@ -17,6 +18,9 @@ Route::middleware('throttle:public')->group(function (): void {
 });
 
 /* Website CMS content (owner decision 2026-12-03). */
+// "Share my trip" links (token in the path; unknown/expired → 404).
+Route::get('trips/{token}', [TripShareController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:public')->name('trips.show');
+
 Route::middleware('throttle:public')->prefix('cms')->name('cms.')->group(function (): void {
     $slug = '[a-z0-9]+(?:-[a-z0-9]+)*';
     Route::get('home', [CmsPublicController::class, 'home'])->name('home');

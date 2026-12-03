@@ -59,7 +59,7 @@ async function register(): Promise<void> {
             </FormField>
             <FormField label="Username" for="username" :error="submit.fieldErrors.username" hint="3–50 characters: lowercase letters, numbers, dots and underscores.">
                 <div class="relative">
-                    <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm text-stone-400">@</span>
+                    <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm text-stone-500">@</span>
                     <input id="username" v-model="form.username" class="input pl-8" autocomplete="username" maxlength="50" required @input="normaliseUsername" />
                 </div>
             </FormField>

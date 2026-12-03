@@ -62,7 +62,7 @@ onMounted(async () => {
             <p class="mt-2 text-lg text-stone-600">{{ intro }}</p>
             <form class="mt-6 flex flex-wrap gap-3" @submit.prevent="page = 1; load()">
                 <div class="relative min-w-60 flex-1">
-                    <RiSearchLine class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-stone-400" aria-hidden="true" />
+                    <RiSearchLine class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-stone-500" aria-hidden="true" />
                     <input v-model="q" class="input pl-10" :placeholder="`Search ${heading.toLowerCase()}`" aria-label="Search" />
                 </div>
                 <select v-if="categories.length" v-model="category" class="input w-auto" aria-label="Category">
@@ -74,7 +74,7 @@ onMounted(async () => {
         </div>
     </section>
 
-    <main class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
         <StateBlock :loading="loading" :error="error" :empty="!posts.length" :empty-title="`No ${heading.toLowerCase()} yet`" empty-text="Check back soon." @retry="load">
             <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 <article v-for="post in posts" :key="post.id" class="card group flex flex-col overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg">
@@ -102,5 +102,5 @@ onMounted(async () => {
             </div>
             <Pagination :page="page" :last-page="result?.meta?.last_page ?? 1" :total="result?.meta?.total" @change="page = $event" />
         </StateBlock>
-    </main>
+    </div>
 </template>

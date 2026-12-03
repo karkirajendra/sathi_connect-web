@@ -578,3 +578,57 @@ Members upload ID documents, family details and an emergency contact. Staff appr
 - staff toggle and cache refresh;
 - footer notices per audience;
 - starter content is idempotent and never overwrites edits.
+
+## Trips, plan extras, digest, accessibility, frontend tests, Nepali (owner request, 2026-12-03) · ✅ implemented
+
+**Rides:**
+- **Recurring rides** (`RideSeriesService`, hourly `sathi:rides:generate-series`): weekday bitmask; rides generated 14 days ahead; maximum 90-day span and 5 active series per host.
+- **Trip status without GPS** (`RideStatusService`): leaving, running late (5–60 min), at stop, finished; from 2 h before departure to 2 h after arrival.
+- **Share my trip**: a hashed token link that expires 6 h after the trip; public page `/trip/{token}` with `noindex`.
+- **Offer the return trip / Find a ride back.**
+- **Driver trust signals** (`HostStats`): completed trips, average rating, member since.
+
+**Plans:**
+- **Date polls** (`PollService`): the host can move the plan to the winning date, keeping its length.
+- **Photos after a plan** (`PhotoService`): private disk; GD re-encode to WebP, which strips EXIF; streamed only to members.
+- **Repeat this plan** (`PlanRepeatService`): every 1, 2 or 4 weeks, up to 8 times.
+
+**Notifications:**
+- Per-category channel (off, in-app, in-app + phone).
+- Quiet hours, which may span midnight.
+- Essential notices always get through.
+- **Opt-in weekly email** (`sathi:digest:weekly`, Sundays 08:00 Nepal time):
+  - claimed with a conditional update, so it is sent once a week at most;
+  - skipped when there is nothing to report;
+  - a signed one-click unsubscribe link plus a `List-Unsubscribe` header.
+
+**Accessibility:**
+- An axe-core audit of 13 pages in light and dark themes now reports 0 violations. Fixes:
+  - contrast (light `stone-500` darkened, `stone-400` text removed);
+  - nested `<main>`;
+  - duplicate banner (the modal header);
+  - star ratings get `role="img"`;
+  - select names include the visible value;
+  - dark primary-button text.
+- Skip links in both layouts.
+- Dialogs trap focus and return it on close.
+
+**Frontend tests:**
+- Vitest 5 + Vue Test Utils + happy-dom (`npm test`): 26 tests covering format and time-zone utilities, notification text, calendar links, Modal focus, OptionSelect labelling, poll voting logic, and i18n.
+- Added to CI after the typecheck.
+
+**Language:**
+- English / नेपाली switch in the public header and the member menu (`resources/js/i18n`).
+- The shell is translated; missing phrases fall back to English.
+
+**Docs:** `docs/viva-guide.md` (architecture, algorithms with worked examples, likely questions, demo script).
+
+**Migrations** (all additive):
+- `2026_12_03_180000` (series, status, notification preferences);
+- `190000` (trip shares);
+- `200000` (polls, photos, plan repeats);
+- `210000` (weekly digest columns).
+
+**Tests:**
+- PHP: 335 / 335 (3,770 assertions). New: `TripFeaturesTest`, `PlanExtrasTest`, `WeeklyDigestTest`, plus preference tests in `PushNotificationTest`.
+- Frontend: 26 / 26.

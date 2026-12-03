@@ -257,7 +257,7 @@ function changePage(next: number): void {
                     <button type="button" class="cursor-pointer py-1 pr-1 pl-3 hover:text-emerald-800" :title="`Search ${a.pickup.name} to ${a.dropoff.name}`" @click="useAlert(a)">
                         {{ a.pickup.name }} → {{ a.dropoff.name }}<span v-if="a.match_count" class="ml-1 text-emerald-700">· {{ a.match_count }} found</span>
                     </button>
-                    <button type="button" class="cursor-pointer rounded-full p-1.5 text-stone-400 hover:text-rose-700" :aria-label="`Stop alerts for ${a.pickup.name} to ${a.dropoff.name}`" @click="removeAlert(a)">
+                    <button type="button" class="cursor-pointer rounded-full p-1.5 text-stone-500 hover:text-rose-700" :aria-label="`Stop alerts for ${a.pickup.name} to ${a.dropoff.name}`" @click="removeAlert(a)">
                         <RiCloseLine class="size-3.5" aria-hidden="true" />
                     </button>
                 </li>

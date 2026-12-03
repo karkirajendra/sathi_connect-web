@@ -168,7 +168,7 @@ onBeforeUnmount(() => {
                     <span class="min-w-0 flex-1">
                         <span class="block text-xs font-semibold text-stone-800">{{ describeNotification(notification).title }}</span>
                         <span v-if="describeNotification(notification).detail" class="mt-1 block truncate text-[11px] text-stone-500">{{ describeNotification(notification).detail }}</span>
-                        <time class="mt-1.5 block text-[10px] text-stone-400" :datetime="notification.created_at">{{ timeLabel(notification.created_at) }}</time>
+                        <time class="mt-1.5 block text-[10px] text-stone-500" :datetime="notification.created_at">{{ timeLabel(notification.created_at) }}</time>
                     </span>
                 </button>
             </div>

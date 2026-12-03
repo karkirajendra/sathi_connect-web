@@ -236,7 +236,7 @@ onMounted(search);
                 <div class="flex gap-2 lg:col-span-2">
                     <div class="relative min-w-0 flex-1">
                         <label for="ex-q" class="sr-only">Search</label>
-                        <RiSearchLine class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-stone-400" aria-hidden="true" />
+                        <RiSearchLine class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-stone-500" aria-hidden="true" />
                         <input id="ex-q" v-model="filters.q" type="search" class="input pl-10" placeholder="Search activities" :disabled="ranked" />
                     </div>
                     <button
@@ -316,7 +316,8 @@ onMounted(search);
                 <MapView :points="mapPoints" height="28rem" searchable search-placeholder="Search a place or meeting point" aria-label="Meeting points of these activities" @select="showPlace" />
                 <p class="mt-2 text-xs text-stone-500">Tap a meeting point to list its activities. The map shows this page of results.</p>
             </div>
-            <div v-else class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <h2 class="sr-only">Results</h2>
+            <div v-if="view !== 'map'" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 <ActivityCard v-for="activity in result?.data" :key="activity.id" :activity="activity" />
             </div>
             <Pagination :page="page" :last-page="result?.meta?.last_page ?? 1" :total="result?.meta?.total" @change="page = $event" />

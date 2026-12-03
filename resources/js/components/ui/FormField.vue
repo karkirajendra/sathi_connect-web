@@ -6,7 +6,7 @@ defineProps<{ label?: string; for?: string; error?: string | null; hint?: string
     <div>
         <label v-if="label" :for="$props.for" class="label">
             {{ label }}
-            <span v-if="optional" class="font-normal text-stone-400">(optional)</span>
+            <span v-if="optional" class="font-normal text-stone-500">(optional)</span>
         </label>
         <slot />
         <p v-if="error" class="field-error" role="alert">{{ error }}</p>

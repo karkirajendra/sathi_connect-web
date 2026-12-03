@@ -47,6 +47,6 @@ function onKeydown(event: KeyboardEvent) {
                 <RiSendPlane2Fill class="size-4" aria-hidden="true" />
             </button>
         </div>
-        <p class="absolute bottom-2 left-4 text-[10px] text-stone-400 sm:left-6">Enter to send · Shift + Enter for a new line · Plain text only</p>
+        <p class="absolute bottom-2 left-4 text-[10px] text-stone-500 sm:left-6">Enter to send · Shift + Enter for a new line · Plain text only</p>
     </form>
 </template>

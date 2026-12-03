@@ -56,7 +56,7 @@ async function readAll(): Promise<void> {
                         <span class="min-w-0 flex-1">
                             <span class="block text-sm" :class="n.read_at ? 'text-stone-700' : 'font-semibold text-stone-900'">{{ describe(n).title }}</span>
                             <span v-if="describe(n).detail" class="block text-sm text-stone-500">{{ describe(n).detail }}</span>
-                            <span class="block text-xs text-stone-400">{{ relativeTime(n.created_at) }}</span>
+                            <span class="block text-xs text-stone-500">{{ relativeTime(n.created_at) }}</span>
                         </span>
                     </button>
                 </li>

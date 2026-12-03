@@ -41,7 +41,7 @@ onMounted(load);
             <p class="mt-3 text-lg text-stone-600">Important announcements and operational updates for the community.</p>
         </div>
     </section>
-    <main class="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
         <StateBlock :loading="loading" :error="error" :empty="!result?.data.length" empty-title="No notices right now" @retry="load">
             <ul class="space-y-4">
                 <li v-for="notice in result?.data" :key="notice.id">
@@ -64,5 +64,5 @@ onMounted(load);
             </ul>
             <Pagination :page="page" :last-page="result?.meta?.last_page ?? 1" @change="page = $event" />
         </StateBlock>
-    </main>
+    </div>
 </template>

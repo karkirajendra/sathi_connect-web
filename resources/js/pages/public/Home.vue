@@ -273,11 +273,11 @@ const steps = [
                 <h2 class="mt-2 text-2xl font-bold tracking-tight text-stone-950 sm:text-3xl">What you can do</h2>
                 <p class="mt-2 max-w-2xl text-stone-600">Explore walks, trips and shared rides. Plan details open once you sign in.</p>
             </div>
-            <div v-if="categories.length" class="tabs" role="tablist" aria-label="Filter by activity mode">
-                <button type="button" class="tab cursor-pointer" :class="{ 'tab-active': selectedKind === 'all' }" @click="selectedKind = 'all'">All</button>
-                <button type="button" class="tab cursor-pointer" :class="{ 'tab-active': selectedKind === 'local' }" @click="selectedKind = 'local'">Local meetups</button>
-                <button type="button" class="tab cursor-pointer" :class="{ 'tab-active': selectedKind === 'trip' }" @click="selectedKind = 'trip'">Trips</button>
-                <button type="button" class="tab cursor-pointer" :class="{ 'tab-active': selectedKind === 'ride' }" @click="selectedKind = 'ride'">Shared rides</button>
+            <div v-if="categories.length" class="tabs" role="group" aria-label="Filter by activity mode">
+                <button type="button" class="tab cursor-pointer" :class="{ 'tab-active': selectedKind === 'all' }" :aria-pressed="selectedKind === 'all'" @click="selectedKind = 'all'">All</button>
+                <button type="button" class="tab cursor-pointer" :class="{ 'tab-active': selectedKind === 'local' }" :aria-pressed="selectedKind === 'local'" @click="selectedKind = 'local'">Local meetups</button>
+                <button type="button" class="tab cursor-pointer" :class="{ 'tab-active': selectedKind === 'trip' }" :aria-pressed="selectedKind === 'trip'" @click="selectedKind = 'trip'">Trips</button>
+                <button type="button" class="tab cursor-pointer" :class="{ 'tab-active': selectedKind === 'ride' }" :aria-pressed="selectedKind === 'ride'" @click="selectedKind = 'ride'">Shared rides</button>
             </div>
         </div>
 
@@ -319,7 +319,7 @@ const steps = [
                         <span class="grid size-12 place-items-center rounded-2xl bg-emerald-100 text-emerald-900">
                             <component :is="step.icon" class="size-5" aria-hidden="true" />
                         </span>
-                        <span class="text-xs font-bold uppercase tracking-widest text-stone-400">Step 0{{ index + 1 }}</span>
+                        <span class="text-xs font-bold uppercase tracking-widest text-stone-500">Step 0{{ index + 1 }}</span>
                     </div>
                     <h3 class="mt-5 text-base font-bold text-stone-900">{{ step.title }}</h3>
                     <p class="mt-2 text-sm leading-6 text-stone-600">{{ step.text }}</p>
@@ -364,7 +364,7 @@ const steps = [
                     <div>
                         <div class="flex items-center justify-between gap-2">
                             <RiDoubleQuotesL class="size-6 text-emerald-600/70" aria-hidden="true" />
-                            <div v-if="t.rating" class="flex gap-0.5 text-amber-500" :aria-label="`${t.rating} out of 5 stars`">
+                            <div v-if="t.rating" class="flex gap-0.5 text-amber-500" role="img" :aria-label="`${t.rating} out of 5 stars`">
                                 <RiStarFill v-for="n in t.rating" :key="n" class="size-4" aria-hidden="true" />
                             </div>
                         </div>

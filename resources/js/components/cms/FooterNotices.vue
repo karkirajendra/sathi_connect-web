@@ -24,7 +24,7 @@ const notices = computed(() => page.props.footerNotices ?? []);
                     <RiPushpin2Line v-if="notice.is_pinned" class="mt-0.5 size-4 shrink-0" :class="tone === 'dark' ? 'text-amber-300' : 'text-amber-600'" aria-label="Pinned" />
                     <span class="min-w-0">
                         <span class="line-clamp-2 font-medium leading-snug">{{ notice.title }}</span>
-                        <span v-if="notice.published_at" class="mt-0.5 block text-xs" :class="tone === 'dark' ? 'text-emerald-200/60' : 'text-stone-400'">{{ formatDate(notice.published_at) }}</span>
+                        <span v-if="notice.published_at" class="mt-0.5 block text-xs" :class="tone === 'dark' ? 'text-emerald-200/60' : 'text-stone-500'">{{ formatDate(notice.published_at) }}</span>
                     </span>
                 </Link>
             </li>

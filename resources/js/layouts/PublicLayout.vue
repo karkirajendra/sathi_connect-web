@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '../i18n';
+import LanguageSwitch from '../components/ui/LanguageSwitch.vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
 import {
@@ -73,6 +75,7 @@ const isActive = (href: string) => page.url === href || page.url.startsWith(`${h
 
 <template>
     <div class="flex min-h-screen flex-col bg-stone-50 text-stone-800 antialiased">
+        <a href="#main-content" class="sr-only z-[100] rounded-xl bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white shadow-lg focus:not-sr-only focus:fixed focus:left-3 focus:top-3">{{ t('Skip to content') }}</a>
         <div v-if="site?.announcement" class="bg-gradient-to-r from-emerald-950 via-teal-950 to-emerald-950 px-4 py-2.5 text-center text-sm font-medium text-emerald-50" role="status">
             <RiMegaphoneLine class="mr-1.5 inline size-4 align-[-3px] text-amber-300" aria-hidden="true" />{{ site.announcement }}
         </div>
@@ -88,13 +91,14 @@ const isActive = (href: string) => page.url === href || page.url.startsWith(`${h
                         :new-tab="link.new_tab"
                         class="rounded-xl px-3.5 py-2 text-sm font-semibold transition-all"
                         :class="isActive(link.href) ? 'bg-white text-emerald-900 shadow-sm ring-1 ring-stone-200/80' : 'text-stone-600 hover:bg-white/80 hover:text-emerald-900'"
-                    >{{ link.label }}</SmartLink>
+                    >{{ t(link.label) }}</SmartLink>
                 </nav>
 
                 <div class="hidden items-center gap-2.5 md:flex">
-                    <Link v-if="user" href="/app/dashboard" class="btn btn-primary">Open dashboard</Link>
+                    <LanguageSwitch compact class="w-36" />
+                    <Link v-if="user" href="/app/dashboard" class="btn btn-primary">{{ t('Open dashboard') }}</Link>
                     <template v-else>
-                        <Link href="/login" class="btn btn-ghost">Log in</Link>
+                        <Link href="/login" class="btn btn-ghost">{{ t('Log in') }}</Link>
                         <Link v-if="site?.registration_open !== false" href="/register" class="btn btn-primary">Join {{ site?.site_name ?? 'SathiConnect' }}</Link>
                     </template>
                 </div>
@@ -114,19 +118,20 @@ const isActive = (href: string) => page.url === href || page.url.startsWith(`${h
                         class="block rounded-xl px-3.5 py-3 text-sm font-semibold transition"
                         :class="isActive(link.href) ? 'bg-emerald-50 text-emerald-900' : 'text-stone-700 hover:bg-emerald-50 hover:text-emerald-900'"
                         @click="menuOpen = false"
-                    >{{ link.label }}</SmartLink>
+                    >{{ t(link.label) }}</SmartLink>
+                    <LanguageSwitch compact class="mt-2" />
                 </div>
                 <div class="mx-auto mt-3 flex max-w-7xl gap-2 border-t border-stone-100 pt-4">
-                    <Link v-if="user" href="/app/dashboard" class="btn btn-primary flex-1" @click="menuOpen = false">Open dashboard</Link>
+                    <Link v-if="user" href="/app/dashboard" class="btn btn-primary flex-1" @click="menuOpen = false">{{ t('Open dashboard') }}</Link>
                     <template v-else>
-                        <Link href="/login" class="btn btn-secondary flex-1" @click="menuOpen = false">Log in</Link>
-                        <Link v-if="site?.registration_open !== false" href="/register" class="btn btn-primary flex-1" @click="menuOpen = false">Join</Link>
+                        <Link href="/login" class="btn btn-secondary flex-1" @click="menuOpen = false">{{ t('Log in') }}</Link>
+                        <Link v-if="site?.registration_open !== false" href="/register" class="btn btn-primary flex-1" @click="menuOpen = false">{{ t('Join') }}</Link>
                     </template>
                 </div>
             </nav>
         </header>
 
-        <main class="flex-1">
+        <main id="main-content" class="flex-1 focus:outline-none" tabindex="-1">
             <slot />
         </main>
 
@@ -154,21 +159,21 @@ const isActive = (href: string) => page.url === href || page.url.startsWith(`${h
                     </div>
                 </div>
                 <div>
-                    <h2 class="text-xs font-bold uppercase tracking-[0.16em] text-emerald-200">Explore</h2>
+                    <h2 class="text-xs font-bold uppercase tracking-[0.16em] text-emerald-200">{{ t('Explore') }}</h2>
                     <ul class="mt-4 grid gap-x-6 gap-y-3 text-sm text-emerald-50/75" :class="footerLinks.length > 5 ? 'grid-cols-2' : ''">
-                        <li v-for="link in footerLinks" :key="link.href + link.label"><SmartLink :href="link.href" :new-tab="link.new_tab" class="transition hover:text-amber-300">{{ link.label }}</SmartLink></li>
-                        <li v-if="!user && site?.registration_open !== false"><Link href="/register" class="transition hover:text-amber-300">Create an account</Link></li>
+                        <li v-for="link in footerLinks" :key="link.href + link.label"><SmartLink :href="link.href" :new-tab="link.new_tab" class="transition hover:text-amber-300">{{ t(link.label) }}</SmartLink></li>
+                        <li v-if="!user && site?.registration_open !== false"><Link href="/register" class="transition hover:text-amber-300">{{ t('Create an account') }}</Link></li>
                     </ul>
                 </div>
                 <div>
-                    <h2 class="text-xs font-bold uppercase tracking-[0.16em] text-emerald-200">Trust &amp; safety</h2>
+                    <h2 class="text-xs font-bold uppercase tracking-[0.16em] text-emerald-200">{{ t('Trust & safety') }}</h2>
                     <ul class="mt-4 space-y-3 text-sm text-emerald-50/75">
-                        <li v-for="link in legalLinks" :key="link.href + link.label"><SmartLink :href="link.href" :new-tab="link.new_tab" class="transition hover:text-amber-300">{{ link.label }}</SmartLink></li>
+                        <li v-for="link in legalLinks" :key="link.href + link.label"><SmartLink :href="link.href" :new-tab="link.new_tab" class="transition hover:text-amber-300">{{ t(link.label) }}</SmartLink></li>
                     </ul>
                 </div>
                 <FooterNotices />
                 <div v-if="hasContactDetails">
-                    <h2 class="text-xs font-bold uppercase tracking-[0.16em] text-emerald-200">Get in touch</h2>
+                    <h2 class="text-xs font-bold uppercase tracking-[0.16em] text-emerald-200">{{ t('Get in touch') }}</h2>
                     <ul class="mt-4 space-y-3 text-sm leading-6 text-emerald-50/75">
                         <li v-if="site?.contact.email" class="flex items-start gap-2.5"><RiMailLine class="mt-1 size-4 shrink-0 text-amber-300" aria-hidden="true" /><a :href="`mailto:${site.contact.email}`" class="transition hover:text-amber-300">{{ site.contact.email }}</a></li>
                         <li v-if="site?.contact.phone" class="flex items-start gap-2.5"><RiPhoneLine class="mt-1 size-4 shrink-0 text-amber-300" aria-hidden="true" /><a :href="`tel:${site.contact.phone.replace(/\s/g, '')}`" class="transition hover:text-amber-300">{{ site.contact.phone }}</a></li>

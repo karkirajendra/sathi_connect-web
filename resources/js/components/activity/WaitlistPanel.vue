@@ -47,7 +47,7 @@ async function leave(): Promise<void> {
             <RiNotification3Line class="mt-0.5 size-4 shrink-0" aria-hidden="true" /> A {{ noun ?? 'spot' }} opened — request it now before someone else does.
         </p>
         <p v-else class="flex items-start gap-2 text-sm text-stone-700">
-            <RiHourglassLine class="mt-0.5 size-4 shrink-0 text-stone-400" aria-hidden="true" />
+            <RiHourglassLine class="mt-0.5 size-4 shrink-0 text-stone-500" aria-hidden="true" />
             <span><span class="font-semibold text-stone-900">You're #{{ waitlist.position }} on the waitlist.</span> We'll notify you as soon as a {{ noun ?? 'spot' }} opens.</span>
         </p>
         <button type="button" class="btn btn-ghost btn-sm mt-2 w-full" :disabled="busy" @click="leave">Leave the waitlist</button>

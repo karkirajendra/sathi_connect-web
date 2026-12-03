@@ -92,7 +92,7 @@ defineExpose({ reload: load });
                             Pickup <strong>{{ request.reservation.pickup?.location?.name }}</strong>
                             between {{ formatTime(request.reservation.requested_pickup_from) }}–{{ formatTime(request.reservation.requested_pickup_to) }},
                             drop-off <strong>{{ request.reservation.dropoff?.location?.name }}</strong>
-                            <span class="text-stone-400">({{ formatDateTime(request.reservation.requested_pickup_from) }})</span>
+                            <span class="text-stone-500">({{ formatDateTime(request.reservation.requested_pickup_from) }})</span>
                         </p>
                     </div>
                     <div v-if="canDecide && request.status === 'pending'" class="flex gap-2">

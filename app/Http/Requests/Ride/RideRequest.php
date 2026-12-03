@@ -47,7 +47,13 @@ final class RideRequest extends FormRequest
             'stops' => [$req, 'array', 'min:2', 'max:10'],
             'stops.*.location_id' => ['required', 'integer', 'distinct', Rule::exists('locations', 'id')->where('is_active', true)],
             'stops.*.estimated_at' => ['required', 'date', 'after:now', 'before:+1 year'],
-        ];
+        ] + ($this->routeIs('user.rides.series.store') ? [
+            // Repeating ride: the stops above are the first trip; weekdays + last date repeat it.
+            'repeat' => ['required', 'array'],
+            'repeat.weekdays' => ['required', 'array', 'min:1', 'max:7'],
+            'repeat.weekdays.*' => ['integer', 'between:1,7', 'distinct'],
+            'repeat.until' => ['required', 'date_format:Y-m-d'],
+        ] : []);
     }
 
     /** @return array<string, string> */
