@@ -98,14 +98,6 @@ final class RideQueryService
         return $page;
     }
 
-    public function show(User $viewer, Ride $ride): Ride
-    {
-        $this->activities->show($viewer, (int) $ride->activity_id); // visibility (404 when hidden)
-
-        return $ride->load(['stops.location', 'activity' => fn ($a) => $a->with(ActivityQueryService::WITH)->withCount('activeMembers')])
-            ->loadCount('confirmedReservations');
-    }
-
     public function reservationsForHost(User $host, Ride $ride, ?string $status): Collection
     {
         $this->rules->assertHost($host, $ride->activity()->firstOrFail());

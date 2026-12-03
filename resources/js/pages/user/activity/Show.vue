@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, defineAsyncComponent, ref } from 'vue';
 import {
     RiCalendar2Line,
     RiChat3Line,
@@ -24,12 +24,15 @@ import StateBlock from '../../../components/ui/StateBlock.vue';
 import StatusBadge from '../../../components/ui/StatusBadge.vue';
 import { useSubmit } from '../../../composables/useForm';
 import { useResource } from '../../../composables/useResource';
-import MapView, { type MapPoint } from '../../../components/map/MapView.vue';
+import type { MapPoint } from '../../../components/map/MapView.vue';
 import { useToast } from '../../../composables/useToast';
 import UserLayout from '../../../layouts/UserLayout.vue';
 import { api, errorMessage, getData, USER } from '../../../services/api';
 import type { Activity, JoinRequest, Member, SharedProps } from '../../../types/domain';
 import { formatDateTime, formatMoney, formatRange, labelize } from '../../../utils/format';
+
+// Leaflet is loaded on demand so it is not part of this page's first download.
+const MapView = defineAsyncComponent(() => import('../../../components/map/MapView.vue'));
 
 defineOptions({ layout: UserLayout });
 

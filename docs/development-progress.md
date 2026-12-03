@@ -501,3 +501,45 @@ Members upload ID documents, family details and an emergency contact. Staff appr
 - The admin `eslint` binary is not installed, so ESLint was not run.
 - Deleting a media-library image breaks content that embeds it (the UI warns).
 - The local queue worker must be restarted to pick up the new notification classes (enquiry received and reply).
+
+## Performance, map place search and polish (owner request, 2026-12-03) · ✅ implemented
+
+**Faster processing (measured on the demo data set):**
+- New `tests/Feature/Performance/QueryBudgetTest.php`: seeds the demo data, calls 23 member and 14 admin endpoints, and fails if any endpoint goes over its query budget (25 member, 20 admin), so N+1 regressions are caught. `PERF_REPORT=1` prints counts and timings.
+- Fixed N+1 queries it found:
+
+  | Endpoint | Queries before → after |
+  |---|---|
+  | Admin activity list | 53 → 15 (join-request, report and reservation counts now three grouped queries per page) |
+  | Admin ride list | 59 → 17 |
+  | Ride detail (member) | 41 → 16 (the activity was loaded three times; ride stops were eager-loaded twice) |
+  | Conversation list | 42 → 18 (latest message and unread count in one aggregate per conversation; latest messages in one query; eligibility checked once; eager-loaded activity/connection reused) |
+
+- The same rules still apply: unread counts and previews use the same visibility filter (join time, blocks) as message history.
+
+**Faster interaction (portal):**
+- Leaflet (156 kB) is now a separate chunk, loaded only when a map is shown. Forms with a meeting-point picker no longer download it up front.
+- Sidebar and header links prefetch the next page on hover (Inertia `prefetch`). The progress bar appears only for visits slower than 200 ms.
+- Explore applies typed filters (search text, dates, budget) automatically after a short pause; on phones the secondary filters fold behind a **Filters** button with an active-filter count.
+
+**Map place search:**
+- `GET /api/v1/user/geo/places?q=` and `GET /api/v1/admin/geo/places?q=` (`catalog.view`): the server queries a Nominatim-compatible geocoder (`config('sathi.maps.geocoder')`), so members' IP addresses never reach it.
+  - results biased to the site's default map area, de-duplicated, cleaned (plain text, valid coordinates);
+  - cached for 7 days under a hash of the normalised text; the search text is not stored or logged;
+  - global limit of 1 request/second (public Nominatim policy) plus 20/minute per user; when busy or down the API answers `available: false` and the map still works;
+  - members can use it only while **Place search on member maps** is on (new site setting `place_search_enabled`, migration `2026_12_03_130000`).
+- Portal `MapView` has a search box (keyboard and screen-reader friendly combobox): meeting points match instantly on the device; places come from the API. A place only moves the map — members still pick a public meeting point.
+- "Pick on map" lists the five nearest meeting points to a searched place.
+- Explore has a **List / Map** toggle; tapping a meeting point on the map filters the list to it.
+- Admin `MapPicker` has a place search; the catalog's meeting-place dialog now has a map (search or click to set coordinates; the place name fills an empty name field). Site settings use the same search for the default map centre.
+
+**Polish and fixes:**
+- `LocationSelect` used `OptionSelect` without importing it; added the import.
+- Sidebar active-link highlight restored (lost in the redesign).
+- Map scroll-zoom turns on only after the member clicks the map, so page scrolling is not captured.
+
+**Verification:**
+- Full suite in isolation: **296 passed / 0 failed / 3,106 assertions**, including the new `PlaceSearchTest` (4) and `QueryBudgetTest` (2).
+- Pint clean; `vue-tsc` 0 errors and `vite build` OK for both apps.
+- Headless Chromium as a temporary member, desktop (1366×900) and phone (390×844), 11 portal pages: no JS errors, failed requests or horizontal overflow. The Explore map search and the picker's place search → nearest meeting points were run against the live geocoder.
+- Admin map search: type-checked and built, not clicked through in a browser (needs an MFA admin session).

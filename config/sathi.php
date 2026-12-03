@@ -55,5 +55,23 @@ return [
      */
     'maps' => [
         'tile_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('MAP_TILE_HOSTS', 'tile.openstreetmap.org'))))),
+
+        /*
+         * Place search (geocoding) for the map search box. Requests are made by
+         * the server, so members' IP addresses never reach the geocoder, and
+         * results are cached. The public Nominatim service allows at most one
+         * request per second with an identifying User-Agent; `per_second`
+         * enforces that globally. Point GEOCODER_URL at your own Nominatim or
+         * a commercial provider for heavier traffic.
+         */
+        'geocoder' => [
+            'url' => env('GEOCODER_URL', 'https://nominatim.openstreetmap.org/search'),
+            'user_agent' => env('GEOCODER_USER_AGENT', 'SathiConnect/1.0 (student project; '.env('APP_URL', 'http://localhost').')'),
+            'country_codes' => env('GEOCODER_COUNTRY_CODES', 'np'),
+            'per_second' => (int) env('GEOCODER_PER_SECOND', 1),
+            'timeout' => 4,
+            'cache_days' => 7,
+            'results' => 6,
+        ],
     ],
 ];

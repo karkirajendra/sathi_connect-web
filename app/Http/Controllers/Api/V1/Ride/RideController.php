@@ -46,8 +46,8 @@ final class RideController extends Controller
 
     public function show(Request $request, Ride $ride): ActivityResource
     {
-        $ride = $this->queries->show($request->user(), $ride);
-
+        // ActivityQueryService::show applies the same visibility rules (404 when hidden)
+        // and loads the ride block, so the activity is fetched once.
         return $this->present($request, (int) $ride->activity_id);
     }
 

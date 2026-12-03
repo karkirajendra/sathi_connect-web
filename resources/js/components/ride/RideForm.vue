@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import DatePicker from '../ui/DatePicker.vue';
-import MapView, { type MapPoint } from '../map/MapView.vue';
-import { computed, onMounted, reactive, ref } from 'vue';
+import type { MapPoint } from '../map/MapView.vue';
+import { computed, defineAsyncComponent, onMounted, reactive, ref } from 'vue';
 import { RiAddLine, RiDeleteBinLine } from '@remixicon/vue';
 import AlertBox from '../ui/AlertBox.vue';
 import FormField from '../ui/FormField.vue';
@@ -11,6 +11,9 @@ import { useSubmit } from '../../composables/useForm';
 import { patchData, postData, USER } from '../../services/api';
 import type { Activity } from '../../types/domain';
 import { isoToLocalInput, localInputToIso } from '../../utils/format';
+
+// Leaflet is loaded on demand so it is not part of this page's first download.
+const MapView = defineAsyncComponent(() => import('../map/MapView.vue'));
 
 /**
  * Free carpool along an ordered route (2–10 distinct stops, strictly

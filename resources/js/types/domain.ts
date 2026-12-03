@@ -227,6 +227,7 @@ export interface MapSettings {
     zoom: number;
     near_me_enabled: boolean;
     near_me_radius_km: number;
+    place_search_enabled?: boolean;
 }
 export interface SiteSettings {
     site_name: string;

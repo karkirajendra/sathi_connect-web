@@ -151,6 +151,7 @@ final class SiteSettingService
                 'zoom' => (int) $s->map_default_zoom,
                 'near_me_enabled' => (bool) $s->near_me_enabled,
                 'near_me_radius_km' => (float) $s->near_me_radius_km,
+                'place_search_enabled' => (bool) ($s->place_search_enabled ?? true),
             ],
         ];
     }

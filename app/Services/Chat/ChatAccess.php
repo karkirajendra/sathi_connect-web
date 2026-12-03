@@ -59,18 +59,25 @@ final class ChatAccess
         return $member;
     }
 
-    public function writable(User $user, Conversation $conversation): bool
+    /**
+     * @param  bool|null  $eligible  precomputed UserEligibility::canParticipate($user) when
+     *                               checking many conversations for the same user in one request
+     */
+    public function writable(User $user, Conversation $conversation, ?bool $eligible = null): bool
     {
-        if (! UserEligibility::canParticipate($user)) {
+        if (! ($eligible ?? UserEligibility::canParticipate($user))) {
             return false;
         }
 
         if ($conversation->kind === ConversationKind::Activity) {
             // first() (not value()): value() returns the CAST enum in Laravel 13.
-            return $conversation->activity()->first()?->status === ActivityStatus::Published;
+            // A relation eager-loaded in this request is reused instead of re-queried.
+            $activity = $conversation->relationLoaded('activity') ? $conversation->activity : $conversation->activity()->first();
+
+            return $activity?->status === ActivityStatus::Published;
         }
 
-        $connection = $conversation->connection()->first();
+        $connection = $conversation->relationLoaded('connection') ? $conversation->connection : $conversation->connection()->first();
 
         return $connection !== null
             && $connection->status === ConnectionStatus::Accepted

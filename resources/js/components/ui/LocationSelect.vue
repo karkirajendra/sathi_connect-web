@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, onMounted, ref } from 'vue';
 import { RiFocus3Line, RiMap2Line } from '@remixicon/vue';
 import { useCatalog } from '../../composables/useCatalog';
-import { useNearMe } from '../../composables/useNearMe';
+import { distanceKm, useNearMe } from '../../composables/useNearMe';
 import type { Location } from '../../types/domain';
-import MapView, { type MapPoint } from '../map/MapView.vue';
+import type { MapPlace, MapPoint } from '../map/MapView.vue';
 import Modal from './Modal.vue';
+import OptionSelect from './OptionSelect.vue';
+
+// Leaflet loads only when a map is opened, keeping it out of every form's first load.
+const MapView = defineAsyncComponent(() => import('../map/MapView.vue'));
 
 /**
  * Public meeting points / places, grouped by district. v-model is a location id.
@@ -58,7 +62,21 @@ function pickFromMap(id: number | string): void {
     if (typeof id !== 'number' || props.exclude.includes(id)) return;
     model.value = id;
     mapOpen.value = false;
+    searched.value = null;
 }
+
+// A place found with the map search: list the closest public meeting points to it.
+const searched = ref<MapPlace | null>(null);
+const nearSearched = computed(() => {
+    const place = searched.value;
+    if (!place) return [];
+
+    return locations.value
+        .filter((l) => !props.exclude.includes(l.id))
+        .map((l) => ({ ...l, km: distanceKm(place, { lat: l.latitude, lng: l.longitude }) }))
+        .sort((a, b) => a.km - b.km)
+        .slice(0, 5);
+});
 
 async function nearest(): Promise<void> {
     if (!(await near.locate())) return;
@@ -90,8 +108,16 @@ async function nearest(): Promise<void> {
         </div>
 
         <Modal :open="mapOpen" title="Choose a meeting point" size="lg" @close="mapOpen = false">
-            <p class="mb-3 text-sm text-stone-600">Tap a point to select it. These are public places only — never home addresses.</p>
-            <MapView v-if="mapOpen" :points="points" height="24rem" aria-label="Public meeting points" @select="pickFromMap" />
+            <p class="mb-3 text-sm text-stone-600">Search a town or landmark, or tap a point to select it. These are public places only — never home addresses.</p>
+            <MapView v-if="mapOpen" :points="points" height="24rem" searchable aria-label="Public meeting points" @select="pickFromMap" @place="searched = $event" />
+            <div v-if="searched" class="mt-3">
+                <p class="mb-2 text-sm font-medium text-stone-800">Meeting points nearest to {{ searched.name }}</p>
+                <div class="flex flex-wrap gap-2">
+                    <button v-for="l in nearSearched" :key="l.id" type="button" class="chip chip-selectable" :class="{ 'chip-selected': l.id === model }" @click="pickFromMap(l.id)">
+                        {{ l.name }} <span class="text-stone-500">· {{ l.km < 1 ? '<1' : l.km.toFixed(1) }} km</span>
+                    </button>
+                </div>
+            </div>
         </Modal>
     </div>
 </template>

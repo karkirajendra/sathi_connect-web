@@ -51,6 +51,7 @@ final class UpdateSiteSettingRequest extends FormRequest
             'map_default_lng' => ['sometimes', 'required', 'numeric', 'between:-180,180'],
             'map_default_zoom' => ['sometimes', 'required', 'integer', 'between:3,18'],
             'near_me_enabled' => ['sometimes', 'boolean'],
+            'place_search_enabled' => ['sometimes', 'boolean'],
             'near_me_radius_km' => ['sometimes', 'required', 'numeric', 'between:1,50'],
         ];
     }

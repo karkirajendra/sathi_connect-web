@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import DatePicker from '../../../components/ui/DatePicker.vue';
 import { Head, Link } from '@inertiajs/vue3';
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, reactive, ref, watch } from 'vue';
 import { RiCarLine, RiChat3Line, RiFlagLine, RiGroupLine, RiInformationLine } from '@remixicon/vue';
 import RouteTimeline from '../../../components/ride/RouteTimeline.vue';
-import MapView, { type MapPoint } from '../../../components/map/MapView.vue';
+import type { MapPoint } from '../../../components/map/MapView.vue';
 import ReportDialog from '../../../components/safety/ReportDialog.vue';
 import AlertBox from '../../../components/ui/AlertBox.vue';
 import Avatar from '../../../components/ui/Avatar.vue';
@@ -21,6 +21,9 @@ import { api, errorMessage, getData, USER } from '../../../services/api';
 import type { Activity, Member } from '../../../types/domain';
 import { formatDateTime, isoToLocalInput, labelize, localInputToIso } from '../../../utils/format';
 import { queryParam } from '../../../utils/navigation';
+
+// Leaflet is loaded on demand so it is not part of this page's first download.
+const MapView = defineAsyncComponent(() => import('../../../components/map/MapView.vue'));
 
 defineOptions({ layout: UserLayout });
 

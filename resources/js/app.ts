@@ -6,6 +6,8 @@ import '../css/app.css';
 const pages = import.meta.glob<{ default: DefineComponent }>('./pages/**/*.vue');
 
 void createInertiaApp({
+    // Thin progress bar only for slow visits; matches the brand colour.
+    progress: { delay: 200, color: '#047857', showSpinner: false },
     resolve: async (name) => {
         const page = pages[`./pages/${name}.vue`];
 

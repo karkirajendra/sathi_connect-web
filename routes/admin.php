@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\V1\Admin\UserAdminController;
 use App\Http\Controllers\Api\V1\Cms\CmsAdminController;
 use App\Http\Controllers\Api\V1\Cms\CmsContentAdminController;
 use App\Http\Controllers\Api\V1\Cms\SiteSettingAdminController;
+use App\Http\Controllers\Api\V1\Geo\PlaceSearchController;
 use App\Http\Controllers\Api\V1\Notification\NotificationController;
 use App\Support\Cms\CmsModule;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +34,9 @@ Route::middleware('portal.auth')->group(function (): void {
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->whereUuid('notification')->name('notifications.read');
+
+    // Map search box for placing catalog meeting points and the default map view.
+    Route::get('geo/places', [PlaceSearchController::class, 'staff'])->middleware(['admin.permission:catalog.view', 'throttle:places'])->name('geo.places');
 
     /*
      * Phase 7 — administration (blueprint §22.2). Every route: admin guard,

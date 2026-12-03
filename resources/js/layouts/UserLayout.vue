@@ -173,8 +173,12 @@ onUnmounted(() => window.removeEventListener('resize', syncNavigationToViewport)
                     v-for="item in primaryItems"
                     :key="item.href"
                     :href="item.href"
+                    prefetch
                     class="group mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition duration-150 lg:justify-start"
-                    :class="desktopNavCollapsed ? 'lg:justify-center lg:px-0' : ''"
+                    :class="[
+                        desktopNavCollapsed ? 'lg:justify-center lg:px-0' : '',
+                        isActive(item.href) ? 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-100' : 'text-stone-600 hover:bg-white hover:text-emerald-900',
+                    ]"
                     :title="desktopNavCollapsed ? item.label : undefined"
                     :aria-label="desktopNavCollapsed ? item.label : undefined"
                     :aria-current="isActive(item.href) ? 'page' : undefined"
@@ -202,8 +206,12 @@ onUnmounted(() => window.removeEventListener('resize', syncNavigationToViewport)
                         v-for="item in moreItems"
                         :key="item.href"
                         :href="item.href"
+                        prefetch
                         class="group flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition"
-                        :class="desktopNavCollapsed ? 'lg:justify-center lg:px-0' : ''"
+                        :class="[
+                            desktopNavCollapsed ? 'lg:justify-center lg:px-0' : '',
+                            isActive(item.href) ? 'bg-emerald-50 text-emerald-900' : 'text-stone-600 hover:bg-white hover:text-emerald-900',
+                        ]"
                         :title="desktopNavCollapsed ? item.label : undefined"
                         :aria-current="isActive(item.href) ? 'page' : undefined"
                     >
@@ -251,6 +259,7 @@ onUnmounted(() => window.removeEventListener('resize', syncNavigationToViewport)
                             v-for="shortcut in headerShortcuts"
                             :key="shortcut.href"
                             :href="shortcut.href"
+                            prefetch
                             class="rounded-lg px-3 py-2 text-xs font-semibold transition"
                             :class="path === shortcut.href ? 'bg-emerald-50 text-emerald-900' : 'text-stone-500 hover:bg-stone-100 hover:text-stone-800'"
                         >{{ shortcut.label }}</Link>

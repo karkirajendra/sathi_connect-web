@@ -15,8 +15,11 @@ use App\Services\Activity\ActivityQueryService;
 use App\Support\Http\Pagination;
 use App\Support\Http\Sorting;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /** Moderation view of activities and rides (activities.moderate). No chat content here. */
 final class ActivityAdminController extends Controller
@@ -38,9 +41,11 @@ final class ActivityAdminController extends Controller
     public function show(Request $request, int $activity): JsonResponse
     {
         $model = Activity::withTrashed()->with(ActivityQueryService::WITH)->withCount('activeMembers')
-            ->with(['ride' => fn ($r) => $r->withCount('confirmedReservations')->with('stops.location')])->findOrFail($activity);
+            ->with(['ride' => fn ($r) => $r->withCount('confirmedReservations')])->findOrFail($activity);
 
-        return response()->json(['data' => (new ActivityResource($model))->toArray($request) + $this->moderationSummary($model)]);
+        $summary = $this->moderationSummaries(collect([$model]));
+
+        return response()->json(['data' => (new ActivityResource($model))->toArray($request) + $summary($model)]);
     }
 
     public function showRide(Request $request, Ride $ride): JsonResponse
@@ -65,7 +70,7 @@ final class ActivityAdminController extends Controller
         $kind = $rides ? 'ride' : ($f['kind'] ?? null);
 
         $page = Activity::query()->with(ActivityQueryService::WITH)->withCount('activeMembers')
-            ->with(['ride' => fn ($r) => $r->withCount('confirmedReservations')->with('stops.location')])
+            ->with(['ride' => fn ($r) => $r->withCount('confirmedReservations')])
             ->when($kind, fn ($q, $k) => $q->whereHas('category', fn ($c) => $c->where('kind', $k)))
             ->when(! $rides && ! $kind, fn ($q) => $q->whereHas('category', fn ($c) => $c->where('kind', '<>', 'ride')))
             ->when($f['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
@@ -76,17 +81,44 @@ final class ActivityAdminController extends Controller
             ->tap(fn ($q) => Sorting::apply($q, $f, self::SORTS, 'starts_at'))
             ->paginate(Pagination::perPage($request))->withQueryString();
 
-        return response()->json(V::page($page, fn (Activity $a) => (new ActivityResource($a))->toArray($request) + $this->moderationSummary($a)));
+        $summary = $this->moderationSummaries($page->getCollection());
+
+        return response()->json(V::page($page, fn (Activity $a) => (new ActivityResource($a))->toArray($request) + $summary($a)));
     }
 
-    /** @return array<string, mixed> */
-    private function moderationSummary(Activity $a): array
+    /**
+     * Join-request, open-report and reservation counts for a page of
+     * activities in three grouped queries (not three per row).
+     *
+     * @param  Collection<int, Activity>  $activities
+     * @return Closure(Activity): array<string, mixed>
+     */
+    private function moderationSummaries(Collection $activities): Closure
     {
-        return ['moderation' => [
+        $ids = $activities->pluck('id')->all();
+        $rideIds = $activities->map(fn (Activity $a) => $a->ride?->id)->filter()->values()->all();
+
+        $grouped = static function (string $table, string $key, array $keys): array {
+            $out = [];
+            if ($keys === []) {
+                return $out;
+            }
+            foreach (DB::table($table)->whereIn($key, $keys)->selectRaw("{$key} as k, status, count(*) as n")->groupBy($key, 'status')->get() as $row) {
+                $out[(int) $row->k][(string) $row->status] = (int) $row->n;
+            }
+
+            return $out;
+        };
+        $requests = $grouped('join_requests', 'activity_id', $ids);
+        $reservations = $grouped('ride_reservations', 'ride_id', $rideIds);
+        $reports = $ids === [] ? [] : DB::table('reports')->whereIn('activity_id', $ids)->whereIn('status', ['open', 'investigating'])
+            ->groupBy('activity_id')->selectRaw('activity_id, count(*) as n')->pluck('n', 'activity_id')->map(fn ($n) => (int) $n)->all();
+
+        return static fn (Activity $a): array => ['moderation' => [
             'host_user_id' => $a->host_user_id,
-            'join_requests' => $a->joinRequests()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n),
-            'open_reports' => $a->reports()->whereIn('status', ['open', 'investigating'])->count(),
-            'reservations' => $a->ride ? $a->ride->reservations()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n) : null,
+            'join_requests' => (object) ($requests[$a->id] ?? []),
+            'open_reports' => $reports[$a->id] ?? 0,
+            'reservations' => $a->ride ? (object) ($reservations[$a->ride->id] ?? []) : null,
             'deleted' => $a->trashed(),
         ]];
     }

@@ -104,6 +104,7 @@ class AppServiceProvider extends ServiceProvider
         ]);
         RateLimiter::for('verification', static fn (Request $r) => Limit::perMinutes(15, $limits['verification_per_15_minutes'])
             ->by('verify|'.$portal($r).'|'.($r->user()?->getKey() ?? $r->ip())));
+        RateLimiter::for('places', static fn (Request $r) => Limit::perMinute(20)->by('places|'.($r->user()?->getKey() ?? $r->ip())));
         RateLimiter::for('public', static fn (Request $r) => Limit::perMinute(120)->by('public|'.$r->ip()));
         RateLimiter::for('enquiries', static fn (Request $r) => [
             Limit::perHour(5)->by('enquiries|'.$r->ip()),

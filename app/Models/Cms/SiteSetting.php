@@ -18,7 +18,7 @@ class SiteSetting extends Model
         'cookie_notice_enabled', 'cookie_notice_text',
         'registration_open', 'announcement',
         'map_tile_url', 'map_attribution', 'map_default_lat', 'map_default_lng', 'map_default_zoom',
-        'near_me_enabled', 'near_me_radius_km',
+        'near_me_enabled', 'near_me_radius_km', 'place_search_enabled',
     ];
 
     public const array IMAGES = ['logo' => 'logo_path', 'footer_logo' => 'footer_logo_path', 'favicon' => 'favicon_path'];
@@ -31,6 +31,7 @@ class SiteSetting extends Model
             'cookie_notice_enabled' => 'boolean',
             'registration_open' => 'boolean',
             'near_me_enabled' => 'boolean',
+            'place_search_enabled' => 'boolean',
             'map_default_lat' => 'float',
             'map_default_lng' => 'float',
             'map_default_zoom' => 'integer',

@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\Auth\MfaController;
 use App\Http\Controllers\Api\V1\Auth\RegisterController;
 use App\Http\Controllers\Api\V1\Chat\ConversationController;
 use App\Http\Controllers\Api\V1\Expense\ExpenseController;
+use App\Http\Controllers\Api\V1\Geo\PlaceSearchController;
 use App\Http\Controllers\Api\V1\Identity\IdentityVerificationController;
 use App\Http\Controllers\Api\V1\Matching\RecommendationController;
 use App\Http\Controllers\Api\V1\Notification\NotificationController;
@@ -47,6 +48,7 @@ Route::middleware(['portal.auth', 'portal.verified'])->group(function (): void {
     Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->whereUuid('notification')->name('notifications.read');
 
     Route::get('profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::get('geo/places', [PlaceSearchController::class, 'member'])->middleware('throttle:places')->name('geo.places');
     Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update');
 
     Route::middleware('user.adult')->group(function (): void {

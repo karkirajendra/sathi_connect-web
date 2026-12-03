@@ -181,7 +181,7 @@ final class ActivityQueryService
     private function withCounts(Builder $query): Builder
     {
         return $query->with(self::WITH)
-            ->with(['ride' => fn ($r) => $r->withCount('confirmedReservations')->with('stops.location')])
+            ->with(['ride' => fn ($r) => $r->withCount('confirmedReservations')])
             ->withCount('activeMembers');
     }
 

@@ -13,6 +13,7 @@ use App\Models\Chat\ConversationMember;
 use App\Models\Chat\Message;
 use App\Models\User\User;
 use App\Notifications\Chat\NewMessageNotification;
+use App\Services\Social\UserEligibility;
 use App\Support\Database\Tx;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
@@ -38,16 +39,28 @@ final class ChatService
             ->with(['conversation.activity', 'conversation.connection.userLow', 'conversation.connection.userHigh'])
             ->get();
 
-        return $memberships->map(function (ConversationMember $m) use ($user): array {
+        $eligible = UserEligibility::canParticipate($user);
+
+        // One aggregate per conversation (latest visible id + unread count, same
+        // visibility rules as history), then all latest messages in one query.
+        $stats = $memberships->mapWithKeys(fn (ConversationMember $m) => [$m->id => $this->access->visibleMessages($user, $m)
+            ->selectRaw('max(messages.id) as last_id')
+            ->selectRaw('coalesce(sum(case when messages.sender_user_id <> ? and messages.id > ? then 1 else 0 end), 0) as unread', [$user->id, (int) $m->last_read_message_id])
+            ->toBase()->first()]);
+        $lastIds = $stats->pluck('last_id')->filter()->map(fn ($id) => (int) $id)->values()->all();
+        $latest = $lastIds === [] ? collect() : Message::query()->whereIn('id', $lastIds)->get()->keyBy('id');
+
+        return $memberships->map(function (ConversationMember $m) use ($user, $eligible, $stats, $latest): array {
             $conversation = $m->conversation;
-            $last = $this->access->visibleMessages($user, $m)->orderByDesc('messages.id')->first();
+            $row = $stats->get($m->id);
+            $last = $row?->last_id ? $latest->get((int) $row->last_id) : null;
 
             return [
                 'conversation' => $conversation,
                 'member' => $m,
                 'last_message' => $last,
-                'unread' => $this->unreadCount($user, $m),
-                'writable' => $this->access->writable($user, $conversation),
+                'unread' => (int) ($row->unread ?? 0),
+                'writable' => $this->access->writable($user, $conversation, $eligible),
                 'title' => $this->title($user, $conversation),
                 'sort' => $last?->id ?? 0,
             ];
