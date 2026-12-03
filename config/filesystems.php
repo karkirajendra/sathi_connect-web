@@ -50,7 +50,10 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
+            // Site-relative so the same file works on every host (website, member portal,
+            // admin portal and its CSP) and inside sanitised rich text, which drops
+            // absolute image URLs as external resources.
+            'url' => env('PUBLIC_STORAGE_URL', '/storage'),
             'visibility' => 'public',
             'throw' => false,
             'report' => false,

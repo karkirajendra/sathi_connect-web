@@ -269,6 +269,8 @@ export interface CmsPopup { id: number; title: string; body: string | null; imag
 export interface CmsSlider { id: number; title: string; subtitle: string | null; image_url: string | null; button_text: string | null; button_url: string | null; new_tab: boolean }
 export interface CmsTestimonial { id: number; name: string; role: string | null; quote: string; rating: number | null; image_url: string | null }
 export interface CmsHome { sliders: CmsSlider[]; testimonials: CmsTestimonial[]; blog: CmsPostSummary[]; news: CmsPostSummary[] }
+export interface FooterNotice { title: string; slug: string; is_pinned: boolean; published_at: string | null }
+export interface GalleryItem { id: number; title: string; alt: string; url: string; width: number | null; height: number | null }
 export interface FaqGroup { category: string | null; items: { id: number; question: string; answer: string }[] }
 
 export interface SharedProps {
@@ -277,6 +279,8 @@ export interface SharedProps {
     menus: CmsMenus;
     /** Built-in info pages (about, safety, privacy, terms) replaced by an active CMS page. */
     cmsPages: string[];
+    /** Latest notices for the footer (audience-aware, title + link only). */
+    footerNotices?: FooterNotice[];
     currentUser: {
         id: number;
         displayName: string;

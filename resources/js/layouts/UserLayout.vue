@@ -25,12 +25,28 @@ import NotificationCenter from '../components/notifications/NotificationCenter.v
 import Avatar from '../components/ui/Avatar.vue';
 import Modal from '../components/ui/Modal.vue';
 import BrandMark from '../components/ui/BrandMark.vue';
+import FooterNotices from '../components/cms/FooterNotices.vue';
 import PopupHost from '../components/cms/PopupHost.vue';
+import SmartLink from '../components/cms/SmartLink.vue';
 import Toaster from '../components/ui/Toaster.vue';
 import { api, getData, onIdentityRequired, onSessionLost, USER } from '../services/api';
 import type { IdentityState, SharedProps } from '../types/domain';
 
 const page = usePage<SharedProps>();
+
+// Member footer: CMS notices + footer/legal menus (built-in links when a menu is empty).
+const footerMenu = computed(() => (page.props.menus?.footer?.length ? page.props.menus.footer : [
+    { label: 'FAQs', href: '/faqs', new_tab: false },
+    { label: 'Safety guide', href: '/safety', new_tab: false },
+    { label: 'Blog', href: '/blog', new_tab: false },
+    { label: 'Gallery', href: '/gallery', new_tab: false },
+    { label: 'Contact', href: '/contact', new_tab: false },
+]));
+const legalMenu = computed(() => (page.props.menus?.footer_legal?.length ? page.props.menus.footer_legal : [
+    { label: 'Privacy', href: '/privacy', new_tab: false },
+    { label: 'Terms', href: '/terms', new_tab: false },
+]));
+const copyright = computed(() => page.props.site?.copyright_text || `© ${new Date().getFullYear()} ${page.props.site?.site_name ?? 'SathiConnect'}`);
 const user = computed(() => page.props.currentUser);
 const drawerOpen = ref(false);
 const desktopNavCollapsed = ref(false);
@@ -234,7 +250,7 @@ onUnmounted(() => window.removeEventListener('resize', syncNavigationToViewport)
             </div>
         </aside>
 
-        <div class="transition-[padding] duration-200" :class="desktopNavCollapsed ? 'lg:pl-[4.75rem]' : 'lg:pl-64'">
+        <div class="flex min-h-screen flex-col transition-[padding] duration-200" :class="desktopNavCollapsed ? 'lg:pl-[4.75rem]' : 'lg:pl-64'">
             <header class="sticky top-0 z-30 flex h-[4.5rem] items-center justify-between gap-3 border-b border-stone-200/80 bg-white/90 px-4 shadow-[0_8px_24px_-24px_rgba(15,23,42,0.45)] backdrop-blur-xl sm:px-6">
                 <div class="flex min-w-0 items-center gap-3 sm:gap-5">
                     <button type="button" class="btn btn-ghost px-2 lg:hidden" aria-label="Open menu" @click="drawerOpen = true">
@@ -313,7 +329,34 @@ onUnmounted(() => window.removeEventListener('resize', syncNavigationToViewport)
                 <Link v-if="!identityPending" href="/app/verification" class="btn btn-primary btn-sm">Verify now</Link>
             </div>
 
-            <div class="user-portal-content"><slot /></div>
+            <div class="user-portal-content flex-1"><slot /></div>
+
+            <footer v-if="!path.startsWith('/app/messages')" class="mt-auto border-t border-stone-200 bg-white/70">
+                <div class="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.4fr_1fr_1fr] lg:px-8">
+                    <FooterNotices tone="light" />
+                    <nav aria-label="Help and information">
+                        <h2 class="text-xs font-bold uppercase tracking-[0.16em] text-stone-500">Help &amp; info</h2>
+                        <ul class="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
+                            <li v-for="link in footerMenu" :key="link.href + link.label">
+                                <SmartLink :href="link.href" :new-tab="link.new_tab" class="text-stone-600 transition hover:text-emerald-800">{{ link.label }}</SmartLink>
+                            </li>
+                        </ul>
+                    </nav>
+                    <div>
+                        <h2 class="text-xs font-bold uppercase tracking-[0.16em] text-stone-500">Stay safe</h2>
+                        <p class="mt-4 text-sm leading-6 text-stone-600">Meet at public places, keep plans in the group chat, and report anything that feels wrong.</p>
+                        <Link href="/safety" class="mt-2 inline-block text-sm font-semibold text-emerald-800 hover:text-emerald-900">Read the safety guide</Link>
+                    </div>
+                </div>
+                <div class="border-t border-stone-100">
+                    <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-4 text-xs text-stone-500 sm:flex-row sm:px-6 lg:px-8">
+                        <p>{{ copyright }}</p>
+                        <ul class="flex gap-4">
+                            <li v-for="link in legalMenu" :key="link.href + link.label"><SmartLink :href="link.href" :new-tab="link.new_tab" class="transition hover:text-emerald-800">{{ link.label }}</SmartLink></li>
+                        </ul>
+                    </div>
+                </div>
+            </footer>
         </div>
         <Modal :open="identityStatusReady && identityPrompt && !identityVerified" title="Verify your identity first" @close="identityPrompt = false">
             <p class="text-sm text-stone-600">

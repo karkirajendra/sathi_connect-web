@@ -22,7 +22,11 @@ final class MediaLibraryService
 {
     public const array SORTS = ['created_at', 'title', 'size_bytes'];
 
-    public function __construct(private readonly CmsImageStore $images, private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly CmsImageStore $images,
+        private readonly AuditLogger $audit,
+        private readonly CmsCache $cache,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $filters
@@ -66,11 +70,17 @@ final class MediaLibraryService
         }
     }
 
-    public function update(AdminUser $admin, int $id, string $title, ?string $alt): Media
+    public function update(AdminUser $admin, int $id, string $title, ?string $alt, ?bool $inGallery = null, ?int $galleryPosition = null): Media
     {
         $media = Media::query()->find($id) ?? throw $this->notFound();
-        $media->forceFill(['title' => trim($title), 'alt_text' => filled($alt) ? trim((string) $alt) : null])->save();
+        $media->forceFill(array_filter([
+            'title' => trim($title),
+            'alt_text' => filled($alt) ? trim((string) $alt) : null,
+            'in_gallery' => $inGallery,
+            'gallery_position' => $galleryPosition,
+        ], static fn ($v, string $k) => $v !== null || $k === 'alt_text', ARRAY_FILTER_USE_BOTH))->save();
         $this->audit->record('cms.media.updated', $admin, $media);
+        $this->cache->bump(); // the public gallery is cached
 
         return $media;
     }
@@ -82,6 +92,7 @@ final class MediaLibraryService
         DB::transaction(function () use ($admin, $media): void {
             $media->delete();
             $this->audit->record('cms.media.deleted', $admin, $media);
+            $this->cache->bump();
         });
         $this->images->delete($media->path);
     }
@@ -98,6 +109,8 @@ final class MediaLibraryService
             'size_bytes' => $m->size_bytes,
             'width' => $m->width,
             'height' => $m->height,
+            'in_gallery' => (bool) $m->in_gallery,
+            'gallery_position' => (int) $m->gallery_position,
             'created_at' => $m->created_at?->toIso8601String(),
         ];
     }

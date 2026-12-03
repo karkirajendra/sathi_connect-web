@@ -1,5 +1,5 @@
-import { getData, postData, PUBLIC } from './api';
-import type { CmsHome, CmsNotice, CmsPage, CmsPopup, CmsPost, FaqGroup, PostType } from '../types/domain';
+import { api, getData, postData, PUBLIC } from './api';
+import type { CmsHome, CmsNotice, CmsPage, CmsPopup, CmsPost, FaqGroup, GalleryItem, PostType } from '../types/domain';
 
 /** Public website content (server returns only active, published, audience-appropriate items). */
 const CMS = `${PUBLIC}/cms`;
@@ -11,6 +11,7 @@ export const cms = {
     post: (type: PostType, slug: string) => getData<CmsPost>(`${CMS}/posts/${type}/${encodeURIComponent(slug)}`),
     blogCategories: () => getData<{ name: string; slug: string }[]>(`${CMS}/blog-categories`),
     faqs: () => getData<FaqGroup[]>(`${CMS}/faqs`),
+    gallery: (page = 1, perPage = 24) => api.get<{ data: GalleryItem[]; meta: { current_page: number; last_page: number; total: number } }>(`${CMS}/gallery`, { page, per_page: perPage }),
     notice: (slug: string) => getData<CmsNotice>(`${CMS}/notices/${encodeURIComponent(slug)}`),
     popups: () => getData<CmsPopup[]>(`${CMS}/popups`),
     enquire: (body: Record<string, string>) => postData<{ received: boolean }>(`${CMS}/enquiries`, body),

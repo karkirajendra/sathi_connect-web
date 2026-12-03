@@ -54,6 +54,13 @@ final class CmsPublicController extends Controller
         return response()->json(['data' => $this->cms->categories(CategoryScope::Blog)]);
     }
 
+    public function gallery(Request $request): JsonResponse
+    {
+        $data = $request->validate(['page' => ['nullable', 'integer', 'min:1', 'max:500'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:48']]);
+
+        return response()->json($this->cms->gallery((int) ($data['page'] ?? 1), (int) ($data['per_page'] ?? 24)));
+    }
+
     public function faqs(): JsonResponse
     {
         return response()->json(['data' => $this->cms->faqs()]);

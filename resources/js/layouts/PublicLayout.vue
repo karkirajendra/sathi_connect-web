@@ -6,6 +6,7 @@ import {
     RiMapPinLine, RiMegaphoneLine, RiMenuLine, RiPhoneLine, RiShieldCheckLine, RiTiktokFill, RiTwitterXFill,
     RiWhatsappLine, RiYoutubeFill,
 } from '@remixicon/vue';
+import FooterNotices from '../components/cms/FooterNotices.vue';
 import PopupHost from '../components/cms/PopupHost.vue';
 import SmartLink from '../components/cms/SmartLink.vue';
 import BrandMark from '../components/ui/BrandMark.vue';
@@ -34,6 +35,7 @@ const fallback = {
         { href: '/safety', label: 'Safety' },
         { href: '/faqs', label: 'FAQs' },
         { href: '/blog', label: 'Blog' },
+        { href: '/gallery', label: 'Gallery' },
         { href: '/notices', label: 'Notices' },
         { href: '/contact', label: 'Contact' },
     ],
@@ -129,8 +131,11 @@ const isActive = (href: string) => page.url === href || page.url.startsWith(`${h
         </main>
 
         <footer class="mt-16 border-t border-emerald-900 bg-gradient-to-br from-emerald-950 via-emerald-950 to-teal-950 text-emerald-50">
-            <div class="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.5fr_0.8fr_0.8fr_1.1fr] lg:px-8 lg:py-16">
-                <div>
+            <div
+                class="mx-auto grid max-w-7xl gap-x-8 gap-y-10 px-4 py-14 sm:grid-cols-2 sm:px-6 lg:px-8 lg:py-16"
+                :class="hasContactDetails ? 'lg:grid-cols-[1.4fr_1.1fr_0.7fr_1.1fr_1.1fr]' : 'lg:grid-cols-[1.5fr_1.2fr_0.8fr_1.3fr]'"
+            >
+                <div class="sm:col-span-2 lg:col-span-1">
                     <BrandMark size="size-9" footer light />
                     <p class="mt-4 max-w-sm text-sm leading-7 text-emerald-100/75">
                         {{ site?.description || 'Find companions for walks, hikes, trips and shared rides in Nepal. Free to use, no payments, no commercial transport.' }}
@@ -150,7 +155,7 @@ const isActive = (href: string) => page.url === href || page.url.startsWith(`${h
                 </div>
                 <div>
                     <h2 class="text-xs font-bold uppercase tracking-[0.16em] text-emerald-200">Explore</h2>
-                    <ul class="mt-4 space-y-3 text-sm text-emerald-50/75">
+                    <ul class="mt-4 grid gap-x-6 gap-y-3 text-sm text-emerald-50/75" :class="footerLinks.length > 5 ? 'grid-cols-2' : ''">
                         <li v-for="link in footerLinks" :key="link.href + link.label"><SmartLink :href="link.href" :new-tab="link.new_tab" class="transition hover:text-amber-300">{{ link.label }}</SmartLink></li>
                         <li v-if="!user && site?.registration_open !== false"><Link href="/register" class="transition hover:text-amber-300">Create an account</Link></li>
                     </ul>
@@ -161,6 +166,7 @@ const isActive = (href: string) => page.url === href || page.url.startsWith(`${h
                         <li v-for="link in legalLinks" :key="link.href + link.label"><SmartLink :href="link.href" :new-tab="link.new_tab" class="transition hover:text-amber-300">{{ link.label }}</SmartLink></li>
                     </ul>
                 </div>
+                <FooterNotices />
                 <div v-if="hasContactDetails">
                     <h2 class="text-xs font-bold uppercase tracking-[0.16em] text-emerald-200">Get in touch</h2>
                     <ul class="mt-4 space-y-3 text-sm leading-6 text-emerald-50/75">
@@ -171,7 +177,12 @@ const isActive = (href: string) => page.url === href || page.url.startsWith(`${h
                     </ul>
                 </div>
             </div>
-            <p class="border-t border-white/10 px-4 py-5 text-center text-xs text-emerald-100/55">{{ site?.copyright_text || `© ${new Date().getFullYear()} ${site?.site_name ?? 'SathiConnect'}` }}</p>
+            <div class="border-t border-white/10">
+                <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-emerald-100/55 sm:flex-row sm:px-6 lg:px-8">
+                    <p>{{ site?.copyright_text || `© ${new Date().getFullYear()} ${site?.site_name ?? 'SathiConnect'}` }}</p>
+                    <p>Free to use · No payments · Public meeting points only</p>
+                </div>
+            </div>
         </footer>
         <div
             v-if="site?.cookie_notice.enabled && !cookieAccepted"

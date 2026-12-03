@@ -42,10 +42,10 @@ final class CmsSeeder extends Seeder
     {
         $defaults = [
             MenuLocation::Header->value => ['Main navigation', [
-                ['Explore', '/app/explore'], ['Rides', '/app/rides'], ['About', '/about'], ['Safety', '/safety'], ['Blog', '/blog'],
+                ['Explore', '/app/explore'], ['Rides', '/app/rides'], ['About', '/about'], ['Safety', '/safety'], ['Blog', '/blog'], ['Gallery', '/gallery'], ['Contact', '/contact'],
             ]],
             MenuLocation::Footer->value => ['Footer', [
-                ['About', '/about'], ['Safety', '/safety'], ['FAQs', '/faqs'], ['Blog', '/blog'], ['News', '/news'], ['Notices', '/notices'], ['Contact', '/contact'],
+                ['About', '/about'], ['Safety', '/safety'], ['FAQs', '/faqs'], ['Blog', '/blog'], ['News', '/news'], ['Gallery', '/gallery'], ['Notices', '/notices'], ['Contact', '/contact'],
             ]],
             MenuLocation::FooterLegal->value => ['Legal', [
                 ['Privacy', '/privacy'], ['Terms', '/terms'],

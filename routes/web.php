@@ -52,6 +52,7 @@ Route::domain(Portal::User->host())->middleware('portal:user')->group(function (
     $page('/news', 'public/cms/Posts', 'any');
     $page('/news/{slug}', 'public/cms/Post', 'any')->where('slug', $slug);
     $page('/faqs', 'public/cms/Faqs', 'any');
+    $page('/gallery', 'public/cms/Gallery', 'any');
     $page('/notices', 'public/cms/Notices', 'any');
     $page('/notices/{slug}', 'public/cms/Notice', 'any')->where('slug', $slug);
     $page('/contact', 'public/cms/Contact', 'any');

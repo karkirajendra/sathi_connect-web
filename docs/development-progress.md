@@ -543,3 +543,38 @@ Members upload ID documents, family details and an emergency contact. Staff appr
 - Pint clean; `vue-tsc` 0 errors and `vite build` OK for both apps.
 - Headless Chromium as a temporary member, desktop (1366×900) and phone (390×844), 11 portal pages: no JS errors, failed requests or horizontal overflow. The Explore map search and the picker's place search → nearest meeting points were run against the live geocoder.
 - Admin map search: type-checked and built, not clicked through in a browser (needs an MFA admin session).
+
+## Public website content, member footer, admin speed (owner request, 2026-12-03) · ✅ implemented
+
+**Why CMS content did not show:**
+1. Popups, sliders, testimonials, posts and media were empty. New `CmsStarterContentSeeder` (in `DatabaseSeeder`) adds:
+   - 3 home slides, a welcome popup for visitors and one for members, 2 more notices, 3 blog guides and 2 news posts, and 6 gallery images;
+   - images are generated mountain illustrations in the brand colours (no photos of real people);
+   - each module is filled only when empty, so staff edits are never overwritten;
+   - sample testimonials (labelled "sample testimonial") are added outside production only.
+2. `public/storage` was never linked, so every uploaded logo, slider, post and media image returned 404. Run `php artisan storage:link` on every install (now in the checklist below).
+3. Public-disk URLs were absolute (`APP_URL/storage/...`). The admin's CSP blocked them, and the rich-text sanitiser stripped them as external images. They are now site-relative (`/storage/...`, `PUBLIC_STORAGE_URL`), so they work on every host and inside sanitised content.
+
+**New on the public website:**
+- `/gallery`: images staff mark **Show in public gallery** in the media library (migration `2026_12_03_140000`: `cms_media.in_gallery`, `gallery_position`). Grid with a keyboard-friendly lightbox (arrow keys, Escape, focus return). The API is `GET /api/v1/public/cms/gallery`, cached and refreshed on every media change.
+- Home page: notice board, gallery preview, FAQ preview (accordion), and a two-column activity-type grid on phones.
+- Footer: a **Latest notices** column (new shared Inertia prop `footerNotices`, cached, audience-aware). The column layout adapts when no contact details are set.
+- Default menus now include Gallery and Contact. Existing local menus were updated once.
+
+**Member portal:** new footer with the latest notices (members also see member-only ones), help links from the CMS footer menu, a safety reminder, and legal links. It is hidden on Messages, which uses the full height.
+
+**Admin speed and fixes:**
+- Opening the admin at `/` showed a blank page: two route groups both matched `/` and the empty sign-in layout won. Now `/` redirects to the dashboard.
+- Every server-paginated list fetched its data twice: once on mount and again from the table's first `update:options` event. `usePaged` now reuses an identical in-flight request and cancels superseded ones.
+- Measured in Chromium, signed in: each admin page is ready in 90–440 ms with one API call.
+- The duplicate, clipped app title next to the sidebar logo was removed.
+- The media library has a per-image gallery switch and gallery order.
+- Local `.env`: `CACHE_STORE=redis`; Redis is already running. This saves about 10 ms per request. Sessions stay in the database because session revocation relies on the `sessions` table.
+
+**Install checklist additions:** `php artisan storage:link`; `php artisan db:seed --class=CmsStarterContentSeeder` for starter content.
+
+**Tests:** new `CmsGalleryAndNoticesTest` (4 tests):
+- gallery visibility, order and relative URLs;
+- staff toggle and cache refresh;
+- footer notices per audience;
+- starter content is idempotent and never overwrites edits.

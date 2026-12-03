@@ -61,9 +61,18 @@ final class CmsAdminController extends Controller
 
     public function updateMedia(Request $request, int $media): JsonResponse
     {
-        $data = $request->validate(['title' => ['required', 'string', 'max:160'], 'alt_text' => ['nullable', 'string', 'max:200']]);
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:160'],
+            'alt_text' => ['nullable', 'string', 'max:200'],
+            'in_gallery' => ['sometimes', 'boolean'],
+            'gallery_position' => ['sometimes', 'integer', 'min:0', 'max:9999'],
+        ]);
 
-        return response()->json(['data' => MediaLibraryService::present($this->media->update($request->user(), $media, $data['title'], $data['alt_text'] ?? null))]);
+        return response()->json(['data' => MediaLibraryService::present($this->media->update(
+            $request->user(), $media, $data['title'], $data['alt_text'] ?? null,
+            isset($data['in_gallery']) ? (bool) $data['in_gallery'] : null,
+            isset($data['gallery_position']) ? (int) $data['gallery_position'] : null,
+        ))]);
     }
 
     public function deleteMedia(Request $request, int $media): JsonResponse

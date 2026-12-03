@@ -51,6 +51,8 @@ class HandleInertiaRequests extends Middleware
             'site' => fn (): array => app(SiteSettingService::class)->publicView(),
             'menus' => fn (): array => app(MenuService::class)->publicMenus(),
             'cmsPages' => fn (): array => app(CmsPublicService::class)->overriddenPages(),
+            // Footer "latest notices" (title + link only); members also see member-only notices.
+            'footerNotices' => fn (): array => app(CmsPublicService::class)->latestNotices($request->user() instanceof User),
             'currentUser' => function () use ($request): ?array {
                 $user = $request->user();
 

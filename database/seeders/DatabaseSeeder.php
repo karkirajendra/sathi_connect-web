@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             CatalogSeeder::class,
             MatchingSettingSeeder::class,
             CmsSeeder::class,
+            CmsStarterContentSeeder::class,
         ]);
 
         if (app()->environment(['local', 'testing'])) {

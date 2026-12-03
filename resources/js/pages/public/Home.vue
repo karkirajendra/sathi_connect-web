@@ -2,6 +2,7 @@
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import {
+    RiAddLine,
     RiArrowLeftSLine,
     RiArrowRightLine,
     RiArrowRightSLine,
@@ -13,6 +14,8 @@ import {
     RiFlagLine,
     RiGroupLine,
     RiMapPin2Line,
+    RiMegaphoneLine,
+    RiPushpin2Line,
     RiShieldCheckLine,
     RiShieldUserLine,
     RiStarFill,
@@ -20,12 +23,13 @@ import {
     RiUserHeartLine,
 } from '@remixicon/vue';
 import CategoryIcon from '../../components/activity/CategoryIcon.vue';
+import RichText from '../../components/cms/RichText.vue';
 import SmartLink from '../../components/cms/SmartLink.vue';
 import PublicLayout from '../../layouts/PublicLayout.vue';
 import { useCatalog } from '../../composables/useCatalog';
 import { api, PUBLIC } from '../../services/api';
 import { cms } from '../../services/cms';
-import type { CategoryKind, CmsHome, Platform, SharedProps } from '../../types/domain';
+import type { CategoryKind, CmsHome, FaqGroup, GalleryItem, Platform, SharedProps } from '../../types/domain';
 import { formatDate } from '../../utils/format';
 
 defineOptions({ layout: PublicLayout });
@@ -59,6 +63,16 @@ onMounted(() => {
     }).catch(() => undefined);
 });
 onBeforeUnmount(() => window.clearInterval(timer));
+
+// Notice board (shared prop, cached server-side), FAQ preview and gallery preview.
+const notices = computed(() => page.props.footerNotices ?? []);
+const faqs = ref<FaqGroup[]>([]);
+const gallery = ref<GalleryItem[]>([]);
+const faqPreview = computed(() => faqs.value.flatMap((g) => g.items).slice(0, 4));
+onMounted(() => {
+    void cms.faqs().then((groups) => { faqs.value = groups; }).catch(() => undefined);
+    void cms.gallery(1, 6).then((result) => { gallery.value = result.data; }).catch(() => undefined);
+});
 
 const latestPosts = computed(() => [...(content.value?.news ?? []), ...(content.value?.blog ?? [])].slice(0, 3));
 const filteredCategories = computed(() => selectedKind.value === 'all'
@@ -193,6 +207,25 @@ const steps = [
         </div>
     </section>
 
+    <!-- Notice board (CMS notices) -->
+    <section v-if="notices.length" class="mx-auto max-w-6xl px-4 pt-10 sm:px-6 lg:px-8" aria-labelledby="home-notices">
+        <div class="flex flex-col gap-3 rounded-2xl border border-amber-200/70 bg-gradient-to-r from-amber-50 via-white to-white p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
+            <h2 id="home-notices" class="flex shrink-0 items-center gap-2 text-sm font-bold text-amber-900">
+                <span class="grid size-9 place-items-center rounded-xl bg-amber-100 text-amber-700"><RiMegaphoneLine class="size-5" aria-hidden="true" /></span>
+                Notice board
+            </h2>
+            <ul class="grid min-w-0 flex-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <li v-for="notice in notices" :key="notice.slug" class="min-w-0">
+                    <Link :href="`/notices/${notice.slug}`" class="group flex items-center gap-2 rounded-xl px-3 py-2 text-sm transition hover:bg-amber-100/60">
+                        <RiPushpin2Line v-if="notice.is_pinned" class="size-4 shrink-0 text-amber-600" aria-label="Pinned" />
+                        <span class="truncate font-medium text-stone-800 group-hover:text-emerald-900">{{ notice.title }}</span>
+                    </Link>
+                </li>
+            </ul>
+            <Link href="/notices" class="shrink-0 text-sm font-semibold text-emerald-800 hover:text-emerald-900">View all</Link>
+        </div>
+    </section>
+
     <!-- Featured (CMS sliders) -->
     <section
         v-if="content?.sliders.length"
@@ -248,7 +281,7 @@ const steps = [
             </div>
         </div>
 
-        <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <Link
                 v-for="category in filteredCategories"
                 :key="category.id"
@@ -257,10 +290,10 @@ const steps = [
             >
                 <div>
                     <div class="flex items-start justify-between">
-                        <span class="grid size-12 place-items-center rounded-2xl bg-emerald-50 text-emerald-700 transition group-hover:bg-emerald-700 group-hover:text-white">
-                            <CategoryIcon :slug="category.slug" :kind="category.kind" class="size-6" />
+                        <span class="grid size-10 place-items-center rounded-2xl bg-emerald-50 text-emerald-700 transition group-hover:bg-emerald-700 group-hover:text-white sm:size-12">
+                            <CategoryIcon :slug="category.slug" :kind="category.kind" class="size-5 sm:size-6" />
                         </span>
-                        <span class="chip">{{ kindLabel[category.kind] }}</span>
+                        <span class="chip hidden sm:inline-flex">{{ kindLabel[category.kind] }}</span>
                     </div>
                     <h3 class="mt-4 font-bold text-stone-900">{{ category.name }}</h3>
                 </div>
@@ -369,6 +402,48 @@ const steps = [
                 </div>
             </Link>
         </div>
+    </section>
+
+    <!-- Gallery preview (media library images marked for the gallery) -->
+    <section v-if="gallery.length" class="border-y border-stone-200 bg-white">
+        <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+            <div class="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">Gallery</p>
+                    <h2 class="mt-2 text-2xl font-bold tracking-tight text-stone-950 sm:text-3xl">Out on the trails</h2>
+                </div>
+                <Link href="/gallery" class="link text-sm">See the full gallery</Link>
+            </div>
+            <div class="mt-8 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
+                <Link
+                    v-for="item in gallery"
+                    :key="item.id"
+                    href="/gallery"
+                    class="group relative overflow-hidden rounded-2xl bg-stone-200 ring-1 ring-stone-200 transition hover:-translate-y-0.5 hover:shadow-lg"
+                >
+                    <img :src="item.url" :alt="item.alt" loading="lazy" decoding="async" class="aspect-[4/3] size-full object-cover transition duration-500 group-hover:scale-105" />
+                    <span class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 pb-2 pt-6 text-sm font-medium text-white opacity-0 transition group-hover:opacity-100">{{ item.title }}</span>
+                </Link>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ preview (CMS FAQs) -->
+    <section v-if="faqPreview.length" class="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+        <div class="text-center">
+            <p class="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">Questions</p>
+            <h2 class="mt-2 text-2xl font-bold tracking-tight text-stone-950 sm:text-3xl">Good to know</h2>
+        </div>
+        <div class="mt-8 divide-y divide-stone-200 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+            <details v-for="item in faqPreview" :key="item.id" class="group">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left font-semibold text-stone-900 transition hover:bg-stone-50 [&::-webkit-details-marker]:hidden">
+                    {{ item.question }}
+                    <RiAddLine class="size-5 shrink-0 text-emerald-700 transition-transform duration-200 group-open:rotate-45" aria-hidden="true" />
+                </summary>
+                <RichText :html="item.answer" class="px-5 pb-5 text-sm text-stone-600" />
+            </details>
+        </div>
+        <p class="mt-5 text-center text-sm"><Link href="/faqs" class="link">All questions and answers</Link></p>
     </section>
 
     <!-- CTA -->

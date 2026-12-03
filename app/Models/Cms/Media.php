@@ -18,6 +18,6 @@ class Media extends Model
 
     protected function casts(): array
     {
-        return ['size_bytes' => 'integer', 'width' => 'integer', 'height' => 'integer'];
+        return ['size_bytes' => 'integer', 'width' => 'integer', 'height' => 'integer', 'in_gallery' => 'boolean', 'gallery_position' => 'integer'];
     }
 }

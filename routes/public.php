@@ -25,6 +25,7 @@ Route::middleware('throttle:public')->prefix('cms')->name('cms.')->group(functio
     Route::get('posts/{type}/{slug}', [CmsPublicController::class, 'post'])->whereIn('type', ['blog', 'news'])->where('slug', $slug)->name('post');
     Route::get('blog-categories', [CmsPublicController::class, 'blogCategories'])->name('blog-categories');
     Route::get('faqs', [CmsPublicController::class, 'faqs'])->name('faqs');
+    Route::get('gallery', [CmsPublicController::class, 'gallery'])->name('gallery');
     Route::get('notices', [CmsPublicController::class, 'notices'])->name('notices');
     Route::get('notices/{slug}', [CmsPublicController::class, 'notice'])->where('slug', $slug)->name('notice');
     Route::get('popups', [CmsPublicController::class, 'popups'])->name('popups');
