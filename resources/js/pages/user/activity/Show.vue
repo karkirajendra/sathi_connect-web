@@ -27,6 +27,7 @@ import { useResource } from '../../../composables/useResource';
 import type { MapPoint } from '../../../components/map/MapView.vue';
 import { useToast } from '../../../composables/useToast';
 import UserLayout from '../../../layouts/UserLayout.vue';
+import { useIdentity } from '../../../composables/useIdentity';
 import { api, errorMessage, getData, USER } from '../../../services/api';
 import type { Activity, JoinRequest, Member, SharedProps } from '../../../types/domain';
 import { formatDateTime, formatMoney, formatRange, labelize } from '../../../utils/format';
@@ -37,6 +38,7 @@ const MapView = defineAsyncComponent(() => import('../../../components/map/MapVi
 defineOptions({ layout: UserLayout });
 
 const props = defineProps<{ id: number }>();
+const { verified } = useIdentity();
 const page = usePage<SharedProps>();
 const me = computed(() => page.props.currentUser?.id);
 const toast = useToast();
@@ -188,7 +190,7 @@ const mapPoints = computed<MapPoint[]>(() => {
                                 <li v-for="member in activeMembers" :key="member.user.id" class="flex items-center gap-3">
                                     <Avatar :name="member.user.display_name" :src="member.user.avatar_url" />
                                     <div class="min-w-0">
-                                        <Link :href="`/app/people/${member.user.id}`" class="block truncate text-sm font-medium text-stone-900 hover:text-emerald-800">{{ member.user.display_name }}</Link>
+                                        <component :is="verified ? Link : 'span'" :href="verified ? `/app/people/${member.user.id}` : undefined" class="block truncate text-sm font-medium text-stone-900 hover:text-emerald-800">{{ member.user.display_name }}</component>
                                         <p class="text-xs text-stone-500">{{ member.role === 'host' ? 'Host' : 'Participant' }}</p>
                                     </div>
                                 </li>
@@ -203,7 +205,7 @@ const mapPoints = computed<MapPoint[]>(() => {
                                 <Avatar :name="activity.host.display_name" :src="activity.host.avatar_url" size="lg" />
                                 <div class="min-w-0">
                                     <p class="text-xs text-stone-500">Hosted by</p>
-                                    <Link :href="`/app/people/${activity.host.id}`" class="block truncate font-semibold text-stone-900 hover:text-emerald-800">{{ activity.host.display_name }}</Link>
+                                    <component :is="verified ? Link : 'span'" :href="verified ? `/app/people/${activity.host.id}` : undefined" class="block truncate font-semibold text-stone-900 hover:text-emerald-800">{{ activity.host.display_name }}</component>
                                     <p v-if="activity.host.experience_level" class="text-xs text-stone-500">{{ labelize(activity.host.experience_level) }}</p>
                                 </div>
                             </div>
@@ -214,7 +216,11 @@ const mapPoints = computed<MapPoint[]>(() => {
                                     <Link :href="`/app/activities/${activity.id}/edit`" class="btn btn-secondary w-full">Edit or publish</Link>
                                 </template>
                                 <template v-else>
-                                    <button v-if="canRequest" type="button" class="btn btn-primary w-full" :disabled="activity.is_full" @click="joinOpen = true">
+                                    <div v-if="canRequest && !verified" class="space-y-2">
+                                        <AlertBox tone="info">Verify your identity to request a spot. It keeps every group safe.</AlertBox>
+                                        <Link href="/app/verification" class="btn btn-primary w-full">Verify to join</Link>
+                                    </div>
+                                    <button v-else-if="canRequest" type="button" class="btn btn-primary w-full" :disabled="activity.is_full" @click="joinOpen = true">
                                         {{ activity.is_full ? 'Activity is full' : 'Request to join' }}
                                     </button>
                                     <div v-else-if="pendingRequest" class="space-y-2">

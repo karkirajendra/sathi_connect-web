@@ -4,6 +4,7 @@ import { router } from '@inertiajs/vue3';
 import { RiCheckDoubleLine, RiCloseLine, RiNotification3Line } from '@remixicon/vue';
 import { notificationService } from '../../services/notificationService';
 import type { UserNotification } from '../../types/notification';
+import { describeNotification } from '../../utils/notifications';
 
 const root = ref<HTMLElement | null>(null);
 const open = ref(false);
@@ -42,29 +43,6 @@ async function toggle() {
     if (open.value) await refresh();
 }
 
-function label(notification: UserNotification) {
-    const type = notification.type || notification.data.type || '';
-    if (type === 'message.created') return 'New message';
-    if (type === 'connection.requested') return 'New connection request';
-    if (type === 'connection.accepted') return 'Connection accepted';
-    if (type === 'identity.approved') return 'Identity verified';
-    if (type === 'identity.rejected') return 'Verification not approved';
-    if (typeof type === 'string' && type.startsWith('activity.')) {
-        return type.slice('activity.'.length).replaceAll('_', ' ');
-    }
-    return 'Account update';
-}
-
-function detail(notification: UserNotification) {
-    const data = notification.data;
-    if (typeof data.activity_title === 'string') return data.activity_title;
-    if (typeof data.actor === 'object' && data.actor && 'username' in data.actor) {
-        return `@${String(data.actor.username)}`;
-    }
-    if (typeof data.reason === 'string') return data.reason;
-    return 'Open to see the latest details.';
-}
-
 function timeLabel(value: string) {
     return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value));
 }
@@ -77,12 +55,9 @@ async function markRead(notification: UserNotification) {
             unreadCount.value = Math.max(0, unreadCount.value - 1);
         }
         open.value = false;
-        if (notification.type === 'message.created' && typeof notification.data.conversation_id === 'number') {
-            router.visit(`/app/messages?conversation=${notification.data.conversation_id}`);
-        } else if (String(notification.type).startsWith('identity.')) {
-            // Full reload so the shared identity flags (banner, gates) refresh.
-            window.location.assign('/app/verification');
-        }
+        const target = describeNotification(notification);
+        if (target.fullReload) window.location.assign(target.href);
+        else router.visit(target.href);
     } catch (cause) {
         error.value = cause instanceof Error ? cause.message : 'Could not update this notification.';
     }
@@ -173,8 +148,8 @@ onBeforeUnmount(() => {
                 >
                     <span class="mt-1 size-2 shrink-0 rounded-full" :class="notification.read_at ? 'bg-transparent' : 'bg-emerald-600'" aria-hidden="true" />
                     <span class="min-w-0 flex-1">
-                        <span class="block text-xs font-semibold capitalize text-stone-800">{{ label(notification) }}</span>
-                        <span class="mt-1 block truncate text-[11px] text-stone-500">{{ detail(notification) }}</span>
+                        <span class="block text-xs font-semibold text-stone-800">{{ describeNotification(notification).title }}</span>
+                        <span v-if="describeNotification(notification).detail" class="mt-1 block truncate text-[11px] text-stone-500">{{ describeNotification(notification).detail }}</span>
                         <time class="mt-1.5 block text-[10px] text-stone-400" :datetime="notification.created_at">{{ timeLabel(notification.created_at) }}</time>
                     </span>
                 </button>

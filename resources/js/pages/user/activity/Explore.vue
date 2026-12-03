@@ -15,12 +15,15 @@ import StateBlock from '../../../components/ui/StateBlock.vue';
 import { useCatalog } from '../../../composables/useCatalog';
 import { useNearMe } from '../../../composables/useNearMe';
 import UserLayout from '../../../layouts/UserLayout.vue';
+import { useIdentity } from '../../../composables/useIdentity';
 import { api, ApiError, errorMessage, USER, type Paginated } from '../../../services/api';
 import type { Activity } from '../../../types/domain';
 import { localInputToIso, toMinor } from '../../../utils/format';
 import { queryParam } from '../../../utils/navigation';
 
 defineOptions({ layout: UserLayout });
+
+const { verified } = useIdentity();
 
 // Leaflet loads only when the member switches to the map.
 const MapView = defineAsyncComponent(() => import('../../../components/map/MapView.vue'));
@@ -198,7 +201,8 @@ onMounted(search);
     <main class="page">
         <PageHeader title="Explore activities" subtitle="Walks, sports, cycling, hikes and trips you can join.">
             <template #actions>
-                <Link href="/app/activities/create" class="btn btn-primary">Host an activity</Link>
+                <Link v-if="verified" href="/app/activities/create" class="btn btn-primary">Host an activity</Link>
+                <Link v-else href="/app/verification" class="btn btn-secondary">Verify to host or join</Link>
             </template>
         </PageHeader>
 
@@ -222,7 +226,7 @@ onMounted(search);
                 <CategoryIcon :slug="category.slug" :kind="category.kind" class="size-4" />
                 {{ category.name }}
             </button>
-            <Link href="/app/rides" class="chip chip-selectable shrink-0 gap-1.5">
+            <Link v-if="verified" href="/app/rides" class="chip chip-selectable shrink-0 gap-1.5">
                 <CategoryIcon kind="ride" class="size-4" /> Rides
             </Link>
         </nav>

@@ -94,6 +94,8 @@ async function send(): Promise<void> {
 }
 
 const submitted = new URLSearchParams(window.location.search).get('submitted') === '1';
+// Set when a page that needs verification (hosting, rides, people, messages…) sent the member here.
+const locked = new URLSearchParams(window.location.search).get('locked') === '1';
 </script>
 
 <template>
@@ -106,6 +108,10 @@ const submitted = new URLSearchParams(window.location.search).get('submitted') =
 
         <StateBlock :loading="state.loading.value" :error="state.error.value" @retry="state.reload">
             <template v-if="state.data.value">
+                <AlertBox v-if="locked && !state.data.value.verified" tone="info" class="mb-6">
+                    That part of SathiConnect opens after our team approves your identity documents.
+                    {{ state.data.value.latest?.status === 'pending' ? "Yours are in review — we'll notify you as soon as they're checked." : 'Submit them below to unlock hosting, joining, rides, Find Sathi and messages.' }}
+                </AlertBox>
                 <!-- Status -->
                 <section v-if="state.data.value.verified" class="card card-body mb-6 flex items-start gap-4 border-emerald-200 bg-emerald-50/60">
                     <RiCheckboxCircleFill class="size-8 shrink-0 text-emerald-600" aria-hidden="true" />

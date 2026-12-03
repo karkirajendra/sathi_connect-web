@@ -9,7 +9,8 @@ import { useToast } from '../../composables/useToast';
 import UserLayout from '../../layouts/UserLayout.vue';
 import { api, errorMessage, USER } from '../../services/api';
 import type { NotificationResponse, UserNotification } from '../../types/notification';
-import { labelize, relativeTime } from '../../utils/format';
+import { relativeTime } from '../../utils/format';
+import { describeNotification as describe } from '../../utils/notifications';
 
 defineOptions({ layout: UserLayout });
 
@@ -18,44 +19,14 @@ const toast = useToast();
 const list = useResource(() => api.get<NotificationResponse>(`${USER}/notifications`, { page: page.value, per_page: 20 }));
 watch(page, () => { void list.reload(); });
 
-const activityText: Record<string, string> = {
-    request_received: 'New request to join',
-    request_accepted: 'Your request was accepted',
-    request_rejected: 'Your request was declined',
-    member_removed: 'You were removed from',
-    member_left: 'A member left',
-    cancelled: 'Cancelled:',
-    cancelled_by_moderator: 'Cancelled by a moderator:',
-    completed: 'Completed:',
-};
-
-function describe(n: UserNotification): { title: string; detail: string; href: string | null } {
-    const d = n.data;
-    const [group, event = ''] = n.type.split('.');
-    if (n.type === 'message.created') return { title: 'New message', detail: 'Open the conversation to read it.', href: `/app/messages?conversation=${d.conversation_id}` };
-    if (group === 'activity') {
-        const title = `${activityText[event] ?? labelize(event)} ${d.activity_title ?? ''}`.trim();
-        return { title, detail: typeof d.reason === 'string' ? d.reason : '', href: `/app/activities/${d.activity_id}` };
-    }
-    if (group === 'connection') {
-        const actor = (d.actor as { id?: number; username?: string } | undefined);
-        const title = event === 'requested' ? `@${actor?.username} wants to connect` : event === 'accepted' ? `@${actor?.username} accepted your request` : `Connection ${labelize(event).toLowerCase()}`;
-        return { title, detail: '', href: event === 'requested' ? '/app/connections' : actor?.id ? `/app/people/${actor.id}` : '/app/connections' };
-    }
-    if (n.type === 'identity.approved') return { title: 'Your identity is verified', detail: 'You can now host, join plans, share rides and message people.', href: '/app/verification' };
-    if (n.type === 'identity.rejected') return { title: "Your verification wasn't approved", detail: typeof d.reason === 'string' ? d.reason : 'Open to see why and submit again.', href: '/app/verification' };
-    if (group === 'report') return { title: `Your report is ${labelize(event).toLowerCase()}`, detail: 'Thank you for helping keep SathiConnect safe.', href: '/app/reports' };
-
-    return { title: labelize(n.type), detail: '', href: null };
-}
-
 async function open(n: UserNotification): Promise<void> {
     if (!n.read_at) {
         await api.post(`${USER}/notifications/${n.id}/read`).catch(() => undefined);
         n.read_at = new Date().toISOString();
     }
-    const target = describe(n).href;
-    if (target) router.visit(target);
+    const target = describe(n);
+    if (target.fullReload) window.location.assign(target.href);
+    else router.visit(target.href);
 }
 
 async function readAll(): Promise<void> {

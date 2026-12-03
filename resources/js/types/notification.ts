@@ -1,7 +1,8 @@
 export interface UserNotification {
     id: string;
     type: string;
-    data: Record<string, unknown>;
+    /** Named "payload" by the API so it does not clash with the {data: …} envelope. */
+    payload: Record<string, unknown>;
     read_at: string | null;
     created_at: string;
 }

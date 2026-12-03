@@ -29,8 +29,9 @@ import FooterNotices from '../components/cms/FooterNotices.vue';
 import PopupHost from '../components/cms/PopupHost.vue';
 import SmartLink from '../components/cms/SmartLink.vue';
 import Toaster from '../components/ui/Toaster.vue';
-import { api, getData, onIdentityRequired, onSessionLost, USER } from '../services/api';
-import type { IdentityState, SharedProps } from '../types/domain';
+import { useIdentity } from '../composables/useIdentity';
+import { api, onIdentityRequired, onSessionLost, USER } from '../services/api';
+import type { SharedProps } from '../types/domain';
 
 const page = usePage<SharedProps>();
 
@@ -54,46 +55,34 @@ const navPreferenceSet = ref(false);
 const menuOpen = ref(false);
 const signingOut = ref(false);
 const identityPrompt = ref(false);
-const identityVerified = ref(user.value?.identityVerified ?? false);
-const identityPending = ref(user.value?.identityPending ?? false);
-const identityStatusReady = ref(Boolean(user.value?.identityVerified));
-let identityStatusRequest: Promise<boolean> | null = null;
-
-function refreshIdentityStatus(force = false): Promise<boolean> {
-    if (identityStatusRequest && !force) return identityStatusRequest;
-    if (force) identityStatusRequest = null;
-
-    identityStatusRequest = getData<IdentityState>(`${USER}/identity-verification`).then((status) => {
-        identityVerified.value = status.verified;
-        identityPending.value = !status.verified && status.latest?.status === 'pending';
-        return status.verified;
-    }).catch(() => identityVerified.value).finally(() => {
-        identityStatusReady.value = true;
-    });
-
-    return identityStatusRequest;
-}
+const { verified: identityVerified, pending: identityPending, ready: identityStatusReady, refresh: refreshIdentityStatus } = useIdentity();
 
 watch(identityVerified, (verified) => {
     if (verified) identityPrompt.value = false;
 });
 
-const primaryItems = [
+// `locked`: hidden until staff approve the member's identity documents (the pages redirect too).
+const allPrimaryItems = [
     { href: '/app/dashboard', label: 'Dashboard', icon: RiDashboard3Line },
     { href: '/app/explore', label: 'Explore plans', icon: RiCompass3Line },
-    { href: '/app/find-sathi', label: 'Find Sathi', icon: RiUserHeartLine },
-    { href: '/app/my-activities', label: 'My activities', icon: RiCalendarCheckLine },
-    { href: '/app/my-rides', label: 'My rides', icon: RiSteering2Line },
-    { href: '/app/messages', label: 'Messages', icon: RiChat3Line },
+    { href: '/app/find-sathi', label: 'Find Sathi', icon: RiUserHeartLine, locked: true },
+    { href: '/app/my-activities', label: 'My activities', icon: RiCalendarCheckLine, locked: true },
+    { href: '/app/my-rides', label: 'My rides', icon: RiSteering2Line, locked: true },
+    { href: '/app/messages', label: 'Messages', icon: RiChat3Line, locked: true },
+    { href: '/app/verification', label: 'Verify identity', icon: RiIdCardLine, onlyLocked: true },
 ];
-const moreItems = [
-    { href: '/app/requests', label: 'Requests', icon: RiInboxLine },
-    { href: '/app/connections', label: 'Connections', icon: RiTeamLine },
+const allMoreItems = [
+    { href: '/app/requests', label: 'Requests', icon: RiInboxLine, locked: true },
+    { href: '/app/connections', label: 'Connections', icon: RiTeamLine, locked: true },
     { href: '/app/notifications', label: 'Notifications', icon: RiNotification3Line },
-    { href: '/app/verification', label: 'Verification', icon: RiIdCardLine },
+    { href: '/app/verification', label: 'Verification', icon: RiIdCardLine, hideWhenLocked: true },
     { href: '/app/reports', label: 'My reports', icon: RiFlagLine },
     { href: '/app/settings/profile', label: 'Settings', icon: RiSettings3Line },
 ];
+type NavItem = (typeof allPrimaryItems)[number] & { hideWhenLocked?: boolean; onlyLocked?: boolean };
+const visible = (items: NavItem[]) => items.filter((item) => (identityVerified.value ? !item.onlyLocked : !item.locked && !item.hideWhenLocked));
+const primaryItems = computed(() => visible(allPrimaryItems));
+const moreItems = computed(() => visible(allMoreItems));
 const moreOpen = ref(false);
 
 function syncNavigationToViewport(): void {
@@ -108,7 +97,7 @@ function toggleDesktopNavigation(): void {
 
 const path = computed(() => page.url.split('?')[0]);
 const currentSection = computed(() => {
-    const item = [...primaryItems, ...moreItems].find((candidate) => isActive(candidate.href));
+    const item = [...primaryItems.value, ...moreItems.value].find((candidate) => isActive(candidate.href));
     if (item) return item.label;
 
     if (path.value.startsWith('/app/activities')) return 'Activity details';
@@ -116,11 +105,14 @@ const currentSection = computed(() => {
 
     return 'Your space';
 });
-const headerShortcuts = [
+const headerShortcuts = computed(() => (identityVerified.value ? [
     { href: '/app/explore', label: 'Explore' },
     { href: '/app/my-activities', label: 'My plans' },
     { href: '/app/messages', label: 'Messages' },
-];
+] : [
+    { href: '/app/explore', label: 'Explore' },
+    { href: '/app/verification', label: 'Verify identity' },
+]));
 function isActive(href: string): boolean {
     if (href === '/app/settings/profile') return path.value.startsWith('/app/settings');
     if (href === '/app/explore') return path.value === href || (path.value.startsWith('/app/activities') && !path.value.includes('/expenses'));
@@ -133,7 +125,7 @@ function isActive(href: string): boolean {
 watch(() => page.url, () => {
     drawerOpen.value = false;
     menuOpen.value = false;
-    moreOpen.value = moreItems.some((item) => isActive(item.href));
+    moreOpen.value = moreItems.value.some((item) => isActive(item.href));
 }, { immediate: true });
 
 async function signOut(): Promise<void> {
@@ -244,7 +236,7 @@ onUnmounted(() => window.removeEventListener('resize', syncNavigationToViewport)
                     </Link>
                 </div>
             </nav>
-            <div class="space-y-2 border-t border-stone-200/80 bg-white/70 p-4">
+            <div v-if="identityVerified" class="space-y-2 border-t border-stone-200/80 bg-white/70 p-4">
                 <Link href="/app/activities/create" class="btn btn-primary w-full" :class="desktopNavCollapsed ? 'lg:px-0' : ''" :title="desktopNavCollapsed ? 'Host an activity' : undefined" :aria-label="desktopNavCollapsed ? 'Host an activity' : undefined"><RiAddLine class="size-5 shrink-0" aria-hidden="true" /><span :class="desktopNavCollapsed ? 'lg:sr-only' : ''">Host an activity</span></Link>
                 <Link href="/app/rides/create" class="btn btn-secondary w-full" :class="desktopNavCollapsed ? 'lg:px-0' : ''" :title="desktopNavCollapsed ? 'Offer a ride' : undefined" :aria-label="desktopNavCollapsed ? 'Offer a ride' : undefined"><RiSteering2Line class="size-5 shrink-0" aria-hidden="true" /><span :class="desktopNavCollapsed ? 'lg:sr-only' : ''">Offer a ride</span></Link>
             </div>

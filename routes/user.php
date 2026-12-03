@@ -69,19 +69,20 @@ Route::middleware(['portal.auth', 'portal.verified'])->group(function (): void {
         Route::put('profile/availability', [AvailabilityController::class, 'replace'])->name('profile.availability.replace');
         Route::post('profile/close-account', [ProfileController::class, 'close'])->middleware('throttle:sensitive')->name('profile.close');
 
-        Route::middleware('throttle:discovery')->group(function (): void {
+        // Discovery of people and rides, connections and conversations are hidden until identity approval.
+        Route::middleware(['user.identity', 'throttle:discovery'])->group(function (): void {
             Route::get('people', [PeopleController::class, 'index'])->name('people.index');
             Route::get('people/{user}', [PeopleController::class, 'show'])->whereNumber('user')->name('people.show');
         });
 
         // Phase 5 — ranked, explained recommendations (blueprint §18–§19).
         Route::middleware('throttle:discovery')->prefix('recommendations')->name('recommendations.')->group(function (): void {
-            Route::get('people', [RecommendationController::class, 'people'])->name('people');
+            Route::get('people', [RecommendationController::class, 'people'])->middleware('user.identity')->name('people');
             Route::get('activities', [RecommendationController::class, 'activities'])->name('activities');
-            Route::get('rides', [RecommendationController::class, 'rides'])->name('rides');
+            Route::get('rides', [RecommendationController::class, 'rides'])->middleware('user.identity')->name('rides');
         });
 
-        Route::get('connections', [ConnectionController::class, 'index'])->name('connections.index');
+        Route::get('connections', [ConnectionController::class, 'index'])->middleware('user.identity')->name('connections.index');
         Route::post('connections', [ConnectionController::class, 'store'])->middleware(['user.identity', 'throttle:requests'])->name('connections.store');
         Route::post('connections/{connection}/accept', [ConnectionController::class, 'accept'])->middleware('user.identity')->name('connections.accept');
         Route::post('connections/{connection}/reject', [ConnectionController::class, 'reject'])->name('connections.reject');
@@ -111,7 +112,7 @@ Route::middleware(['portal.auth', 'portal.verified'])->group(function (): void {
             Route::post('members/{user}/remove', [MembershipController::class, 'remove'])->whereNumber('user')->name('members.remove');
         });
 
-        Route::get('rides', [RideController::class, 'index'])->middleware('throttle:discovery')->name('rides.index');
+        Route::get('rides', [RideController::class, 'index'])->middleware(['user.identity', 'throttle:discovery'])->name('rides.index');
         Route::get('rides/reservations/mine', [ReservationController::class, 'mine'])->name('rides.reservations.mine');
         Route::post('rides', [RideController::class, 'store'])->middleware(['user.identity', 'throttle:requests'])->name('rides.store');
         Route::prefix('rides/{ride}')->whereNumber('ride')->name('rides.')->group(function (): void {
@@ -122,7 +123,7 @@ Route::middleware(['portal.auth', 'portal.verified'])->group(function (): void {
         });
 
         // Phase 6 — messaging and notifications (blueprint §21). No create/add-member endpoints by design.
-        Route::get('conversations', [ConversationController::class, 'index'])->name('conversations.index');
+        Route::get('conversations', [ConversationController::class, 'index'])->middleware('user.identity')->name('conversations.index');
         Route::prefix('conversations/{conversation}')->whereNumber('conversation')->name('conversations.')->group(function (): void {
             Route::get('/', [ConversationController::class, 'show'])->name('show');
             Route::get('messages', [ConversationController::class, 'messages'])->name('messages.index');

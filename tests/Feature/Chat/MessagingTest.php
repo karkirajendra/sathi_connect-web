@@ -307,7 +307,9 @@ final class MessagingTest extends TestCase
 
         $this->loginAs($b);
         $list = $this->getJson($this->userUrl('api/v1/user/notifications?filter=unread'))->assertOk()
-            ->assertJsonPath('meta.unread_count', 1)->assertJsonPath('data.0.type', 'connection.requested');
+            ->assertJsonPath('meta.unread_count', 1)->assertJsonPath('data.0.type', 'connection.requested')
+            // The portal reads "payload" to build the link (resources/js/utils/notifications.ts).
+            ->assertJsonPath('data.0.payload.actor.id', $a->id)->assertJsonMissingPath('data.0.data');
         $id = $list->json('data.0.id');
 
         $this->loginAs($a);

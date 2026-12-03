@@ -11,10 +11,13 @@ import StateBlock from '../../../components/ui/StateBlock.vue';
 import { useResource } from '../../../composables/useResource';
 import { useToast } from '../../../composables/useToast';
 import UserLayout from '../../../layouts/UserLayout.vue';
+import { useIdentity } from '../../../composables/useIdentity';
 import { api, errorMessage, getData, USER } from '../../../services/api';
 import type { OwnProfile } from '../../../types/domain';
 
 defineOptions({ layout: UserLayout });
+
+const { verified } = useIdentity();
 
 const toast = useToast();
 const { data: profile, loading, error, reload } = useResource(() => getData<OwnProfile>(`${USER}/profile`));
@@ -91,7 +94,7 @@ function saved(next: OwnProfile): void {
                 <section class="card card-body mb-6">
                     <div class="mb-4 flex items-center justify-between">
                         <h2 class="section-title">Profile</h2>
-                        <Link :href="`/app/people/${profile.id}`" class="link text-sm">See how others see you</Link>
+                        <Link v-if="verified" :href="`/app/people/${profile.id}`" class="link text-sm">See how others see you</Link>
                     </div>
                     <ProfileDetailsForm :profile="profile" with-identity @saved="saved" />
                 </section>

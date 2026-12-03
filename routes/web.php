@@ -49,8 +49,8 @@ Route::domain(Portal::User->host())->middleware('portal:user')->group(function (
     $page('/pages/{slug}', 'public/cms/Page', 'any')->where('slug', $slug);
     $page('/blog', 'public/cms/Posts', 'any');
     $page('/blog/{slug}', 'public/cms/Post', 'any')->where('slug', $slug);
-    $page('/news', 'public/cms/Posts', 'any');
-    $page('/news/{slug}', 'public/cms/Post', 'any')->where('slug', $slug);
+    $page('/news', 'public/cms/Posts', 'any', 'page.public.cms.news');
+    $page('/news/{slug}', 'public/cms/Post', 'any', 'page.public.cms.news.show')->where('slug', $slug);
     $page('/faqs', 'public/cms/Faqs', 'any');
     $page('/gallery', 'public/cms/Gallery', 'any');
     $page('/notices', 'public/cms/Notices', 'any');
@@ -64,28 +64,29 @@ Route::domain(Portal::User->host())->middleware('portal:user')->group(function (
     $page('/mfa/challenge', 'public/auth/MfaChallenge', 'guest');
     $page('/email/verify', 'public/auth/VerifyEmail', 'auth', 'verification.notice');
 
-    // User portal.
+    // User portal. `identity` pages (hosting, rides, people, connections, requests,
+    // messages) open only after staff approve the member's identity documents.
     Route::redirect('/app', '/app/dashboard');
     $page('/app/onboarding', 'user/Onboarding', 'verified');
     $page('/app/dashboard', 'user/Dashboard', 'member');
     $page('/app/verification', 'user/Verification', 'member', 'user.verification');
     $page('/app/explore', 'user/activity/Explore', 'member');
-    $page('/app/activities/create', 'user/activity/Create', 'member');
+    $page('/app/activities/create', 'user/activity/Create', 'identity');
     $page('/app/activities/{id}', 'user/activity/Show', 'member')->whereNumber('id');
-    $page('/app/activities/{id}/edit', 'user/activity/Edit', 'member')->whereNumber('id');
-    $page('/app/activities/{id}/manage', 'user/activity/Manage', 'member')->whereNumber('id');
-    $page('/app/activities/{id}/expenses', 'user/expense/Index', 'member')->whereNumber('id');
-    $page('/app/my-activities', 'user/activity/Mine', 'member');
-    $page('/app/rides', 'user/ride/Search', 'member');
-    $page('/app/rides/create', 'user/ride/Create', 'member');
-    $page('/app/rides/{id}', 'user/ride/Show', 'member')->whereNumber('id');
-    $page('/app/rides/{id}/edit', 'user/ride/Edit', 'member')->whereNumber('id');
-    $page('/app/rides/{id}/manage', 'user/ride/Manage', 'member')->whereNumber('id');
-    $page('/app/my-rides', 'user/ride/Mine', 'member');
-    $page('/app/find-sathi', 'user/social/Discover', 'member');
-    $page('/app/people/{id}', 'user/social/Profile', 'member')->whereNumber('id');
-    $page('/app/connections', 'user/social/Connections', 'member');
-    $page('/app/requests', 'user/Requests', 'member');
+    $page('/app/activities/{id}/edit', 'user/activity/Edit', 'identity')->whereNumber('id');
+    $page('/app/activities/{id}/manage', 'user/activity/Manage', 'identity')->whereNumber('id');
+    $page('/app/activities/{id}/expenses', 'user/expense/Index', 'identity')->whereNumber('id');
+    $page('/app/my-activities', 'user/activity/Mine', 'identity');
+    $page('/app/rides', 'user/ride/Search', 'identity');
+    $page('/app/rides/create', 'user/ride/Create', 'identity');
+    $page('/app/rides/{id}', 'user/ride/Show', 'identity')->whereNumber('id');
+    $page('/app/rides/{id}/edit', 'user/ride/Edit', 'identity')->whereNumber('id');
+    $page('/app/rides/{id}/manage', 'user/ride/Manage', 'identity')->whereNumber('id');
+    $page('/app/my-rides', 'user/ride/Mine', 'identity');
+    $page('/app/find-sathi', 'user/social/Discover', 'identity');
+    $page('/app/people/{id}', 'user/social/Profile', 'identity')->whereNumber('id');
+    $page('/app/connections', 'user/social/Connections', 'identity');
+    $page('/app/requests', 'user/Requests', 'identity');
     $page('/app/notifications', 'user/Notifications', 'member');
     $page('/app/reports', 'user/safety/Reports', 'member');
     $page('/app/settings/profile', 'user/settings/Profile', 'member');
@@ -94,9 +95,9 @@ Route::domain(Portal::User->host())->middleware('portal:user')->group(function (
     $page('/app/settings/privacy', 'user/settings/Privacy', 'member');
 
     // Messages (real-time chat page).
-    Route::get('/app/messages', ChatPageController::class)->middleware('page:member')->name('user.chat');
+    Route::get('/app/messages', ChatPageController::class)->middleware('page:identity')->name('user.chat');
     Route::get('/app/messages/{conversation}', static fn (int $conversation) => redirect('/app/messages?conversation='.$conversation))
-        ->whereNumber('conversation')->middleware('page:member');
+        ->whereNumber('conversation')->middleware('page:identity');
     Route::redirect('/chat', '/app/messages');
 });
 

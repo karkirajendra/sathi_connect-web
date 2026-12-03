@@ -99,6 +99,30 @@ final class IdentityVerificationTest extends TestCase
         $this->postJson($this->userUrl('api/v1/user/blocks'), ['target_user_id' => $other->id])->assertSuccessful();
     }
 
+    public function test_unverified_member_is_kept_out_of_hosting_rides_people_and_messages(): void
+    {
+        $this->loginAs($this->member);
+
+        // Browsing stays open.
+        foreach (['/app/dashboard', '/app/explore', '/app/verification', '/app/notifications', '/app/reports', '/app/settings/profile'] as $path) {
+            $this->get($this->userUrl($path))->assertOk();
+        }
+        // Everything that needs a verified identity sends the member to the verification page.
+        foreach (['/app/activities/create', '/app/my-activities', '/app/rides', '/app/rides/create', '/app/my-rides', '/app/find-sathi',
+            '/app/people/1', '/app/connections', '/app/requests', '/app/messages'] as $path) {
+            $this->get($this->userUrl($path))->assertRedirect('/app/verification?locked=1');
+        }
+        foreach (['api/v1/user/people', 'api/v1/user/recommendations/people', 'api/v1/user/rides', 'api/v1/user/connections', 'api/v1/user/conversations'] as $path) {
+            $this->getJson($this->userUrl($path))->assertForbidden()->assertJsonPath('code', 'IDENTITY_VERIFICATION_REQUIRED');
+        }
+
+        $this->member->forceFill(['identity_verified_at' => now()])->save();
+        foreach (['/app/activities/create', '/app/rides', '/app/find-sathi', '/app/connections', '/app/messages'] as $path) {
+            $this->get($this->userUrl($path))->assertOk();
+        }
+        $this->getJson($this->userUrl('api/v1/user/people'))->assertOk();
+    }
+
     public function test_unverified_members_are_not_discoverable(): void
     {
         $viewer = $this->member('viewer@example.test');

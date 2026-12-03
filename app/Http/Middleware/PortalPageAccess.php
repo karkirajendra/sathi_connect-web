@@ -21,14 +21,17 @@ use Symfony\Component\HttpFoundation\Response;
  *  - guest    signed-in users go to the dashboard (login/register screens);
  *  - auth     guests go to /login?redirect=…;
  *  - verified + unverified email goes to /email/verify;
- *  - member   + missing 18+ declaration goes to /app/onboarding.
+ *  - member   + missing 18+ declaration goes to /app/onboarding;
+ *  - identity + identity documents not yet approved by staff go to
+ *               /app/verification (hosting, rides, Find Sathi, connections,
+ *               requests and messages are hidden until then).
  *
  * Redirect targets are fixed internal paths; `redirect` is only ever the
  * current request's own path, never caller-controlled input.
  */
 final class PortalPageAccess
 {
-    private const array LEVELS = ['guest' => 0, 'auth' => 1, 'verified' => 2, 'member' => 3];
+    private const array LEVELS = ['guest' => 0, 'auth' => 1, 'verified' => 2, 'member' => 3, 'identity' => 4];
 
     public function __construct(private readonly AuthSessionService $sessions) {}
 
@@ -64,6 +67,10 @@ final class PortalPageAccess
 
         if ($required >= self::LEVELS['member'] && ! $user->profile()->whereNotNull('adult_confirmed_at')->exists()) {
             return redirect('/app/onboarding');
+        }
+
+        if ($required >= self::LEVELS['identity'] && $user->identity_verified_at === null) {
+            return redirect('/app/verification?locked=1');
         }
 
         return $next($request);
