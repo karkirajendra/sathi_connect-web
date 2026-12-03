@@ -30,7 +30,7 @@ final class CatalogAndProfileTest extends TestCase
     {
         Interest::query()->where('slug', 'cricket')->update(['is_active' => false]);
 
-        $this->getJson($this->userUrl('api/v1/public/catalog/categories'))->assertOk()->assertJsonCount(7, 'data')
+        $this->getJson($this->userUrl('api/v1/public/catalog/categories'))->assertOk()->assertJsonCount(8, 'data')
             ->assertJsonStructure(['data' => [['id', 'name', 'slug', 'kind']]]);
         $interests = $this->getJson($this->userUrl('api/v1/public/catalog/interests'))->assertOk()->assertJsonCount(14, 'data');
         $this->assertNotContains('cricket', array_column($interests->json('data'), 'slug'));

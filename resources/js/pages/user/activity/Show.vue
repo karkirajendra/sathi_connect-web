@@ -24,6 +24,7 @@ import StateBlock from '../../../components/ui/StateBlock.vue';
 import StatusBadge from '../../../components/ui/StatusBadge.vue';
 import { useSubmit } from '../../../composables/useForm';
 import { useResource } from '../../../composables/useResource';
+import MapView, { type MapPoint } from '../../../components/map/MapView.vue';
 import { useToast } from '../../../composables/useToast';
 import UserLayout from '../../../layouts/UserLayout.vue';
 import { api, errorMessage, getData, USER } from '../../../services/api';
@@ -108,6 +109,20 @@ async function leave(): Promise<void> {
 
 const reportOpen = ref(false);
 const reviewOpen = ref(false);
+
+// Meeting point, itinerary stops and destination on the map (public places only).
+const mapPoints = computed<MapPoint[]>(() => {
+    const a = activity.value;
+    if (!a) return [];
+    const pts: MapPoint[] = [{ id: 'meet', lat: a.meeting_location.latitude, lng: a.meeting_location.longitude, label: `Meet: ${a.meeting_location.name}`, tone: 'accent' }];
+    for (const stop of a.itinerary ?? []) {
+        pts.push({ id: `s${stop.position}`, lat: stop.location.latitude, lng: stop.location.longitude, label: `${stop.position}. ${stop.location.name}` });
+    }
+    if (a.destination_location) {
+        pts.push({ id: 'dest', lat: a.destination_location.latitude, lng: a.destination_location.longitude, label: `Destination: ${a.destination_location.name}` });
+    }
+    return pts;
+});
 </script>
 
 <template>
@@ -141,6 +156,11 @@ const reviewOpen = ref(false);
                         </header>
 
                         <AlertBox v-if="activity.status === 'cancelled'" tone="error">This activity was cancelled{{ activity.cancelled_at ? ` on ${formatDateTime(activity.cancelled_at)}` : '' }}.</AlertBox>
+
+                        <section class="card card-body">
+                            <h2 class="section-title mb-3">Where</h2>
+                            <MapView :points="mapPoints" :route="mapPoints.length > 1" height="16rem" aria-label="Meeting point and route" />
+                        </section>
 
                         <section class="card card-body">
                             <h2 class="section-title">About this plan</h2>

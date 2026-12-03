@@ -15,6 +15,7 @@ use App\Services\Audit\AuditLogger;
 use App\Services\Auth\AuthSessionService;
 use App\Services\Auth\ReauthService;
 use App\Support\Database\Tx;
+use App\Support\Http\Sorting;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Password;
@@ -34,13 +35,17 @@ final class StaffService
         private readonly AuditLogger $audit,
     ) {}
 
-    public function list(?string $search, ?bool $active, int $perPage): LengthAwarePaginator
+    public const array SORTS = ['id', 'username', 'email', 'first_name', 'created_at', 'last_login_at'];
+
+    /** @param array<string, mixed> $sort validated sort/direction */
+    public function list(?string $search, ?bool $active, int $perPage, array $sort = []): LengthAwarePaginator
     {
         return AdminUser::query()
             ->when($search, fn ($q, string $s) => $q->where(fn ($w) => $w->where('username', 'like', addcslashes($s, '%_\\').'%')
                 ->orWhere('email', 'like', addcslashes(mb_strtolower($s), '%_\\').'%')->orWhere('first_name', 'like', addcslashes($s, '%_\\').'%')))
             ->when($active !== null, fn ($q) => $q->where('is_active', $active))
-            ->with('roles')->orderBy('id')->paginate($perPage)->withQueryString();
+            ->with('roles')->tap(fn ($q) => Sorting::apply($q, $sort, self::SORTS, 'id', 'asc'))
+            ->paginate($perPage)->withQueryString();
     }
 
     /**

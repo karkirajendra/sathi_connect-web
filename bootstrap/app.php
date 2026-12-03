@@ -9,6 +9,7 @@ use App\Http\Middleware\AuthenticatePortal;
 use App\Http\Middleware\EnsureAdminPermission;
 use App\Http\Middleware\EnsureAdultConfirmed;
 use App\Http\Middleware\EnsureEmailIsVerified;
+use App\Http\Middleware\EnsureIdentityVerified;
 use App\Http\Middleware\EnsurePortal;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\PortalPageAccess;
@@ -59,6 +60,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'portal.verified' => EnsureEmailIsVerified::class,
             'admin.permission' => EnsureAdminPermission::class,
             'user.adult' => EnsureAdultConfirmed::class,
+            'user.identity' => EnsureIdentityVerified::class,
             'page' => PortalPageAccess::class,
         ]);
     })

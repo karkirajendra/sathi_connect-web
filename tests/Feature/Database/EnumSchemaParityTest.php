@@ -11,8 +11,17 @@ use App\Enums\Activity\MemberRole;
 use App\Enums\Activity\MemberStatus;
 use App\Enums\Catalog\CategoryKind;
 use App\Enums\Chat\ConversationKind;
+use App\Enums\Cms\Audience;
+use App\Enums\Cms\CategoryScope;
+use App\Enums\Cms\EnquiryStatus;
+use App\Enums\Cms\MenuLinkType;
+use App\Enums\Cms\MenuLocation;
+use App\Enums\Cms\PostType;
 use App\Enums\Expense\ExpenseStatus;
 use App\Enums\Expense\SettlementStatus;
+use App\Enums\Identity\IdentityDocumentType;
+use App\Enums\Identity\IdentityFileKind;
+use App\Enums\Identity\IdentityStatus;
 use App\Enums\Matching\MatchingMode;
 use App\Enums\Ride\ReservationStatus;
 use App\Enums\Ride\VehicleType;
@@ -55,6 +64,16 @@ final class EnumSchemaParityTest extends TestCase
         yield 'moderation action' => ['moderation_actions_action_chk', ModerationActionType::class];
         yield 'expense status' => ['expenses_status_chk', ExpenseStatus::class];
         yield 'settlement status' => ['settlements_status_chk', SettlementStatus::class];
+        yield 'identity status' => ['identity_verifications_status_chk', IdentityStatus::class];
+        yield 'identity document type' => ['identity_verifications_doc_type_chk', IdentityDocumentType::class];
+        yield 'identity file kind' => ['identity_verification_files_kind_chk', IdentityFileKind::class];
+        yield 'cms category scope' => ['cms_categories_scope_chk', CategoryScope::class];
+        yield 'cms post type' => ['cms_posts_type_chk', PostType::class];
+        yield 'cms notice audience' => ['cms_notices_audience_chk', Audience::class];
+        yield 'cms popup audience' => ['cms_popups_audience_chk', Audience::class];
+        yield 'cms menu location' => ['cms_menus_location_chk', MenuLocation::class];
+        yield 'cms menu link type' => ['cms_menu_items_type_chk', MenuLinkType::class];
+        yield 'cms enquiry status' => ['cms_enquiries_status_chk', EnquiryStatus::class];
     }
 
     /** @param  class-string<\BackedEnum>  $enum */

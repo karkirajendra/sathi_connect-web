@@ -28,6 +28,7 @@ final class AdminViewResources
         $base = [
             'id' => $u->id, 'username' => $u->username, 'full_name' => $u->full_name, 'email' => $u->email,
             'email_verified' => $u->hasVerifiedEmail(), 'is_active' => (bool) $u->is_active, 'closed' => $u->trashed(),
+            'identity_verified_at' => $u->identity_verified_at?->toIso8601ZuluString(),
             'is_mfa_enabled' => (bool) $u->is_mfa_enabled, 'last_login_at' => $u->last_login_at?->toIso8601ZuluString(),
             'created_at' => $u->created_at?->toIso8601ZuluString(),
         ];
@@ -36,6 +37,8 @@ final class AdminViewResources
         }
 
         return $base + [
+            'mobile' => $u->mobile,
+            'identity_pending' => $u->identity_verified_at === null && $u->identityVerifications()->where('status', 'pending')->exists(),
             'area' => $u->profile?->location?->name,
             'adult_confirmed' => $u->profile?->adult_confirmed_at !== null,
             'discovery_enabled' => (bool) $u->profile?->discovery_enabled,

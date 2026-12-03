@@ -13,6 +13,7 @@ use App\Models\Safety\Report;
 use App\Notifications\Safety\ReportStatusNotification;
 use App\Services\Audit\AuditLogger;
 use App\Support\Database\Tx;
+use App\Support\Http\Sorting;
 use App\Support\Rbac\AdminPermissions;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,13 +31,18 @@ final class ReportCaseService
 
     public function __construct(private readonly AuditLogger $audit) {}
 
-    public function list(AdminUser $admin, ?string $status, ?bool $mine, int $perPage): LengthAwarePaginator
+    public const array SORTS = ['created_at', 'status', 'reason', 'id'];
+
+    /** @param array<string, mixed> $sort validated sort/direction; default: open first, oldest first */
+    public function list(AdminUser $admin, ?string $status, ?bool $mine, int $perPage, array $sort = []): LengthAwarePaginator
     {
         return $this->scoped($admin)
             ->when($status, fn ($q, string $s) => $q->where('status', $s))
             ->when($mine, fn ($q) => $q->where('assigned_admin_user_id', $admin->id))
             ->with(['assignedAdmin', 'reporter', 'reportedUser'])
-            ->orderByRaw("status = 'open' desc")->orderBy('created_at')
+            ->when(isset($sort['sort']),
+                fn ($q) => Sorting::apply($q, $sort, self::SORTS, 'created_at', 'asc'),
+                fn ($q) => $q->orderByRaw("status = 'open' desc")->orderBy('created_at')->orderBy('id'))
             ->paginate($perPage)->withQueryString();
     }
 

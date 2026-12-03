@@ -22,6 +22,7 @@ class CatalogSeeder extends Seeder
     /** @var list<array{0: string, 1: string, 2: CategoryKind}> */
     public const array CATEGORIES = [
         ['Morning Walk', 'morning-walk', CategoryKind::Local],
+        ['Running', 'running', CategoryKind::Local],
         ['Cycling', 'cycling', CategoryKind::Local],
         ['Sports', 'sports', CategoryKind::Local],
         ['Coffee & Social', 'coffee-social', CategoryKind::Local],

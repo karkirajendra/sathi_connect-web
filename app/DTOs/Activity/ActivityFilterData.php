@@ -17,6 +17,9 @@ final readonly class ActivityFilterData
         public ?int $budgetMaxMinor,
         public ?string $search,
         public int $perPage,
+        /** @var list<int> */
+        public array $locationIds = [],
+        public string $sort = 'soonest',
     ) {}
 
     /** @param array<string, mixed> $d */
@@ -31,6 +34,8 @@ final readonly class ActivityFilterData
             budgetMaxMinor: isset($d['budget_max_minor']) ? (int) $d['budget_max_minor'] : null,
             search: filled($d['q'] ?? null) ? trim((string) $d['q']) : null,
             perPage: $perPage,
+            locationIds: array_values(array_unique(array_map('intval', (array) ($d['location_ids'] ?? [])))),
+            sort: (string) ($d['sort'] ?? 'soonest'),
         );
     }
 }

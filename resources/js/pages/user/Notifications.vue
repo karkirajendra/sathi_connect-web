@@ -42,6 +42,8 @@ function describe(n: UserNotification): { title: string; detail: string; href: s
         const title = event === 'requested' ? `@${actor?.username} wants to connect` : event === 'accepted' ? `@${actor?.username} accepted your request` : `Connection ${labelize(event).toLowerCase()}`;
         return { title, detail: '', href: event === 'requested' ? '/app/connections' : actor?.id ? `/app/people/${actor.id}` : '/app/connections' };
     }
+    if (n.type === 'identity.approved') return { title: 'Your identity is verified', detail: 'You can now host, join plans, share rides and message people.', href: '/app/verification' };
+    if (n.type === 'identity.rejected') return { title: "Your verification wasn't approved", detail: typeof d.reason === 'string' ? d.reason : 'Open to see why and submit again.', href: '/app/verification' };
     if (group === 'report') return { title: `Your report is ${labelize(event).toLowerCase()}`, detail: 'Thank you for helping keep SathiConnect safe.', href: '/app/reports' };
 
     return { title: labelize(n.type), detail: '', href: null };

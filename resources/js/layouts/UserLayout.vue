@@ -9,6 +9,7 @@ import {
     RiCompass3Line,
     RiDashboard3Line,
     RiFlagLine,
+    RiIdCardLine,
     RiInboxLine,
     RiLogoutBoxRLine,
     RiMenuLine,
@@ -20,9 +21,11 @@ import {
 } from '@remixicon/vue';
 import NotificationCenter from '../components/notifications/NotificationCenter.vue';
 import Avatar from '../components/ui/Avatar.vue';
+import Modal from '../components/ui/Modal.vue';
 import BrandMark from '../components/ui/BrandMark.vue';
+import PopupHost from '../components/cms/PopupHost.vue';
 import Toaster from '../components/ui/Toaster.vue';
-import { api, onSessionLost, USER } from '../services/api';
+import { api, onIdentityRequired, onSessionLost, USER } from '../services/api';
 import type { SharedProps } from '../types/domain';
 
 const page = usePage<SharedProps>();
@@ -30,13 +33,16 @@ const user = computed(() => page.props.currentUser);
 const drawerOpen = ref(false);
 const menuOpen = ref(false);
 const signingOut = ref(false);
+const identityPrompt = ref(false);
+const identityVerified = computed(() => user.value?.identityVerified ?? false);
+const identityPending = computed(() => user.value?.identityPending ?? false);
 
 const groups = [
     {
         label: 'Discover',
         items: [
             { href: '/app/dashboard', label: 'Dashboard', icon: RiDashboard3Line },
-            { href: '/app/explore', label: 'Explore activities', icon: RiCompass3Line },
+            { href: '/app/explore', label: 'Activities & trips', icon: RiCompass3Line },
             { href: '/app/rides', label: 'Find a ride', icon: RiCarLine },
             { href: '/app/find-sathi', label: 'Find Sathi', icon: RiUserHeartLine },
         ],
@@ -60,6 +66,7 @@ const groups = [
     {
         label: 'Account',
         items: [
+            { href: '/app/verification', label: 'Verification', icon: RiIdCardLine },
             { href: '/app/reports', label: 'My reports', icon: RiFlagLine },
             { href: '/app/settings/profile', label: 'Settings', icon: RiSettings3Line },
         ],
@@ -91,6 +98,9 @@ async function signOut(): Promise<void> {
 }
 
 onMounted(() => {
+    // Participation attempted before staff approved the member's identity documents.
+    onIdentityRequired(() => { identityPrompt.value = true; });
+
     // Session expired / revoked elsewhere: go to sign-in and come back afterwards.
     onSessionLost(() => {
         const back = window.location.pathname + window.location.search;
@@ -126,6 +136,11 @@ onMounted(() => {
                     >
                         <component :is="item.icon" class="size-[18px] shrink-0" aria-hidden="true" />
                         {{ item.label }}
+                        <span
+                            v-if="item.href === '/app/verification' && !identityVerified"
+                            class="ml-auto rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                            :class="identityPending ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700'"
+                        >{{ identityPending ? 'In review' : 'Required' }}</span>
                     </Link>
                 </div>
             </nav>
@@ -177,8 +192,33 @@ onMounted(() => {
                 </div>
             </header>
 
+            <div
+                v-if="user && !identityVerified && !path.startsWith('/app/verification')"
+                class="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5 text-sm sm:px-6"
+                :class="identityPending ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'"
+                role="status"
+            >
+                <span class="flex items-center gap-2">
+                    <RiIdCardLine class="size-4 shrink-0" aria-hidden="true" />
+                    <template v-if="identityPending">Your documents are being reviewed. You can browse; hosting, joining, rides and messages unlock after approval.</template>
+                    <template v-else>Verify your identity to host, join, share rides and message people.</template>
+                </span>
+                <Link v-if="!identityPending" href="/app/verification" class="btn btn-primary btn-sm">Verify now</Link>
+            </div>
+
             <slot />
         </div>
+        <Modal :open="identityPrompt" title="Verify your identity first" @close="identityPrompt = false">
+            <p class="text-sm text-stone-600">
+                <template v-if="identityPending">Your documents are waiting for review by our team. You'll get an email and a notification as soon as they're approved.</template>
+                <template v-else>To keep members safe, hosting, joining plans, sharing rides, connecting and messaging are available after our team checks your identity documents.</template>
+            </p>
+            <template #footer>
+                <button type="button" class="btn btn-secondary" @click="identityPrompt = false">Not now</button>
+                <Link v-if="!identityPending" href="/app/verification" class="btn btn-primary" @click="identityPrompt = false">Go to verification</Link>
+            </template>
+        </Modal>
+        <PopupHost />
         <Toaster />
     </div>
 </template>

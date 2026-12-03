@@ -13,6 +13,7 @@ use App\Models\Rbac\Role;
 use App\Services\Admin\RoleService;
 use App\Services\Admin\StaffService;
 use App\Support\Http\Pagination;
+use App\Support\Http\Sorting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -27,9 +28,9 @@ final class AccessAdminController extends Controller
     public function staffIndex(Request $request): JsonResponse
     {
         $f = $request->validate(['q' => ['nullable', 'string', 'max:80'], 'active' => ['nullable', 'boolean'],
-            'per_page' => ['nullable', 'integer', 'min:1', 'max:'.Pagination::MAX]]);
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:'.Pagination::MAX]] + Sorting::rules(StaffService::SORTS));
 
-        return response()->json(V::page($this->staff->list($f['q'] ?? null, isset($f['active']) ? (bool) $f['active'] : null, Pagination::perPage($request)),
+        return response()->json(V::page($this->staff->list($f['q'] ?? null, isset($f['active']) ? (bool) $f['active'] : null, Pagination::perPage($request), $f),
             fn (AdminUser $a) => V::staff($a)));
     }
 

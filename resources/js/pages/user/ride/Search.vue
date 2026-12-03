@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DatePicker from '../../../components/ui/DatePicker.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 import { RiArrowLeftRightLine, RiSparkling2Line } from '@remixicon/vue';
@@ -90,20 +91,20 @@ function changePage(next: number): void {
         <section class="card card-body mb-6">
             <form class="grid gap-4 lg:grid-cols-[1fr_auto_1fr]" @submit.prevent="search()">
                 <FormField label="Pickup" for="rs-pickup">
-                    <LocationSelect id="rs-pickup" v-model="form.pickup" placeholder="Where you'll get on" />
+                    <LocationSelect id="rs-pickup" v-model="form.pickup" placeholder="Where you'll get on" with-map />
                 </FormField>
                 <button type="button" class="btn btn-ghost self-end" aria-label="Swap pickup and drop-off" @click="swap">
                     <RiArrowLeftRightLine class="size-5" aria-hidden="true" />
                 </button>
                 <FormField label="Drop-off" for="rs-dropoff">
-                    <LocationSelect id="rs-dropoff" v-model="form.dropoff" placeholder="Where you'll get off" :exclude="form.pickup ? [form.pickup] : []" />
+                    <LocationSelect id="rs-dropoff" v-model="form.dropoff" placeholder="Where you'll get off" :exclude="form.pickup ? [form.pickup] : []" with-map />
                 </FormField>
                 <div class="grid gap-4 sm:grid-cols-3 lg:col-span-3">
                     <FormField label="Earliest pickup" for="rs-earliest">
-                        <input id="rs-earliest" v-model="form.earliest" type="datetime-local" class="input" />
+                        <DatePicker id="rs-earliest" v-model="form.earliest" mode="datetime" />
                     </FormField>
                     <FormField label="Latest pickup" for="rs-latest">
-                        <input id="rs-latest" v-model="form.latest" type="datetime-local" class="input" :min="form.earliest" />
+                        <DatePicker id="rs-latest" v-model="form.latest" mode="datetime" :min="form.earliest" />
                     </FormField>
                     <FormField label="Seats needed" for="rs-seats">
                         <input id="rs-seats" v-model.number="form.seats" type="number" min="1" max="6" class="input" />

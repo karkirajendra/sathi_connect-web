@@ -24,6 +24,9 @@ final class MigrationCycleTest extends TestCase
         'connections', 'blocks', 'conversations', 'conversation_members', 'messages', 'notifications',
         'reports', 'reviews', 'moderation_actions',
         'expenses', 'expense_shares', 'settlements',
+        'identity_verifications', 'identity_verification_files', 'site_settings',
+        'cms_pages', 'cms_categories', 'cms_posts', 'cms_faqs', 'cms_notices', 'cms_sliders', 'cms_testimonials', 'cms_popups',
+        'cms_menus', 'cms_menu_items', 'cms_media', 'cms_enquiries',
     ];
 
     public function test_fresh_migrate_full_rollback_and_remigrate_on_mysql(): void
@@ -39,10 +42,14 @@ final class MigrationCycleTest extends TestCase
         $this->assertSame(0, Artisan::call('migrate', ['--force' => true]));
         $this->assertTablesExist();
 
-        // Partial rollback (1F expenses + 1E safety) step-by-step must also be clean.
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 2, '--force' => true]));
-        $this->assertFalse(Schema::hasTable('expenses'));
-        $this->assertTrue(Schema::hasTable('notifications'));
+        // Partial rollback of every owner-requested 2026-12-03 migration (identity, site settings, CMS) must be clean.
+        $steps = count(array_filter(array_map('basename', glob(database_path('migrations/*.php'))), static fn (string $f): bool => $f >= '2026_12_03_100000'));
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => $steps, '--force' => true]));
+        foreach (['cms_pages', 'cms_enquiries', 'site_settings', 'identity_verifications'] as $table) {
+            $this->assertFalse(Schema::hasTable($table), "Rollback left table {$table}");
+        }
+        $this->assertFalse(Schema::hasColumn('users', 'identity_verified_at'));
+        $this->assertTrue(Schema::hasTable('expenses'));
         $this->assertSame(0, Artisan::call('migrate', ['--force' => true]));
         $this->assertTablesExist();
     }

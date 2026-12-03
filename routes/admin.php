@@ -8,15 +8,21 @@ declare(strict_types=1);
  * `portal.auth` + `admin.permission:...`.
  */
 
+use App\Enums\Cms\MenuLocation;
 use App\Http\Controllers\Api\V1\Admin\AccessAdminController;
 use App\Http\Controllers\Api\V1\Admin\ActivityAdminController;
 use App\Http\Controllers\Api\V1\Admin\CatalogAdminController;
+use App\Http\Controllers\Api\V1\Admin\IdentityAdminController;
 use App\Http\Controllers\Api\V1\Admin\InsightController;
 use App\Http\Controllers\Api\V1\Admin\MatchingAdminController;
 use App\Http\Controllers\Api\V1\Admin\ProfileController;
 use App\Http\Controllers\Api\V1\Admin\ReportAdminController;
 use App\Http\Controllers\Api\V1\Admin\UserAdminController;
+use App\Http\Controllers\Api\V1\Cms\CmsAdminController;
+use App\Http\Controllers\Api\V1\Cms\CmsContentAdminController;
+use App\Http\Controllers\Api\V1\Cms\SiteSettingAdminController;
 use App\Http\Controllers\Api\V1\Notification\NotificationController;
+use App\Support\Cms\CmsModule;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->name('auth.')->group(function (): void {
@@ -45,6 +51,45 @@ Route::middleware('portal.auth')->group(function (): void {
         Route::get('users/{user}', [UserAdminController::class, 'show'])->whereNumber('user')->name('users.show');
         Route::get('analytics', [InsightController::class, 'analytics'])->name('analytics');
     });
+    // Identity verification review (owner decision 2026-12-03); reads and decisions are audited.
+    Route::middleware('admin.permission:identity.review')->group(function (): void {
+        Route::get('identity-verifications', [IdentityAdminController::class, 'index'])->name('identity.index');
+        Route::get('identity-verifications/{verification}', [IdentityAdminController::class, 'show'])->whereNumber('verification')->name('identity.show');
+        Route::get('identity-verifications/{verification}/files/{file}', [IdentityAdminController::class, 'file'])->whereNumber(['verification', 'file'])->name('identity.file');
+        Route::post('identity-verifications/{verification}/approve', [IdentityAdminController::class, 'approve'])->whereNumber('verification')->name('identity.approve');
+        Route::post('identity-verifications/{verification}/reject', [IdentityAdminController::class, 'reject'])->whereNumber('verification')->name('identity.reject');
+        Route::get('users/{user}/identity-verifications', [IdentityAdminController::class, 'history'])->whereNumber('user')->name('users.identity');
+    });
+
+    Route::middleware('admin.permission:settings.manage')->prefix('site-settings')->name('site-settings.')->group(function (): void {
+        Route::get('/', [SiteSettingAdminController::class, 'show'])->name('show');
+        Route::put('/', [SiteSettingAdminController::class, 'update'])->name('update');
+        Route::post('images/{slot}', [SiteSettingAdminController::class, 'uploadImage'])->whereIn('slot', ['logo', 'footer_logo', 'favicon'])->middleware('throttle:sensitive')->name('images.store');
+        Route::delete('images/{slot}', [SiteSettingAdminController::class, 'removeImage'])->whereIn('slot', ['logo', 'footer_logo', 'favicon'])->name('images.destroy');
+    });
+
+    // Website CMS (`cms.manage`): generic modules + menus, media library, enquiries.
+    Route::middleware('admin.permission:cms.manage')->prefix('cms')->name('cms.')->group(function (): void {
+        $modules = array_column(CmsModule::cases(), 'value');
+        Route::get('menus', [CmsAdminController::class, 'menus'])->name('menus.index');
+        Route::put('menus/{location}', [CmsAdminController::class, 'updateMenu'])->whereIn('location', array_column(MenuLocation::cases(), 'value'))->name('menus.update');
+        Route::get('media', [CmsAdminController::class, 'media'])->name('media.index');
+        Route::post('media', [CmsAdminController::class, 'uploadMedia'])->middleware('throttle:sensitive')->name('media.store');
+        Route::put('media/{media}', [CmsAdminController::class, 'updateMedia'])->whereNumber('media')->name('media.update');
+        Route::delete('media/{media}', [CmsAdminController::class, 'deleteMedia'])->whereNumber('media')->name('media.destroy');
+        Route::get('enquiries', [CmsAdminController::class, 'enquiries'])->name('enquiries.index');
+        Route::get('enquiries/{enquiry}', [CmsAdminController::class, 'enquiry'])->whereNumber('enquiry')->name('enquiries.show');
+        Route::post('enquiries/{enquiry}/reply', [CmsAdminController::class, 'replyEnquiry'])->whereNumber('enquiry')->middleware('throttle:sensitive')->name('enquiries.reply');
+        Route::post('enquiries/{enquiry}/status', [CmsAdminController::class, 'enquiryStatus'])->whereNumber('enquiry')->name('enquiries.status');
+        Route::delete('enquiries/{enquiry}', [CmsAdminController::class, 'deleteEnquiry'])->whereNumber('enquiry')->name('enquiries.destroy');
+
+        Route::get('{module}', [CmsContentAdminController::class, 'index'])->whereIn('module', $modules)->name('content.index');
+        Route::post('{module}', [CmsContentAdminController::class, 'store'])->whereIn('module', $modules)->name('content.store');
+        Route::get('{module}/{id}', [CmsContentAdminController::class, 'show'])->whereIn('module', $modules)->whereNumber('id')->name('content.show');
+        Route::post('{module}/{id}', [CmsContentAdminController::class, 'update'])->whereIn('module', $modules)->whereNumber('id')->name('content.update');
+        Route::delete('{module}/{id}', [CmsContentAdminController::class, 'destroy'])->whereIn('module', $modules)->whereNumber('id')->name('content.destroy');
+    });
+
     Route::middleware('admin.permission:users.suspend')->group(function (): void {
         Route::post('users/{user}/suspend', [UserAdminController::class, 'suspend'])->whereNumber('user')->name('users.suspend');
         Route::post('users/{user}/restore', [UserAdminController::class, 'restore'])->whereNumber('user')->name('users.restore');

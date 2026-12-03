@@ -46,4 +46,14 @@ return [
         'requests_per_minute' => 10,
         'messages_per_minute' => 30,
     ],
+
+    /*
+     * Maps (OpenStreetMap + Leaflet). Admins may change the tile URL in site
+     * settings, but only to a host listed here; the same hosts are allowed in
+     * the admin SPA's CSP img-src. Use a tile provider whose usage policy
+     * fits your traffic (OSM's public tiles are for light use only).
+     */
+    'maps' => [
+        'tile_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('MAP_TILE_HOSTS', 'tile.openstreetmap.org'))))),
+    ],
 ];

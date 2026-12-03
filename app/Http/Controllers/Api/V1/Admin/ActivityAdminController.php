@@ -13,6 +13,7 @@ use App\Models\Ride\Ride;
 use App\Services\Activity\ActivityLifecycleService;
 use App\Services\Activity\ActivityQueryService;
 use App\Support\Http\Pagination;
+use App\Support\Http\Sorting;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,8 @@ use Illuminate\Http\Request;
 final class ActivityAdminController extends Controller
 {
     public function __construct(private readonly ActivityLifecycleService $lifecycle) {}
+
+    public const array SORTS = ['starts_at', 'created_at', 'title', 'status', 'capacity', 'id'];
 
     public function index(Request $request): JsonResponse
     {
@@ -58,7 +61,7 @@ final class ActivityAdminController extends Controller
             'status' => ['nullable', 'in:draft,published,completed,cancelled'], 'kind' => ['nullable', 'in:local,trip,ride'],
             'from' => ['nullable', 'date'], 'to' => ['nullable', 'date'], 'q' => ['nullable', 'string', 'max:80'],
             'host_user_id' => ['nullable', 'integer'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:'.Pagination::MAX],
-        ]);
+        ] + Sorting::rules(self::SORTS));
         $kind = $rides ? 'ride' : ($f['kind'] ?? null);
 
         $page = Activity::query()->with(ActivityQueryService::WITH)->withCount('activeMembers')
@@ -70,7 +73,8 @@ final class ActivityAdminController extends Controller
             ->when($f['to'] ?? null, fn ($q, $d) => $q->where('starts_at', '<=', CarbonImmutable::parse($d)->utc()))
             ->when($f['q'] ?? null, fn ($q, $s) => $q->where('title', 'like', '%'.addcslashes($s, '%_\\').'%'))
             ->when($f['host_user_id'] ?? null, fn ($q, $id) => $q->where('host_user_id', $id))
-            ->orderByDesc('starts_at')->orderByDesc('id')->paginate(Pagination::perPage($request))->withQueryString();
+            ->tap(fn ($q) => Sorting::apply($q, $f, self::SORTS, 'starts_at'))
+            ->paginate(Pagination::perPage($request))->withQueryString();
 
         return response()->json(V::page($page, fn (Activity $a) => (new ActivityResource($a))->toArray($request) + $this->moderationSummary($a)));
     }

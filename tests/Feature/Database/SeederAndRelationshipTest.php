@@ -45,11 +45,11 @@ final class SeederAndRelationshipTest extends TestCase
         $this->assertSame(30, User::query()->count());
         $this->assertSame(1, AdminUser::query()->count(), 'only the local development super-admin');
         $this->assertTrue(AdminUser::query()->where('email', 'admin@sathiconnect.com')->firstOrFail()->isSuperAdmin());
-        $this->assertSame(7, ActivityCategory::query()->count());
+        $this->assertSame(8, ActivityCategory::query()->count()); // blueprint: 6–8 categories
         $this->assertSame(15, Interest::query()->count());
         $this->assertSame(25, Location::query()->count());
         $this->assertSame(4, MatchingSetting::query()->where('is_active', true)->count());
-        $this->assertSame(11, Permission::query()->count());
+        $this->assertSame(14, Permission::query()->count());
         $this->assertSame(3, Role::query()->where('is_system', true)->count());
 
         $byKind = fn (CategoryKind $kind): int => Activity::query()

@@ -16,6 +16,8 @@ final class AdminPermissions
 
     public const string USERS_SUSPEND = 'users.suspend';
 
+    public const string IDENTITY_REVIEW = 'identity.review';
+
     public const string ACTIVITIES_MODERATE = 'activities.moderate';
 
     public const string REPORTS_MANAGE = 'reports.manage';
@@ -34,12 +36,17 @@ final class AdminPermissions
 
     public const string AUDIT_VIEW = 'audit.view';
 
+    public const string SETTINGS_MANAGE = 'settings.manage';
+
+    public const string CMS_MANAGE = 'cms.manage';
+
     /** @return array<string, array{module: string, description: string}> */
     public static function all(): array
     {
         return [
             self::USERS_VIEW => ['module' => 'users', 'description' => 'View public user accounts (no credentials).'],
             self::USERS_SUSPEND => ['module' => 'users', 'description' => 'Suspend or restore public users with a reason.'],
+            self::IDENTITY_REVIEW => ['module' => 'users', 'description' => 'View identity documents and family details; approve or reject verification (audited).'],
             self::ACTIVITIES_MODERATE => ['module' => 'activities', 'description' => 'View and cancel activities/rides; moderate reviews.'],
             self::REPORTS_MANAGE => ['module' => 'reports', 'description' => 'Handle authorized report cases and evidence.'],
             self::CATALOG_VIEW => ['module' => 'catalog', 'description' => 'Read categories, interests and locations.'],
@@ -49,6 +56,8 @@ final class AdminPermissions
             self::ADMINS_MANAGE => ['module' => 'access', 'description' => 'Provision and manage staff accounts.'],
             self::ROLES_MANAGE => ['module' => 'access', 'description' => 'Manage roles and role assignments.'],
             self::AUDIT_VIEW => ['module' => 'audit', 'description' => 'Review redacted audit logs.'],
+            self::SETTINGS_MANAGE => ['module' => 'cms', 'description' => 'Edit site settings, branding and map configuration (no secrets).'],
+            self::CMS_MANAGE => ['module' => 'cms', 'description' => 'Create, edit, publish and archive website content.'],
         ];
     }
 
@@ -68,8 +77,8 @@ final class AdminPermissions
             Role::ADMIN_MANAGER => [
                 'description' => 'Operations: users, moderation, catalogs, matching and audit review.',
                 'permissions' => [
-                    self::USERS_VIEW, self::USERS_SUSPEND, self::ACTIVITIES_MODERATE, self::REPORTS_MANAGE,
-                    self::CATALOG_VIEW, self::CATALOG_MANAGE, self::MATCHING_VIEW, self::MATCHING_MANAGE, self::AUDIT_VIEW,
+                    self::USERS_VIEW, self::USERS_SUSPEND, self::IDENTITY_REVIEW, self::ACTIVITIES_MODERATE, self::REPORTS_MANAGE,
+                    self::CATALOG_VIEW, self::CATALOG_MANAGE, self::MATCHING_VIEW, self::MATCHING_MANAGE, self::AUDIT_VIEW, self::CMS_MANAGE,
                 ],
             ],
             Role::MODERATOR => [

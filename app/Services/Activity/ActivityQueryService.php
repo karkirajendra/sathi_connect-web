@@ -46,10 +46,18 @@ final class ActivityQueryService
         return $this->withCounts($query)
             ->when($f->categoryId, fn ($q, int $id) => $q->where('activity_category_id', $id))
             ->when($f->locationId, fn ($q, int $id) => $q->where('meeting_location_id', $id))
+            ->when($f->locationIds !== [], fn ($q) => $q->whereIn('meeting_location_id', $f->locationIds))
             ->when($f->from, fn ($q, $from) => $q->where('starts_at', '>=', $from))
             ->when($f->to, fn ($q, $to) => $q->where('starts_at', '<=', $to))
             ->when($f->budgetMaxMinor !== null, fn ($q) => $q->where(fn ($w) => $w->whereNull('estimated_cost_minor')->orWhere('estimated_cost_minor', '<=', $f->budgetMaxMinor)))
             ->when($f->search, fn ($q, string $s) => $q->where('title', 'like', '%'.addcslashes($s, '%_\\').'%'))
+            ->tap(fn ($q) => match ($f->sort) {
+                'newest' => $q->orderByDesc('published_at')->orderByDesc('activities.id'),
+                // Unknown cost sorts last in both directions.
+                'cost_low' => $q->orderByRaw('estimated_cost_minor IS NULL')->orderBy('estimated_cost_minor'),
+                'cost_high' => $q->orderByRaw('estimated_cost_minor IS NULL')->orderByDesc('estimated_cost_minor'),
+                default => $q,
+            })
             ->orderBy('starts_at')->orderBy('activities.id')
             ->paginate($f->perPage)->withQueryString();
     }

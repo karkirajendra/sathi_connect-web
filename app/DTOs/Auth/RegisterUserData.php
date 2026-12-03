@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\DTOs\Auth;
 
+use App\Support\Validation\PhoneNumber;
+
 final readonly class RegisterUserData
 {
     public function __construct(
@@ -12,6 +14,7 @@ final readonly class RegisterUserData
         public string $lastName,
         public string $username,
         public string $email,
+        public string $mobile,
         #[\SensitiveParameter] public string $password,
     ) {}
 
@@ -24,6 +27,7 @@ final readonly class RegisterUserData
             lastName: (string) $data['last_name'],
             username: (string) $data['username'],
             email: (string) $data['email'],
+            mobile: (string) PhoneNumber::normalize((string) $data['mobile']),
             password: (string) $data['password'],
         );
     }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DatePicker from '../ui/DatePicker.vue';
 import { computed, onMounted, reactive } from 'vue';
 import AlertBox from '../ui/AlertBox.vue';
 import ChipPicker from '../ui/ChipPicker.vue';
@@ -135,16 +136,16 @@ async function save(): Promise<void> {
             <h2 class="section-title">When and where</h2>
             <div class="grid gap-4 sm:grid-cols-2">
                 <FormField label="Starts" for="af-start" :error="submit.fieldErrors.starts_at">
-                    <input id="af-start" v-model="form.starts" type="datetime-local" class="input" :min="minStart" :disabled="locked" required />
+                    <DatePicker id="af-start" v-model="form.starts" mode="datetime" :min="minStart" :disabled="locked" :clearable="false" />
                 </FormField>
                 <FormField label="Ends" for="af-end" :error="submit.fieldErrors.ends_at">
-                    <input id="af-end" v-model="form.ends" type="datetime-local" class="input" :min="form.starts || minStart" :disabled="locked" required />
+                    <DatePicker id="af-end" v-model="form.ends" mode="datetime" :min="form.starts || minStart" :disabled="locked" :clearable="false" />
                 </FormField>
                 <FormField label="Meeting point" for="af-meeting" :error="submit.fieldErrors.meeting_location_id" hint="Pick a public, easy-to-find place.">
-                    <LocationSelect id="af-meeting" v-model="form.meeting_location_id" :disabled="locked" />
+                    <LocationSelect id="af-meeting" v-model="form.meeting_location_id" :disabled="locked" with-map />
                 </FormField>
                 <FormField v-if="selectedKind === 'trip'" label="Destination" for="af-destination" optional :error="submit.fieldErrors.destination_location_id">
-                    <LocationSelect id="af-destination" v-model="form.destination_location_id" :disabled="locked" placeholder="Where the trip goes" />
+                    <LocationSelect id="af-destination" v-model="form.destination_location_id" :disabled="locked" placeholder="Where the trip goes" with-map />
                 </FormField>
             </div>
         </section>

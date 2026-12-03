@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DatePicker from '../ui/DatePicker.vue';
 import { ref } from 'vue';
 import { RiAddLine, RiArrowDownLine, RiArrowUpLine, RiDeleteBinLine } from '@remixicon/vue';
 import AlertBox from '../ui/AlertBox.vue';
@@ -59,7 +60,7 @@ async function save(): Promise<void> {
                 </div>
                 <div class="mt-2 grid gap-3 sm:grid-cols-2">
                     <LocationSelect v-model="row.location_id" :aria-label="`Stop ${index + 1} place`" />
-                    <input v-model="row.planned" type="datetime-local" class="input" :aria-label="`Stop ${index + 1} time`" />
+                    <DatePicker v-model="row.planned" mode="datetime" :aria-label="`Stop ${index + 1} time`" />
                     <input v-model="row.notes" class="input sm:col-span-2" maxlength="500" placeholder="Notes (optional)" :aria-label="`Stop ${index + 1} notes`" />
                 </div>
                 <p v-if="submit.under(`stops.${index}`)" class="field-error">{{ submit.under(`stops.${index}`) }}</p>

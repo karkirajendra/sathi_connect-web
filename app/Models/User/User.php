@@ -12,6 +12,7 @@ use App\Models\Catalog\Interest;
 use App\Models\Chat\ConversationMember;
 use App\Models\Chat\Message;
 use App\Models\Concerns\HasAuthIdentity;
+use App\Models\Identity\IdentityVerification;
 use App\Models\Ride\RideReservation;
 use App\Models\Safety\Report;
 use App\Models\Safety\Review;
@@ -52,6 +53,22 @@ class User extends Authenticatable implements MustVerifyEmail
         'mobile',
         'image',
     ];
+
+    /** Merged with the identity casts from HasAuthIdentity. */
+    protected function casts(): array
+    {
+        return ['identity_verified_at' => 'datetime'];
+    }
+
+    public function identityVerifications(): HasMany
+    {
+        return $this->hasMany(IdentityVerification::class)->orderByDesc('id');
+    }
+
+    public function isIdentityVerified(): bool
+    {
+        return $this->identity_verified_at !== null;
+    }
 
     /** Portal-specific signed link (never the framework default URL). */
     public function sendEmailVerificationNotification(): void

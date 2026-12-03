@@ -10,6 +10,18 @@ use App\Models\Activity\JoinRequest;
 use App\Models\AdminUser\AdminUser;
 use App\Models\Chat\Conversation;
 use App\Models\Chat\Message;
+use App\Models\Cms\Category;
+use App\Models\Cms\Enquiry;
+use App\Models\Cms\Faq;
+use App\Models\Cms\Media;
+use App\Models\Cms\Menu;
+use App\Models\Cms\Notice;
+use App\Models\Cms\Page;
+use App\Models\Cms\Popup;
+use App\Models\Cms\Post;
+use App\Models\Cms\Slider;
+use App\Models\Cms\Testimonial;
+use App\Models\Identity\IdentityVerification;
 use App\Models\Matching\MatchingSetting;
 use App\Models\Ride\Ride;
 use App\Models\Safety\Report;
@@ -47,6 +59,18 @@ class AppServiceProvider extends ServiceProvider
             'report' => Report::class,
             'review' => Review::class,
             'matching_setting' => MatchingSetting::class,
+            'identity_verification' => IdentityVerification::class,
+            'cms_page' => Page::class,
+            'cms_category' => Category::class,
+            'cms_post' => Post::class,
+            'cms_faq' => Faq::class,
+            'cms_notice' => Notice::class,
+            'cms_slider' => Slider::class,
+            'cms_testimonial' => Testimonial::class,
+            'cms_popup' => Popup::class,
+            'cms_menu' => Menu::class,
+            'cms_media' => Media::class,
+            'cms_enquiry' => Enquiry::class,
         ]);
 
         // Outside production: fail loudly on lazy loading (N+1), on writes
@@ -81,6 +105,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('verification', static fn (Request $r) => Limit::perMinutes(15, $limits['verification_per_15_minutes'])
             ->by('verify|'.$portal($r).'|'.($r->user()?->getKey() ?? $r->ip())));
         RateLimiter::for('public', static fn (Request $r) => Limit::perMinute(120)->by('public|'.$r->ip()));
+        RateLimiter::for('enquiries', static fn (Request $r) => [
+            Limit::perHour(5)->by('enquiries|'.$r->ip()),
+            Limit::perDay(200)->by('enquiries-global'),
+        ]);
         RateLimiter::for('discovery', static fn (Request $r) => Limit::perMinute($limits['discovery_per_minute'])->by('discovery|'.($r->user()?->getKey() ?? $r->ip())));
         RateLimiter::for('requests', static fn (Request $r) => Limit::perMinute($limits['requests_per_minute'])->by('requests|'.($r->user()?->getKey() ?? $r->ip())));
         RateLimiter::for('messages', static fn (Request $r) => Limit::perMinute($limits['messages_per_minute'])->by('messages|'.($r->user()?->getKey() ?? $r->ip())));

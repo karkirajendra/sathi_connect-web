@@ -51,7 +51,9 @@ final class PortalPageAccess
         }
 
         if (! $user instanceof User) {
-            return redirect('/login?'.http_build_query(['redirect' => '/'.ltrim($request->path(), '/')]));
+            $query = $request->getQueryString();
+
+            return redirect('/login?'.http_build_query(['redirect' => '/'.ltrim($request->path(), '/').($query ? '?'.$query : '')]));
         }
 
         $request->setUserResolver(static fn () => $user);

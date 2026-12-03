@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
-import { RiArrowRightLine, RiCalendar2Line, RiChat3Line, RiInboxLine, RiNotification3Line, RiTeamLine } from '@remixicon/vue';
+import { computed, onMounted, ref } from 'vue';
+import { RiArrowRightLine, RiCalendar2Line, RiChat3Line, RiInboxLine, RiNotification3Line, RiPushpinLine, RiTeamLine } from '@remixicon/vue';
 import ActivityCard from '../../components/activity/ActivityCard.vue';
 import PersonCard from '../../components/social/PersonCard.vue';
 import AlertBox from '../../components/ui/AlertBox.vue';
@@ -10,7 +10,8 @@ import StatusBadge from '../../components/ui/StatusBadge.vue';
 import { useResource } from '../../composables/useResource';
 import UserLayout from '../../layouts/UserLayout.vue';
 import { api, getData, USER, type Paginated } from '../../services/api';
-import type { Activity, Dashboard, Match, PublicProfile, SharedProps } from '../../types/domain';
+import { cms } from '../../services/cms';
+import type { Activity, CmsNotice, Dashboard, Match, PublicProfile, SharedProps } from '../../types/domain';
 import { formatDateTime, labelize } from '../../utils/format';
 import { queryParam } from '../../utils/navigation';
 
@@ -38,6 +39,12 @@ const stats = computed(() => {
 });
 
 const matchingUnavailable = (code: string | null) => code === 'MATCHING_NOT_CONFIGURED';
+
+// Community notices from the CMS (members + everyone audiences). Decorative: hidden on failure.
+const notices = ref<CmsNotice[]>([]);
+onMounted(() => {
+    void api.get<Paginated<CmsNotice>>(`${cms.path}/notices`, { per_page: 3 }).then((r) => { notices.value = r.data; }).catch(() => undefined);
+});
 </script>
 
 <template>
@@ -112,7 +119,23 @@ const matchingUnavailable = (code: string | null) => code === 'MATCHING_NOT_CONF
             </section>
 
             <!-- Upcoming -->
-            <aside>
+            <aside class="space-y-4">
+                <div v-if="notices.length" class="card">
+                    <div class="flex items-center justify-between border-b border-stone-100 px-5 py-4">
+                        <h2 class="section-title">Notices</h2>
+                        <Link href="/notices" class="text-sm font-medium text-emerald-800 hover:underline">All</Link>
+                    </div>
+                    <ul class="divide-y divide-stone-100">
+                        <li v-for="notice in notices" :key="notice.id">
+                            <Link :href="`/notices/${notice.slug}`" class="block px-5 py-3 hover:bg-stone-50">
+                                <p class="flex items-center gap-1.5 text-sm font-medium text-stone-900">
+                                    <RiPushpinLine v-if="notice.is_pinned" class="size-3.5 text-amber-600" aria-label="Pinned" />{{ notice.title }}
+                                </p>
+                                <p class="mt-0.5 line-clamp-2 text-xs text-stone-500">{{ notice.summary }}</p>
+                            </Link>
+                        </li>
+                    </ul>
+                </div>
                 <div class="card">
                     <div class="flex items-center justify-between border-b border-stone-100 px-5 py-4">
                         <h2 class="section-title">Coming up</h2>

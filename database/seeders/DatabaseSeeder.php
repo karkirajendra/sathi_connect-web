@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             RbacSeeder::class,
             CatalogSeeder::class,
             MatchingSettingSeeder::class,
+            CmsSeeder::class,
         ]);
 
         if (app()->environment(['local', 'testing'])) {

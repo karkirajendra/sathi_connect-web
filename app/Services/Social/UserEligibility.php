@@ -9,7 +9,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Who may take part in social features: active, not deleted (model scope),
- * email verified and 18+ confirmed. Verification is not identity proof.
+ * email verified, 18+ confirmed and identity approved by staff (owner
+ * decision 2026-12-03). Staff review lowers risk; it is not a safety guarantee.
  */
 final class UserEligibility
 {
@@ -18,6 +19,7 @@ final class UserEligibility
         return $user->is_active
             && ! $user->trashed()
             && $user->hasVerifiedEmail()
+            && $user->identity_verified_at !== null
             && $user->profile()->whereNotNull('adult_confirmed_at')->exists();
     }
 
@@ -26,6 +28,7 @@ final class UserEligibility
     {
         $query->where('users.is_active', true)
             ->whereNotNull('users.email_verified_at')
+            ->whereNotNull('users.identity_verified_at')
             ->whereHas('profile', fn (Builder $p) => $p->whereNotNull('adult_confirmed_at'));
     }
 }

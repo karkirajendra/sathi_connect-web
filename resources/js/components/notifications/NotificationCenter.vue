@@ -47,6 +47,8 @@ function label(notification: UserNotification) {
     if (type === 'message.created') return 'New message';
     if (type === 'connection.requested') return 'New connection request';
     if (type === 'connection.accepted') return 'Connection accepted';
+    if (type === 'identity.approved') return 'Identity verified';
+    if (type === 'identity.rejected') return 'Verification not approved';
     if (typeof type === 'string' && type.startsWith('activity.')) {
         return type.slice('activity.'.length).replaceAll('_', ' ');
     }
@@ -77,6 +79,9 @@ async function markRead(notification: UserNotification) {
         open.value = false;
         if (notification.type === 'message.created' && typeof notification.data.conversation_id === 'number') {
             router.visit(`/app/messages?conversation=${notification.data.conversation_id}`);
+        } else if (String(notification.type).startsWith('identity.')) {
+            // Full reload so the shared identity flags (banner, gates) refresh.
+            window.location.assign('/app/verification');
         }
     } catch (cause) {
         error.value = cause instanceof Error ? cause.message : 'Could not update this notification.';

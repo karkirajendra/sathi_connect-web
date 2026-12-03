@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import CmsPageOverride from '../../components/cms/CmsPageOverride.vue';
 import InfoPage from '../../components/ui/InfoPage.vue';
 import PublicLayout from '../../layouts/PublicLayout.vue';
 
@@ -7,6 +8,7 @@ defineOptions({ layout: PublicLayout });
 </script>
 
 <template>
+    <CmsPageOverride slug="about">
     <InfoPage title="About SathiConnect" intro="A companion-finding platform for people in Nepal who would rather not walk, trek or travel alone.">
         <h2>Why it exists</h2>
         <p>
@@ -40,4 +42,5 @@ defineOptions({ layout: PublicLayout });
 
         <p class="mt-8"><Link href="/register" class="btn btn-primary">Create an account</Link></p>
     </InfoPage>
+    </CmsPageOverride>
 </template>

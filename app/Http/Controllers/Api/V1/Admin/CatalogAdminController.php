@@ -9,6 +9,7 @@ use App\Http\Requests\Admin\CatalogRequest;
 use App\Http\Resources\Admin\AdminViewResources as V;
 use App\Services\Admin\CatalogAdminService;
 use App\Support\Http\Pagination;
+use App\Support\Http\Sorting;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,10 +22,10 @@ final class CatalogAdminController extends Controller
     public function index(Request $request, string $catalog): JsonResponse
     {
         $f = $request->validate(['q' => ['nullable', 'string', 'max:80'], 'active' => ['nullable', 'boolean'],
-            'per_page' => ['nullable', 'integer', 'min:1', 'max:'.Pagination::MAX]]);
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:'.Pagination::MAX]] + Sorting::rules(CatalogAdminService::SORTS));
 
         return response()->json(V::page($this->catalogs->list($this->model($catalog), $f['q'] ?? null,
-            isset($f['active']) ? (bool) $f['active'] : null, Pagination::perPage($request)), fn ($row) => V::catalog($row)));
+            isset($f['active']) ? (bool) $f['active'] : null, Pagination::perPage($request), $f), fn ($row) => V::catalog($row)));
     }
 
     public function store(CatalogRequest $request, string $catalog): JsonResponse

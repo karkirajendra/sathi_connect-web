@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Enums\Auth\Portal;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,6 +26,11 @@ final class SecurityHeaders
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
             'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=()',
         ];
+
+        // User-portal pages may ask for the browser location once ("near me"); everything else may not.
+        if (! $request->is('api/*') && $request->getHost() === Portal::User->host()) {
+            $headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=(self), payment=()';
+        }
 
         if ($request->is('api/*')) {
             $headers['Content-Security-Policy'] = "default-src 'none'; frame-ancestors 'none'";

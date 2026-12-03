@@ -20,7 +20,7 @@ final class RegistrationAndLoginTest extends TestCase
     {
         return $overrides + [
             'first_name' => 'Sita', 'last_name' => 'Shrestha', 'username' => 'sita_s',
-            'email' => 'Sita@Example.TEST', 'password' => 'a long passphrase here',
+            'email' => 'Sita@Example.TEST', 'mobile' => '9841234567', 'password' => 'a long passphrase here',
             'password_confirmation' => 'a long passphrase here', 'adult_confirmation' => true,
         ];
     }
@@ -29,7 +29,7 @@ final class RegistrationAndLoginTest extends TestCase
     {
         Notification::fake();
 
-        $this->postJson($this->userUrl('api/v1/user/auth/register'), $this->payload() + ['is_active' => false, 'is_mfa_enabled' => true, 'email_verified_at' => now()])
+        $this->postJson($this->userUrl('api/v1/user/auth/register'), $this->payload() + ['is_active' => false, 'is_mfa_enabled' => true, 'email_verified_at' => now(), 'identity_verified_at' => now()])
             ->assertCreated()
             ->assertJsonPath('data.next_action', 'verify_email')
             ->assertJsonPath('data.identity.email', 'sita@example.test')
@@ -40,6 +40,8 @@ final class RegistrationAndLoginTest extends TestCase
         $this->assertTrue($user->is_active, 'client cannot set activation');
         $this->assertFalse($user->is_mfa_enabled, 'client cannot set MFA flags');
         $this->assertNull($user->email_verified_at, 'client cannot pre-verify');
+        $this->assertNull($user->identity_verified_at, 'client cannot pre-verify identity');
+        $this->assertSame('+9779841234567', $user->mobile, 'mobile stored normalized');
         $this->assertNotNull($user->profile->adult_confirmed_at);
         $this->assertSame(0, AdminUser::query()->count());
         Notification::assertSentTo($user, VerifyEmailNotification::class);

@@ -406,3 +406,98 @@ Inertia 3 + Vue 3 + TypeScript + Tailwind 4, written new for SathiConnect. No co
   - interactive end-to-end flows in a browser (join → accept → chat, ride booking, expenses);
   - a two-browser realtime chat check;
   - mobile layout review on a real device.
+
+### Phase 8 follow-up (2026-12-03)
+
+- **Activity types are now visible in the portal.**
+  - Explore (renamed "Activities & trips" in the sidebar) has a category chip bar: Morning Walk, Running, Cycling, Sports, Coffee & Social, Hiking, Trip Sharing, plus a Rides shortcut.
+  - The bar supports `?category=<slug>` deep links. Home-page category cards now link to those filtered views.
+- **New category: Running** (local). The catalog now has 8 categories, the blueprint's upper bound. Tours and sightseeing belong to *Trip Sharing*. Admins can add or archive categories in the admin catalog screen without code changes.
+- **Login redirect keeps the query string**, so `?category=hiking` survives sign-in.
+- **Admin portal shell fixes:**
+  - `<RouterTab>` (a consultancy tab plugin that was never installed) replaced by the layout slot. Page content after sign-in did not render.
+  - The missing `<ThemeStyle>` widget replaced by a light/dark toggle.
+
+## Identity verification (owner request, 2026-12-03) · ✅ implemented
+
+Members upload ID documents, family details and an emergency contact. Staff approve before the member can host, join, share rides, connect or message. Details are in `docs/identity-verification.md`, including the scope change from blueprint §1.2.
+
+- **Backend:**
+  - migration `2026_12_03_100000` (`users.identity_verified_at`, `identity_verifications`, `identity_verification_files`);
+  - encrypted fields and encrypted images on a private, never-served disk;
+  - `IdentityVerificationService`, `user.identity` middleware, `UserEligibility` updated;
+  - `identity.review` permission (admin manager and super-admin);
+  - queued email and database notifications to reviewers and to the member;
+  - verified legal names locked after approval;
+  - mobile required at registration.
+- **Web portal:**
+  - `/app/verification` (form with previews and the new `DatePicker`; status and submitted-details view);
+  - a site-wide banner, a sidebar badge, and a global dialog when the API answers `IDENTITY_VERIFICATION_REQUIRED`;
+  - mobile on the register and profile forms;
+  - identity notifications.
+- **Admin portal:**
+  - Identity verification queue (filters, search, **server-side sort and pagination**) and a case page (details, documents with zoom, approve/reject);
+  - an identity section on user detail;
+  - a staff notification bell;
+  - `usePaged` now supports server-side sorting.
+- **New web component** `components/ui/DatePicker.vue` (flatpickr, same engine as the consultancy `AppDatePicker`).
+- **Tests:** 265 passing, including `IdentityVerificationTest` (gating, discovery exclusion, encryption at rest, reviewer notification, owner/staff file access with audit, reject → resubmit → approve, name lock, sort allowlist).
+- **Local data:** existing fictional `@example.test` demo users were marked verified, matching what a fresh `DemoSeeder` now produces.
+
+## Website settings, maps, CMS, date pickers and sorting (owner request, 2026-12-03) · ✅ implemented
+
+**Site settings** (`settings.manage`, super-admin only):
+- single-row `site_settings` (migration `2026_12_03_110000`): name, tagline, contact, social links, logo/footer logo/favicon (re-encoded PNG), SEO, cookie notice, announcement bar, registration open/closed, map tiles and default view, "near me" switch and radius;
+- secrets are never stored there;
+- cached public view shared with every Inertia page; `REGISTRATION_CLOSED` is enforced server-side;
+- admin screen with tabs and a map picker.
+
+**Maps and location** (OpenStreetMap + Leaflet):
+- `MapView` and "Pick on map" in every location picker (activities, rides, profile);
+- route maps on activity and ride detail pages and in the ride form;
+- tile hosts are allow-listed (`MAP_TILE_HOSTS`), so the admin CSP and the tile-URL validation agree.
+- **Near me** is one-time browser geolocation, rounded to about 100 m and kept only in memory. Only public meeting-point ids within the radius are sent (`location_ids[]`); coordinates never reach the server or its logs. `Permissions-Policy: geolocation=(self)` applies to portal pages only.
+- Explore has "Near me" and a sort (soonest, newest, lowest/highest cost; unknown cost last).
+
+**Website CMS** (`cms.manage`; module set modelled on the consultancy CMS, schema and code rewritten — reuse register R12):
+- migration `2026_12_03_120000`: pages, categories (blog/FAQ), posts (blog/news), FAQs, notices, sliders, testimonials, popups, menus + items, media library, contact enquiries;
+- one registry (`App\Support\Cms\CmsModule`) drives the generic request, DTO, service, resource and controller for the eight list/form modules; menus, media and enquiries have dedicated services;
+- **security:** rich text sanitised on write with HTMLPurifier (no scripts, handlers, styles, iframes or external images; `rel=noopener` on links); images re-encoded to WebP; button and menu links limited to site paths or `https://`; enquiry form throttled (5/hour/IP) with a honeypot; enquiry personal data kept out of audit entries, which list field names only;
+- notices and popups respect audience (everyone / visitors / members) and date windows; posts publish on their date; public reads are cached with a version bump on every write;
+- **portal:**
+  - `/pages/{slug}`, `/blog`, `/news`, `/faqs`, `/notices`, `/contact`;
+  - header and footer menus from the CMS (built-in links as fallback);
+  - home-page sliders, testimonials and latest posts;
+  - a popup host on the website and in the member area;
+  - a notices card on the dashboard;
+  - About/Safety/Privacy/Terms are replaced by an active CMS page with that slug;
+- **admin:**
+  - config-driven list and editor for every module (search, filters, sort, pagination, quick activate, image upload, SEO tab);
+  - Tiptap rich-text editor with media-library insert;
+  - menu builder, media library, enquiry inbox (read, reply by email, archive);
+- seeded starter menus, FAQs and a welcome notice (`CmsSeeder`, idempotent).
+
+**Date pickers:**
+- Admin uses the consultancy `AppDatePicker` (R11) for audit filters and all CMS dates.
+- Portal uses `components/ui/DatePicker.vue` for every date and time field: activity/ride forms, itinerary, availability, ride search, seat search, Explore filters and date of birth.
+- No native `type="date"` or `type="datetime-local"` inputs remain.
+
+**Pagination and sorting:**
+- Every admin list now uses server-side pagination with allow-listed `sort` + `direction` (`App\Support\Http\Sorting`): users, staff, activities, rides, reports, reviews, moderation history, audit log, catalog, identity verification, all CMS modules, media and enquiries. Unknown columns get a 422.
+- The audit log's date-only filters now cover the whole day in Nepal time.
+
+**Verification:**
+- Full PHPUnit suite run in isolation: **289 tests** (288 passed on that run). The one failure was the migration-cycle test, which still assumed the older migration order; it was updated and passes. The affected groups (CMS, admin, database, portal pages: 129 tests) were re-run and pass.
+- New tests: `CmsContentTest` (9), `AdminSortingTest`, discovery `location_ids`/sort, and portal page routes.
+- Pint clean; `vue-tsc` 0 errors and `vite build` OK for both apps.
+- Headless-browser smoke:
+  - all public CMS pages as a guest;
+  - member dashboard, Explore and the forms with date pickers;
+  - all 11 admin CMS screens, audit, users and catalog, with no console or API errors;
+  - the Tiptap editor and the CMS date picker.
+- Temporary smoke accounts were retired afterwards.
+
+**Not done / notes:**
+- The admin `eslint` binary is not installed, so ESLint was not run.
+- Deleting a media-library image breaks content that embeds it (the UI warns).
+- The local queue worker must be restarted to pick up the new notification classes (enquiry received and reply).

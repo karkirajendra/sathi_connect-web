@@ -10,6 +10,7 @@ use App\Http\Resources\Catalog\CategoryResource;
 use App\Http\Resources\Catalog\InterestResource;
 use App\Http\Resources\Catalog\LocationResource;
 use App\Services\Catalog\CatalogService;
+use App\Services\Cms\SiteSettingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -36,5 +37,11 @@ final class CatalogController extends Controller
     public function platform(): JsonResponse
     {
         return response()->json(['data' => $this->catalog->platformSummary()]);
+    }
+
+    /** Public site configuration (branding, contact, map). No secrets exist in this table. */
+    public function siteSettings(SiteSettingService $settings): JsonResponse
+    {
+        return response()->json(['data' => $settings->publicView()]);
     }
 }

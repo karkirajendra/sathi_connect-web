@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Models\User\User;
+use App\Services\Cms\CmsPublicService;
+use App\Services\Cms\MenuService;
+use App\Services\Cms\SiteSettingService;
 use App\Services\User\ProfileService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -45,6 +48,9 @@ class HandleInertiaRequests extends Middleware
             // Minimal identity for layouts only; pages fetch everything else
             // from the API. Resolved lazily, after route middleware validated
             // the session (page:* / portal.auth).
+            'site' => fn (): array => app(SiteSettingService::class)->publicView(),
+            'menus' => fn (): array => app(MenuService::class)->publicMenus(),
+            'cmsPages' => fn (): array => app(CmsPublicService::class)->overriddenPages(),
             'currentUser' => function () use ($request): ?array {
                 $user = $request->user();
 
@@ -61,6 +67,9 @@ class HandleInertiaRequests extends Middleware
                     'avatarUrl' => ProfileService::avatarUrl($user->image),
                     'emailVerified' => $user->hasVerifiedEmail(),
                     'adultConfirmed' => (bool) $user->profile?->isAdultConfirmed(),
+                    'identityVerified' => $user->identity_verified_at !== null,
+                    'identityPending' => $user->identity_verified_at === null
+                        && $user->identityVerifications()->where('status', 'pending')->exists(),
                 ];
             },
         ];

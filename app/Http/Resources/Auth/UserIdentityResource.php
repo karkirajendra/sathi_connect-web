@@ -26,6 +26,8 @@ final class UserIdentityResource extends JsonResource
             'email_verified' => $this->hasVerifiedEmail(),
             'is_mfa_enabled' => (bool) $this->is_mfa_enabled,
             'adult_confirmed' => (bool) $this->profile?->isAdultConfirmed(),
+            'mobile' => $this->mobile,
+            'identity_verified' => $this->identity_verified_at !== null,
         ];
     }
 }

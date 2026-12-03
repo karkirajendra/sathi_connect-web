@@ -38,6 +38,15 @@ return [
             'report' => false,
         ],
 
+        // Identity documents: encrypted files, never served over HTTP (no `serve`, no `url`).
+        'identity' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/identity'),
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

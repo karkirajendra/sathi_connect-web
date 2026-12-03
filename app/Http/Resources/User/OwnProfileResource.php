@@ -27,6 +27,8 @@ final class OwnProfileResource extends JsonResource
             'username' => $this->username,
             'email' => $this->email,
             'email_verified' => $this->hasVerifiedEmail(),
+            'mobile' => $this->mobile,
+            'identity_verified' => $this->identity_verified_at !== null,
             'avatar_url' => ProfileService::avatarUrl($this->image),
             'bio' => $profile?->bio,
             'location' => $profile?->location ? new LocationResource($profile->location) : null,

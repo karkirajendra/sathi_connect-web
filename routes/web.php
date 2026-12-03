@@ -44,6 +44,17 @@ Route::domain(Portal::User->host())->middleware('portal:user')->group(function (
     $page('/safety', 'public/Safety', 'any');
     $page('/privacy', 'public/Privacy', 'any');
     $page('/terms', 'public/Terms', 'any');
+    // Website CMS (content is fetched from /api/v1/public/cms by the page).
+    $slug = '[a-z0-9]+(?:-[a-z0-9]+)*';
+    $page('/pages/{slug}', 'public/cms/Page', 'any')->where('slug', $slug);
+    $page('/blog', 'public/cms/Posts', 'any');
+    $page('/blog/{slug}', 'public/cms/Post', 'any')->where('slug', $slug);
+    $page('/news', 'public/cms/Posts', 'any');
+    $page('/news/{slug}', 'public/cms/Post', 'any')->where('slug', $slug);
+    $page('/faqs', 'public/cms/Faqs', 'any');
+    $page('/notices', 'public/cms/Notices', 'any');
+    $page('/notices/{slug}', 'public/cms/Notice', 'any')->where('slug', $slug);
+    $page('/contact', 'public/cms/Contact', 'any');
 
     // Authentication screens.
     $page('/login', 'public/auth/Login', 'guest', 'login');
@@ -56,6 +67,7 @@ Route::domain(Portal::User->host())->middleware('portal:user')->group(function (
     Route::redirect('/app', '/app/dashboard');
     $page('/app/onboarding', 'user/Onboarding', 'verified');
     $page('/app/dashboard', 'user/Dashboard', 'member');
+    $page('/app/verification', 'user/Verification', 'member', 'user.verification');
     $page('/app/explore', 'user/activity/Explore', 'member');
     $page('/app/activities/create', 'user/activity/Create', 'member');
     $page('/app/activities/{id}', 'user/activity/Show', 'member')->whereNumber('id');

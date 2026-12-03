@@ -29,7 +29,7 @@ export class ApiError extends Error {
     }
 }
 
-type Query = Record<string, string | number | boolean | null | undefined>;
+type Query = Record<string, string | number | boolean | null | undefined | (string | number)[]>;
 
 interface RequestOptions {
     query?: Query;
@@ -38,6 +38,12 @@ interface RequestOptions {
 }
 
 let sessionLostHandler: ((error: ApiError) => void) | null = null;
+let identityRequiredHandler: ((error: ApiError) => void) | null = null;
+
+/** Called for 403 IDENTITY_VERIFICATION_REQUIRED (participation before staff approval). */
+export function onIdentityRequired(handler: (error: ApiError) => void): void {
+    identityRequiredHandler = handler;
+}
 
 /** Called once for 401s outside the auth endpoints (session expired/revoked). */
 export function onSessionLost(handler: (error: ApiError) => void): void {
@@ -54,7 +60,8 @@ function xsrfToken(): string | undefined {
 function buildUrl(path: string, query?: Query): string {
     const url = new URL(path, window.location.origin);
     for (const [key, value] of Object.entries(query ?? {})) {
-        if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, String(value));
+        if (Array.isArray(value)) value.forEach((item) => url.searchParams.append(`${key}[]`, String(item)));
+        else if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, String(value));
     }
 
     return url.pathname + url.search;
@@ -105,6 +112,7 @@ async function request<T>(method: string, path: string, options: RequestOptions 
         );
 
         if (response.status === 401 && !path.includes('/auth/')) sessionLostHandler?.(error);
+        if (response.status === 403 && error.code === 'IDENTITY_VERIFICATION_REQUIRED') identityRequiredHandler?.(error);
 
         throw error;
     }

@@ -13,6 +13,7 @@ use App\Models\Catalog\Interest;
 use App\Models\Catalog\Location;
 use App\Models\Ride\RideStop;
 use App\Services\Audit\AuditLogger;
+use App\Support\Http\Sorting;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -27,12 +28,16 @@ final class CatalogAdminService
     public function __construct(private readonly AuditLogger $audit) {}
 
     /** @param class-string<Model> $model */
-    public function list(string $model, ?string $search, ?bool $active, int $perPage): LengthAwarePaginator
+    public const array SORTS = ['name', 'id', 'is_active', 'created_at', 'updated_at'];
+
+    /** @param array<string, mixed> $sort validated sort/direction */
+    public function list(string $model, ?string $search, ?bool $active, int $perPage, array $sort = []): LengthAwarePaginator
     {
         return $model::query()
             ->when($search, fn ($q, string $s) => $q->where('name', 'like', '%'.addcslashes($s, '%_\\').'%'))
             ->when($active !== null, fn ($q) => $q->where('is_active', $active))
-            ->orderBy('name')->orderBy('id')->paginate($perPage)->withQueryString();
+            ->tap(fn ($q) => Sorting::apply($q, $sort, self::SORTS, 'name', 'asc'))
+            ->paginate($perPage)->withQueryString();
     }
 
     /** @param array<string, mixed> $fields */

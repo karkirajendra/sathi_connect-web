@@ -22,6 +22,10 @@ final class ActivityFilterRequest extends FormRequest
             'category_id' => ['nullable', 'integer'],
             'kind' => ['nullable', 'in:local,trip'],
             'location_id' => ['nullable', 'integer'],
+            // "Near me": public meeting-point ids chosen on the device; raw coordinates never reach the server.
+            'location_ids' => ['nullable', 'array', 'max:50'],
+            'location_ids.*' => ['integer', 'min:1'],
+            'sort' => ['nullable', 'in:soonest,newest,cost_low,cost_high'],
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
             'budget_max_minor' => ['nullable', 'integer', 'min:0'],

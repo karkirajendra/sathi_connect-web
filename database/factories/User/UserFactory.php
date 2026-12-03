@@ -33,7 +33,8 @@ class UserFactory extends Factory
             'username' => str_replace('.', '_', $handle),
             'email' => $handle.'@example.test',
             'email_verified_at' => now(),
-            'mobile' => null,
+            'identity_verified_at' => now(),
+            'mobile' => '+97798'.fake()->numerify('########'),
             'password' => static::$password ??= Hash::make('password'),
             'is_active' => true,
             'is_mfa_enabled' => false,
@@ -56,6 +57,12 @@ class UserFactory extends Factory
     public function unverified(): static
     {
         return $this->state(['email_verified_at' => null]);
+    }
+
+    /** Signed up but identity documents not (yet) approved by staff. */
+    public function identityUnverified(): static
+    {
+        return $this->state(['identity_verified_at' => null]);
     }
 
     public function inactive(): static

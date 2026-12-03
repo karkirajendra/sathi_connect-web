@@ -141,7 +141,7 @@ final class AccessAdministrationTest extends TestCase
         $this->loginAdmin($root, $s, stepUp: true);
         $this->patchJson($this->adminUrl("api/v1/admin/roles/{$super->id}"), ['permission_ids' => []])->assertForbidden()->assertJsonPath('code', 'PROTECTED_ROLE');
         $this->postJson($this->adminUrl("api/v1/admin/roles/{$super->id}/archive"))->assertForbidden();
-        $this->getJson($this->adminUrl('api/v1/admin/permissions'))->assertOk()->assertJsonCount(11, 'data');
+        $this->getJson($this->adminUrl('api/v1/admin/permissions'))->assertOk()->assertJsonCount(14, 'data');
     }
 
     public function test_catalog_management_archives_instead_of_deleting_and_protects_used_rows(): void

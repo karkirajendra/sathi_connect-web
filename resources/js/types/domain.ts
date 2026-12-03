@@ -51,6 +51,8 @@ export interface OwnProfile {
     username: string;
     email: string;
     email_verified: boolean;
+    mobile: string | null;
+    identity_verified: boolean;
     avatar_url: string | null;
     bio: string | null;
     location: Location | null;
@@ -218,8 +220,62 @@ export interface Dashboard {
 export interface MfaStatus { enabled: boolean; confirmed_at: string | null; mandatory: boolean; recovery_codes_remaining: number }
 export interface MfaEnrollment { secret: string; otpauth_url: string; qr_svg: string }
 
+export interface MapSettings {
+    tile_url: string;
+    attribution: string;
+    center: [number, number];
+    zoom: number;
+    near_me_enabled: boolean;
+    near_me_radius_km: number;
+}
+export interface SiteSettings {
+    site_name: string;
+    tagline: string | null;
+    description: string | null;
+    copyright_text: string | null;
+    contact: { email: string | null; phone: string | null; support_phone: string | null; address: string | null };
+    social: Partial<Record<'facebook' | 'instagram' | 'tiktok' | 'youtube' | 'x' | 'linkedin' | 'whatsapp' | 'viber', string>>;
+    logo_url: string | null;
+    footer_logo_url: string | null;
+    favicon_url: string | null;
+    seo: { title: string | null; description: string | null; keywords: string | null };
+    cookie_notice: { enabled: boolean; text: string | null };
+    registration_open: boolean;
+    announcement: string | null;
+    map: MapSettings;
+}
+export interface MenuLink { label: string; href: string; new_tab: boolean }
+export type CmsMenus = Record<'header' | 'footer' | 'footer_legal', MenuLink[]>;
+export interface CmsSeo { title: string; description: string | null; keywords: string | null }
+export interface CmsPage { title: string; slug: string; excerpt: string | null; body: string; seo: CmsSeo; updated_at: string | null }
+export type PostType = 'blog' | 'news';
+export interface CmsPostSummary {
+    id: number;
+    type: PostType;
+    title: string;
+    slug: string;
+    excerpt: string | null;
+    image_url: string | null;
+    external_url: string | null;
+    author_name: string | null;
+    category: { name: string; slug: string } | null;
+    is_featured: boolean;
+    published_at: string | null;
+}
+export interface CmsPost extends CmsPostSummary { body: string | null; seo: CmsSeo }
+export interface CmsNotice { id: number; title: string; slug: string; summary: string; is_pinned: boolean; published_at: string | null; body?: string }
+export interface CmsPopup { id: number; title: string; body: string | null; image_url: string | null; button_text: string | null; button_url: string | null; key: string }
+export interface CmsSlider { id: number; title: string; subtitle: string | null; image_url: string | null; button_text: string | null; button_url: string | null; new_tab: boolean }
+export interface CmsTestimonial { id: number; name: string; role: string | null; quote: string; rating: number | null; image_url: string | null }
+export interface CmsHome { sliders: CmsSlider[]; testimonials: CmsTestimonial[]; blog: CmsPostSummary[]; news: CmsPostSummary[] }
+export interface FaqGroup { category: string | null; items: { id: number; question: string; answer: string }[] }
+
 export interface SharedProps {
     appName: string;
+    site: SiteSettings;
+    menus: CmsMenus;
+    /** Built-in info pages (about, safety, privacy, terms) replaced by an active CMS page. */
+    cmsPages: string[];
     currentUser: {
         id: number;
         displayName: string;
@@ -227,6 +283,42 @@ export interface SharedProps {
         avatarUrl: string | null;
         emailVerified: boolean;
         adultConfirmed: boolean;
+        identityVerified: boolean;
+        identityPending: boolean;
     } | null;
     [key: string]: unknown;
 }
+
+export type IdentityStatus = 'pending' | 'approved' | 'rejected';
+export type IdentityDocumentType = 'citizenship' | 'national_id' | 'passport' | 'driving_licence';
+export interface IdentityDetails {
+    document_number: string;
+    issuing_district: string | null;
+    date_of_birth: string;
+    father_name: string;
+    mother_name: string;
+    grandfather_name: string;
+    spouse_name: string | null;
+    emergency_contact_name: string;
+    emergency_contact_relation: string;
+    emergency_contact_phone: string;
+}
+export interface IdentityFile { id: number; kind: 'document_front' | 'document_back' | 'selfie'; url: string }
+export interface IdentityCase {
+    id: number;
+    status: IdentityStatus;
+    document_type: IdentityDocumentType;
+    submitted_at: string;
+    reviewed_at: string | null;
+    rejection_reason: string | null;
+    details: IdentityDetails;
+    files: IdentityFile[];
+}
+export interface IdentityState {
+    verified: boolean;
+    verified_at: string | null;
+    mobile: string | null;
+    can_submit: boolean;
+    latest: IdentityCase | null;
+}
+

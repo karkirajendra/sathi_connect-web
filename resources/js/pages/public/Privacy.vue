@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CmsPageOverride from '../../components/cms/CmsPageOverride.vue';
 import InfoPage from '../../components/ui/InfoPage.vue';
 import PublicLayout from '../../layouts/PublicLayout.vue';
 
@@ -6,6 +7,7 @@ defineOptions({ layout: PublicLayout });
 </script>
 
 <template>
+    <CmsPageOverride slug="privacy">
     <InfoPage title="Privacy" intro="What we store, who can see it, and how to leave." updated="December 2026">
         <h2>What we store</h2>
         <ul>
@@ -45,4 +47,5 @@ defineOptions({ layout: PublicLayout });
             for safety (for example, reports about you or by you) are retained.
         </p>
     </InfoPage>
+    </CmsPageOverride>
 </template>

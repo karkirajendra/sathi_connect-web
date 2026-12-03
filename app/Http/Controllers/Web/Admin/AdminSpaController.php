@@ -27,7 +27,13 @@ final class AdminSpaController extends Controller
         return response((string) file_get_contents($index), 200, [
             'Content-Type' => 'text/html; charset=UTF-8',
             'Cache-Control' => 'no-store, private',
-            'Content-Security-Policy' => "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+            'Content-Security-Policy' => "default-src 'self'; img-src 'self' data: ".$this->tileSources()."; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
         ]);
+    }
+
+    /** Allowlisted map tile hosts (config sathi.maps.tile_hosts) for the location map picker. */
+    private function tileSources(): string
+    {
+        return implode(' ', array_map(static fn (string $h): string => 'https://'.preg_replace('/[^a-z0-9.\-]/i', '', $h), (array) config('sathi.maps.tile_hosts')));
     }
 }

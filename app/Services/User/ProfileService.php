@@ -28,6 +28,15 @@ final class ProfileService
 
     public function update(User $user, UpdateProfileData $data): User
     {
+        // Legal names were checked against identity documents: once verified they change only through staff.
+        if ($user->identity_verified_at !== null) {
+            foreach (['first_name', 'middle_name', 'last_name'] as $field) {
+                if (array_key_exists($field, $data->identity) && $data->identity[$field] !== $user->getAttribute($field)) {
+                    throw ApiException::conflict('Your legal name is verified and cannot be changed here. Contact support to correct it.', 'IDENTITY_NAME_LOCKED');
+                }
+            }
+        }
+
         DB::transaction(function () use ($user, $data): void {
             if ($data->identity !== []) {
                 $user->forceFill($data->identity)->save();

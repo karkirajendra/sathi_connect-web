@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\Auth\MfaController;
 use App\Http\Controllers\Api\V1\Auth\RegisterController;
 use App\Http\Controllers\Api\V1\Chat\ConversationController;
 use App\Http\Controllers\Api\V1\Expense\ExpenseController;
+use App\Http\Controllers\Api\V1\Identity\IdentityVerificationController;
 use App\Http\Controllers\Api\V1\Matching\RecommendationController;
 use App\Http\Controllers\Api\V1\Notification\NotificationController;
 use App\Http\Controllers\Api\V1\Ride\ReservationController;
@@ -51,6 +52,12 @@ Route::middleware(['portal.auth', 'portal.verified'])->group(function (): void {
     Route::middleware('user.adult')->group(function (): void {
         Route::get('dashboard', DashboardController::class)->name('dashboard');
 
+        // Identity verification (owner decision 2026-12-03). Available before approval;
+        // `user.identity` below gates hosting, joining, rides, connecting and messaging.
+        Route::get('identity-verification', [IdentityVerificationController::class, 'show'])->name('identity.show');
+        Route::post('identity-verification', [IdentityVerificationController::class, 'store'])->middleware('throttle:sensitive')->name('identity.store');
+        Route::get('identity-verification/files/{file}', [IdentityVerificationController::class, 'file'])->whereNumber('file')->name('identity.file');
+
         Route::post('profile/avatar', [ProfileController::class, 'storeAvatar'])->middleware('throttle:sensitive')->name('profile.avatar.store');
         Route::delete('profile/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
         Route::put('profile/interests', [ProfileController::class, 'interests'])->name('profile.interests');
@@ -73,8 +80,8 @@ Route::middleware(['portal.auth', 'portal.verified'])->group(function (): void {
         });
 
         Route::get('connections', [ConnectionController::class, 'index'])->name('connections.index');
-        Route::post('connections', [ConnectionController::class, 'store'])->middleware('throttle:requests')->name('connections.store');
-        Route::post('connections/{connection}/accept', [ConnectionController::class, 'accept'])->name('connections.accept');
+        Route::post('connections', [ConnectionController::class, 'store'])->middleware(['user.identity', 'throttle:requests'])->name('connections.store');
+        Route::post('connections/{connection}/accept', [ConnectionController::class, 'accept'])->middleware('user.identity')->name('connections.accept');
         Route::post('connections/{connection}/reject', [ConnectionController::class, 'reject'])->name('connections.reject');
         Route::post('connections/{connection}/cancel', [ConnectionController::class, 'cancel'])->name('connections.cancel');
         Route::post('connections/{connection}/disconnect', [ConnectionController::class, 'disconnect'])->name('connections.disconnect');
@@ -82,19 +89,19 @@ Route::middleware(['portal.auth', 'portal.verified'])->group(function (): void {
         // Phase 4 — activities, trips, rides (blueprint §17). Static paths before parameters.
         Route::get('activities', [ActivityController::class, 'index'])->middleware('throttle:discovery')->name('activities.index');
         Route::get('activities/mine', [ActivityController::class, 'mine'])->name('activities.mine');
-        Route::post('activities', [ActivityController::class, 'store'])->middleware('throttle:requests')->name('activities.store');
+        Route::post('activities', [ActivityController::class, 'store'])->middleware(['user.identity', 'throttle:requests'])->name('activities.store');
         Route::get('join-requests', [MembershipController::class, 'mine'])->name('join-requests.index');
 
         Route::prefix('activities/{activity}')->whereNumber('activity')->name('activities.')->group(function (): void {
             Route::get('/', [ActivityController::class, 'show'])->name('show');
             Route::patch('/', [ActivityController::class, 'update'])->name('update');
             Route::put('itinerary', [ActivityController::class, 'itinerary'])->name('itinerary');
-            Route::post('publish', [ActivityController::class, 'publish'])->name('publish');
+            Route::post('publish', [ActivityController::class, 'publish'])->middleware('user.identity')->name('publish');
             Route::post('cancel', [ActivityController::class, 'cancel'])->name('cancel');
             Route::post('complete', [ActivityController::class, 'complete'])->name('complete');
             Route::get('members', [MembershipController::class, 'members'])->name('members');
             Route::get('requests', [MembershipController::class, 'requests'])->name('requests.index');
-            Route::post('requests', [MembershipController::class, 'join'])->middleware('throttle:requests')->name('requests.store');
+            Route::post('requests', [MembershipController::class, 'join'])->middleware(['user.identity', 'throttle:requests'])->name('requests.store');
             Route::post('requests/{joinRequest}/accept', [MembershipController::class, 'accept'])->whereNumber('joinRequest')->name('requests.accept');
             Route::post('requests/{joinRequest}/reject', [MembershipController::class, 'reject'])->whereNumber('joinRequest')->name('requests.reject');
             Route::post('requests/{joinRequest}/cancel', [MembershipController::class, 'cancel'])->whereNumber('joinRequest')->name('requests.cancel');
@@ -104,11 +111,11 @@ Route::middleware(['portal.auth', 'portal.verified'])->group(function (): void {
 
         Route::get('rides', [RideController::class, 'index'])->middleware('throttle:discovery')->name('rides.index');
         Route::get('rides/reservations/mine', [ReservationController::class, 'mine'])->name('rides.reservations.mine');
-        Route::post('rides', [RideController::class, 'store'])->middleware('throttle:requests')->name('rides.store');
+        Route::post('rides', [RideController::class, 'store'])->middleware(['user.identity', 'throttle:requests'])->name('rides.store');
         Route::prefix('rides/{ride}')->whereNumber('ride')->name('rides.')->group(function (): void {
             Route::get('/', [RideController::class, 'show'])->name('show');
             Route::patch('/', [RideController::class, 'update'])->name('update');
-            Route::post('requests', [ReservationController::class, 'store'])->middleware('throttle:requests')->name('requests.store');
+            Route::post('requests', [ReservationController::class, 'store'])->middleware(['user.identity', 'throttle:requests'])->name('requests.store');
             Route::get('reservations', [ReservationController::class, 'index'])->name('reservations.index');
         });
 
@@ -117,7 +124,7 @@ Route::middleware(['portal.auth', 'portal.verified'])->group(function (): void {
         Route::prefix('conversations/{conversation}')->whereNumber('conversation')->name('conversations.')->group(function (): void {
             Route::get('/', [ConversationController::class, 'show'])->name('show');
             Route::get('messages', [ConversationController::class, 'messages'])->name('messages.index');
-            Route::post('messages', [ConversationController::class, 'send'])->middleware('throttle:messages')->name('messages.store');
+            Route::post('messages', [ConversationController::class, 'send'])->middleware(['user.identity', 'throttle:messages'])->name('messages.store');
             Route::post('read', [ConversationController::class, 'read'])->name('read');
             Route::delete('messages/{message}', [ConversationController::class, 'destroy'])->whereNumber('message')->name('messages.destroy');
         });

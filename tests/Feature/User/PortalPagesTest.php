@@ -18,7 +18,7 @@ final class PortalPagesTest extends TestCase
 
     public function test_public_pages_render_for_guests(): void
     {
-        foreach (['/' => 'public/Home', 'about' => 'public/About', 'safety' => 'public/Safety', 'privacy' => 'public/Privacy', 'terms' => 'public/Terms', 'login' => 'public/auth/Login', 'register' => 'public/auth/Register', 'forgot-password' => 'public/auth/ForgotPassword'] as $path => $component) {
+        foreach (['/' => 'public/Home', 'about' => 'public/About', 'safety' => 'public/Safety', 'privacy' => 'public/Privacy', 'terms' => 'public/Terms', 'login' => 'public/auth/Login', 'register' => 'public/auth/Register', 'forgot-password' => 'public/auth/ForgotPassword', 'blog' => 'public/cms/Posts', 'news/some-story' => 'public/cms/Post', 'faqs' => 'public/cms/Faqs', 'notices' => 'public/cms/Notices', 'contact' => 'public/cms/Contact', 'pages/community-guidelines' => 'public/cms/Page'] as $path => $component) {
             $this->get($this->userUrl($path))
                 ->assertOk()
                 ->assertInertia(fn (AssertableInertia $page) => $page->component($component)->where('currentUser', null));
@@ -29,6 +29,8 @@ final class PortalPagesTest extends TestCase
     {
         $this->get($this->userUrl('app/activities/12/manage'))
             ->assertRedirect($this->userUrl('login?redirect=%2Fapp%2Factivities%2F12%2Fmanage'));
+        $this->get($this->userUrl('app/explore?category=hiking'))
+            ->assertRedirect($this->userUrl('login?redirect=%2Fapp%2Fexplore%3Fcategory%3Dhiking'));
         $this->get($this->userUrl('app/messages'))->assertRedirect();
         $this->get($this->userUrl('email/verify'))->assertRedirect();
     }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { reactive } from 'vue';
 import AlertBox from '../../../components/ui/AlertBox.vue';
 import AuthCard from '../../../components/ui/AuthCard.vue';
@@ -8,7 +8,7 @@ import PasswordInput from '../../../components/ui/PasswordInput.vue';
 import { useSubmit } from '../../../composables/useForm';
 import PublicLayout from '../../../layouts/PublicLayout.vue';
 import { postData, USER } from '../../../services/api';
-import type { AuthState } from '../../../types/domain';
+import type { AuthState, SharedProps } from '../../../types/domain';
 import { hardVisit } from '../../../utils/navigation';
 
 defineOptions({ layout: PublicLayout });
@@ -19,12 +19,14 @@ const form = reactive({
     last_name: '',
     username: '',
     email: '',
+    mobile: '',
     password: '',
     password_confirmation: '',
     adult_confirmation: false,
     accept_terms: false,
 });
 const submit = useSubmit();
+const registrationClosed = usePage<SharedProps>().props.site?.registration_open === false;
 
 function normaliseUsername(): void {
     form.username = form.username.toLowerCase().replace(/[^a-z0-9_.]/g, '');
@@ -42,7 +44,8 @@ async function register(): Promise<void> {
 
 <template>
     <AuthCard title="Create your account" subtitle="Free, adults only, and private by default.">
-        <form class="space-y-4" novalidate @submit.prevent="register">
+        <AlertBox v-if="registrationClosed" tone="info">New sign-ups are paused right now. Please check back later.</AlertBox>
+        <form v-else class="space-y-4" novalidate @submit.prevent="register">
             <div class="grid gap-4 sm:grid-cols-2">
                 <FormField label="First name" for="first_name" :error="submit.fieldErrors.first_name">
                     <input id="first_name" v-model.trim="form.first_name" class="input" autocomplete="given-name" maxlength="80" required />
@@ -62,6 +65,9 @@ async function register(): Promise<void> {
             </FormField>
             <FormField label="Email" for="reg-email" :error="submit.fieldErrors.email" hint="We'll send a verification link.">
                 <input id="reg-email" v-model.trim="form.email" type="email" class="input" autocomplete="email" maxlength="254" required />
+            </FormField>
+            <FormField label="Mobile number" for="reg-mobile" :error="submit.fieldErrors.mobile" hint="Nepali mobile, e.g. 98XXXXXXXX. Only staff see it.">
+                <input id="reg-mobile" v-model.trim="form.mobile" type="tel" class="input" autocomplete="tel" inputmode="tel" maxlength="20" required />
             </FormField>
             <FormField label="Password" for="reg-password" :error="submit.fieldErrors.password" hint="At least 12 characters. A passphrase works well.">
                 <PasswordInput id="reg-password" v-model="form.password" autocomplete="new-password" :invalid="!!submit.fieldErrors.password" />

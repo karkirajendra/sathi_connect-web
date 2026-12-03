@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CmsPageOverride from '../../components/cms/CmsPageOverride.vue';
 import InfoPage from '../../components/ui/InfoPage.vue';
 import PublicLayout from '../../layouts/PublicLayout.vue';
 
@@ -6,6 +7,7 @@ defineOptions({ layout: PublicLayout });
 </script>
 
 <template>
+    <CmsPageOverride slug="terms">
     <InfoPage title="Terms of use" intro="Short, plain rules for using the SathiConnect prototype." updated="December 2026">
         <h2>1. A student prototype</h2>
         <p>SathiConnect is a BCA final-year project. It is provided as-is, without guarantees of availability, accuracy or fitness for any purpose.</p>
@@ -32,4 +34,5 @@ defineOptions({ layout: PublicLayout });
         <h2>6. Changes</h2>
         <p>These terms may change as the project develops. Continued use after a change means you accept the updated terms.</p>
     </InfoPage>
+    </CmsPageOverride>
 </template>

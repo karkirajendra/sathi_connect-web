@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Services\User;
 
 use App\DTOs\Auth\RegisterUserData;
+use App\Exceptions\ApiException;
 use App\Models\User\Profile;
 use App\Models\User\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Cms\SiteSettingService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -16,10 +18,17 @@ use Illuminate\Support\Facades\DB;
  */
 final class UserRegistrationService
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly SiteSettingService $settings,
+    ) {}
 
     public function register(RegisterUserData $data): User
     {
+        if (! $this->settings->publicView()['registration_open']) {
+            throw ApiException::forbidden('New sign-ups are paused right now. Please try again later.', 'REGISTRATION_CLOSED');
+        }
+
         $user = DB::transaction(function () use ($data): User {
             $user = new User;
             $user->forceFill([
@@ -28,6 +37,7 @@ final class UserRegistrationService
                 'last_name' => $data->lastName,
                 'username' => $data->username,
                 'email' => $data->email,
+                'mobile' => $data->mobile,
                 'password' => $data->password,
                 'password_changed_at' => now(),
             ])->save();

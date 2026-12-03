@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DatePicker from '../ui/DatePicker.vue';
 import { onMounted, ref } from 'vue';
 import { RiAddLine, RiDeleteBinLine } from '@remixicon/vue';
 import AlertBox from '../ui/AlertBox.vue';
@@ -74,10 +75,10 @@ function rowError(index: number): string | undefined {
                 <li v-for="(row, index) in rows" :key="index" class="rounded-xl border border-stone-200 p-3">
                     <div class="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                         <label class="text-xs font-medium text-stone-600">From
-                            <input v-model="row.starts" type="datetime-local" class="input mt-1" required />
+                            <DatePicker v-model="row.starts" mode="datetime" class="mt-1" :clearable="false" />
                         </label>
                         <label class="text-xs font-medium text-stone-600">Until
-                            <input v-model="row.ends" type="datetime-local" class="input mt-1" required />
+                            <DatePicker v-model="row.ends" mode="datetime" class="mt-1" :clearable="false" />
                         </label>
                         <button type="button" class="btn btn-ghost text-rose-700" aria-label="Remove window" @click="rows.splice(index, 1)">
                             <RiDeleteBinLine class="size-4" aria-hidden="true" />

@@ -142,6 +142,28 @@ final class ActivityWorkflowTest extends TestCase
         $this->assertSame([$visible], array_column($this->getJson($this->userUrl('api/v1/user/activities?kind=trip&q=Shivapuri'))->json('data'), 'id'));
     }
 
+    public function test_discovery_filters_by_nearby_location_ids_and_sorts(): void
+    {
+        $budhanilkantha = Location::query()->where('slug', 'budhanilkantha-temple')->value('id');
+        $other = Location::query()->whereKeyNot($budhanilkantha)->value('id');
+        $cheap = $this->published(['title' => 'Cheap later', 'estimated_cost_minor' => 10_000, 'starts_at' => $this->ktm(4, 6), 'ends_at' => $this->ktm(4, 9)]);
+        $pricey = $this->published(['title' => 'Pricey sooner', 'estimated_cost_minor' => 90_000]);
+        $elsewhere = $this->published(['title' => 'Elsewhere', 'meeting_location_id' => $other, 'estimated_cost_minor' => null]);
+
+        $this->loginAs($this->member('viewer@example.test'));
+        $ids = fn (string $query): array => array_column($this->getJson($this->userUrl("api/v1/user/activities?{$query}"))->assertOk()->json('data'), 'id');
+
+        $this->assertEqualsCanonicalizing([$cheap, $pricey], $ids("location_ids[]={$budhanilkantha}"));
+        $this->assertEqualsCanonicalizing([$cheap, $pricey, $elsewhere], $ids("location_ids[]={$budhanilkantha}&location_ids[]={$other}"));
+        $this->assertSame([$cheap, $pricey, $elsewhere], $ids('sort=cost_low'), 'unknown cost sorts last');
+        $this->assertSame([$pricey, $cheap, $elsewhere], $ids('sort=cost_high'));
+        $this->assertSame($cheap, $ids('sort=soonest')[2]);
+        $this->assertSame([$elsewhere, $pricey, $cheap], $ids('sort=newest'));
+
+        $this->getJson($this->userUrl('api/v1/user/activities?sort=password'))->assertUnprocessable();
+        $this->getJson($this->userUrl('api/v1/user/activities?location_ids[]=abc'))->assertUnprocessable();
+    }
+
     public function test_join_accept_creates_membership_and_chat_access_once(): void
     {
         $id = $this->published();

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CmsPageOverride from '../../components/cms/CmsPageOverride.vue';
 import InfoPage from '../../components/ui/InfoPage.vue';
 import AlertBox from '../../components/ui/AlertBox.vue';
 import PublicLayout from '../../layouts/PublicLayout.vue';
@@ -7,6 +8,7 @@ defineOptions({ layout: PublicLayout });
 </script>
 
 <template>
+    <CmsPageOverride slug="safety">
     <InfoPage title="Safety guide" intro="SathiConnect connects people; it cannot guarantee anyone's behaviour. These habits keep plans safer.">
         <AlertBox tone="warning" class="mb-6">
             In an emergency in Nepal call <strong>Police 100</strong>, <strong>Ambulance 102</strong> or the
@@ -44,4 +46,5 @@ defineOptions({ layout: PublicLayout });
             <li>Match scores describe shared preferences only — never trustworthiness.</li>
         </ul>
     </InfoPage>
+    </CmsPageOverride>
 </template>

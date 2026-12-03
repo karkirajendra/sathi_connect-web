@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import DatePicker from '../../../components/ui/DatePicker.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, reactive, ref, watch } from 'vue';
 import { RiCarLine, RiChat3Line, RiFlagLine, RiGroupLine, RiInformationLine } from '@remixicon/vue';
 import RouteTimeline from '../../../components/ride/RouteTimeline.vue';
+import MapView, { type MapPoint } from '../../../components/map/MapView.vue';
 import ReportDialog from '../../../components/safety/ReportDialog.vue';
 import AlertBox from '../../../components/ui/AlertBox.vue';
 import Avatar from '../../../components/ui/Avatar.vue';
@@ -128,6 +130,15 @@ async function leave(): Promise<void> {
 
 const reportOpen = ref(false);
 const highlight = computed(() => ({ pickup: Number(queryParam('pickup')) || null, dropoff: Number(queryParam('dropoff')) || null }));
+
+const routePoints = computed<MapPoint[]>(() => stops.value.map((stop, index) => ({
+    id: stop.id,
+    lat: stop.location.latitude,
+    lng: stop.location.longitude,
+    label: `${index + 1}. ${stop.location.name}`,
+    tone: stop.id === highlight.value.pickup || stop.id === highlight.value.dropoff ? 'accent' as const : 'primary' as const,
+    selected: stop.id === highlight.value.pickup || stop.id === highlight.value.dropoff,
+})));
 </script>
 
 <template>
@@ -158,6 +169,7 @@ const highlight = computed(() => ({ pickup: Number(queryParam('pickup')) || null
 
                         <section class="card card-body">
                             <h2 class="section-title mb-4">Route</h2>
+                            <MapView :points="routePoints" route height="15rem" class="mb-4" aria-label="Ride route" />
                             <RouteTimeline :stops="stops" :pickup-id="highlight.pickup" :dropoff-id="highlight.dropoff" />
                             <p class="mt-4 flex items-start gap-1.5 text-xs text-stone-500">
                                 <RiInformationLine class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
@@ -235,10 +247,10 @@ const highlight = computed(() => ({ pickup: Number(queryParam('pickup')) || null
                                 </select>
                             </FormField>
                             <FormField label="Ready for pickup from" for="seat-from" :error="request.fieldErrors.requested_pickup_from">
-                                <input id="seat-from" v-model="seat.from" type="datetime-local" class="input" />
+                                <DatePicker id="seat-from" v-model="seat.from" mode="datetime" />
                             </FormField>
                             <FormField label="Until" for="seat-to" :error="request.fieldErrors.requested_pickup_to" hint="Window of at most 6 hours">
-                                <input id="seat-to" v-model="seat.to" type="datetime-local" class="input" :min="seat.from" />
+                                <DatePicker id="seat-to" v-model="seat.to" mode="datetime" :min="seat.from" />
                             </FormField>
                         </div>
                         <p v-if="pickupStop" class="text-xs text-stone-500">The driver expects to reach {{ pickupStop.location?.name }} around {{ formatDateTime(pickupStop.estimated_at) }}.</p>

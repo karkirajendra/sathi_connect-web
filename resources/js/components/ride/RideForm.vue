@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import DatePicker from '../ui/DatePicker.vue';
+import MapView, { type MapPoint } from '../map/MapView.vue';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { RiAddLine, RiDeleteBinLine } from '@remixicon/vue';
 import AlertBox from '../ui/AlertBox.vue';
@@ -55,6 +57,13 @@ function addStop(): void {
 }
 
 const usedLocations = computed(() => stops.value.map((s) => s.location_id).filter((id): id is number => id !== null));
+
+// Route preview (stops in order) on the OpenStreetMap view.
+const { locations: catalogLocations } = useCatalog();
+const routePoints = computed<MapPoint[]>(() => stops.value
+    .map((stop, index) => ({ stop, index, place: catalogLocations.value.find((l) => l.id === stop.location_id) }))
+    .filter((row) => row.place)
+    .map(({ index, place }) => ({ id: index, lat: place!.latitude, lng: place!.longitude, label: `${index + 1}. ${place!.name}`, tone: index === 0 ? 'accent' as const : 'primary' as const })));
 const stopPayload = () => stops.value.map((s) => ({ location_id: s.location_id, estimated_at: localInputToIso(s.at) }));
 const stopsChanged = () => JSON.stringify(stopPayload()) !== JSON.stringify(initialStops.map((s) => ({ location_id: s.location_id, estimated_at: localInputToIso(s.at) })));
 
@@ -148,13 +157,15 @@ async function save(): Promise<void> {
                             :disabled="routeLocked"
                             :exclude="usedLocations.filter((id) => id !== stop.location_id)"
                             :aria-label="`Stop ${index + 1} place`"
+                            with-map
                         />
-                        <input v-model="stop.at" type="datetime-local" class="input" :min="minTime" :disabled="routeLocked" :aria-label="`Stop ${index + 1} estimated time`" />
+                        <DatePicker v-model="stop.at" mode="datetime" :min="minTime" :disabled="routeLocked" :aria-label="`Stop ${index + 1} estimated time`" :clearable="false" />
                     </div>
                     <p v-if="submit.under(`stops.${index}`)" class="field-error">{{ submit.under(`stops.${index}`) }}</p>
                 </li>
             </ol>
             <p v-if="submit.fieldErrors.stops" class="field-error">{{ submit.fieldErrors.stops }}</p>
+            <MapView v-if="routePoints.length >= 2" :points="routePoints" route height="14rem" aria-label="Route preview" />
             <button v-if="!routeLocked" type="button" class="btn btn-secondary btn-sm" :disabled="stops.length >= 10" @click="addStop">
                 <RiAddLine class="size-4" aria-hidden="true" /> Add stop
             </button>

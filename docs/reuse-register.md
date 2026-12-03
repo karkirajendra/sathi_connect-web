@@ -56,3 +56,16 @@ Provenance of everything adapted from the consultancy codebases (blueprint §2.2
 - Served through Apache on the admin host via a domain-scoped Laravel route: deep links return the shell; `/admin-spa/*` assets 200; strict CSP with no inline scripts.
 - The real sign-in flow via Apache: wrong password → generic `AUTH_FAILED`; correct password → `mfa_challenge`; the API stays 401 until the second factor.
 - The portal host is unaffected.
+
+## Owner-requested website features (2026-12-03)
+
+The owner asked for the consultancy CMS module set and the consultancy `AppDatePicker` to be reused ("we can use all the cms from consultancy web and admin", "use app date picker in all the dates").
+
+| # | Source | Destination | What was reused | Modifications |
+|---|---|---|---|---|
+| R11 | `consultancy-admin/src/components/AppDatePicker.vue` @ `bdc54de6` | `sathi_connect-admin/src/components/AppDatePicker.vue` | Copied unchanged (Vuetify text field + `vue-flatpickr-component`, month/year modes, theme-aware calendar). Dependencies `flatpickr` and `vue-flatpickr-component` added with the same version ranges. | None. Used by the audit-log filters and every CMS date field. The web portal has its own Tailwind `components/ui/DatePicker.vue` on the same flatpickr engine (not copied). |
+| R12 | `consultancy-web` CMS modules (`app/Models/Cms/*`, `database/migrations/*_create_{pages,menus,menu_items,faqs,faq_categories,blogs,blog_categories,notices,news_and_updates,sliders,testimonials,popups,medias,enquiries}_table.php`) and `consultancy-admin/src/views/pages/cms/*` | `database/migrations/2026_12_03_120000_create_cms_tables.php`, `app/Models/Cms/*`, `app/Support/Cms/*`, `app/Services/Cms/*`, `sathi_connect-admin/src/views/pages/cms/**` | **Module set and field design only. No code copied.** | Rewritten for SathiConnect. `cms_` table prefix; blog and news share `cms_posts.type`; blog and FAQ categories share `cms_categories.scope`; CHECK constraints; explicit lengths; staff FKs null-on-delete. One registry-driven service, request and controller replaces the per-module copies. Rich text is sanitised server-side with HTMLPurifier (the source stored editor HTML unsanitised). Images are re-encoded to WebP (the source stored uploads as-is). Menu and button links are restricted to site paths or `https://`. Enquiry personal data is kept out of audit logs. Albums, careers, downloads, teams, services, partners and video gallery were not ported (no SathiConnect use). |
+
+**Considered and not reused:**
+- **CKEditor 4** (`FULL_EDITOR_TOOLBAR` in consultancy-admin). It is end-of-life, and its LTS needs a commercial licence. Replaced by Tiptap 3 (MIT), limited to formatting the website can render.
+- **`mews/purifier`**. The underlying `ezyang/htmlpurifier` (LGPL-2.1) is used directly with a strict allow-list in `App\Support\Cms\HtmlSanitizer`. It has no published config file, and external images are disabled.

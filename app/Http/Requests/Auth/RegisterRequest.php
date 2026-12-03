@@ -6,6 +6,7 @@ namespace App\Http\Requests\Auth;
 
 use App\DTOs\Auth\RegisterUserData;
 use App\Support\Auth\PasswordRules;
+use App\Support\Validation\PhoneNumber;
 use Illuminate\Validation\Rule;
 
 /** Public-user registration only (there is no admin registration route). */
@@ -20,6 +21,7 @@ final class RegisterRequest extends AuthRequest
             'last_name' => ['required', 'string', 'max:80'],
             'username' => ['required', 'string', 'min:3', 'max:50', 'regex:/^[a-z0-9_.]+$/', Rule::unique('users', 'username')],
             'email' => ['required', 'string', 'email:rfc', 'max:254', Rule::unique('users', 'email')],
+            'mobile' => PhoneNumber::rules(),
             'password' => PasswordRules::new(),
             'adult_confirmation' => ['accepted'],
         ];
@@ -31,6 +33,7 @@ final class RegisterRequest extends AuthRequest
         return [
             'adult_confirmation.accepted' => 'SathiConnect is for adults (18+) only.',
             'username.regex' => 'Use lowercase letters, numbers, dots and underscores only.',
+            'mobile.regex' => 'Enter a Nepali mobile number, e.g. 98XXXXXXXX.',
         ];
     }
 

@@ -58,4 +58,22 @@
     .prose-page h2 { @apply mt-8 mb-3 text-lg font-semibold text-stone-900; }
     .prose-page p { @apply mb-3 leading-7 text-stone-700; }
     .prose-page ul { @apply mb-3 list-disc space-y-1.5 pl-5 text-stone-700; }
+    .prose-page ol { @apply mb-3 list-decimal space-y-1.5 pl-5 text-stone-700; }
+    .prose-page h3 { @apply mt-6 mb-2 font-semibold text-stone-900; }
+    .prose-page h4 { @apply mt-4 mb-2 text-sm font-semibold uppercase tracking-wide text-stone-700; }
+    .prose-page a { @apply font-medium text-emerald-800 underline underline-offset-2 hover:text-emerald-950; }
+    .prose-page img { @apply my-4 h-auto max-w-full rounded-xl; }
+    .prose-page blockquote { @apply my-4 border-l-4 border-emerald-200 pl-4 italic text-stone-600; }
+    .prose-page pre { @apply my-4 overflow-x-auto rounded-lg bg-stone-100 p-3 text-sm; }
+    .prose-page hr { @apply my-6 border-stone-200; }
+    .prose-page table { @apply my-4 w-full border-collapse text-sm; }
+    .prose-page th, .prose-page td { @apply border border-stone-200 px-3 py-2 text-left; }
+    .prose-page > :last-child { @apply mb-0; }
 }
+
+/* flatpickr (DatePicker.vue) — match the portal's emerald theme. */
+.flatpickr-calendar { border-radius: 0.75rem; box-shadow: 0 10px 30px -10px rgb(28 25 23 / 0.25); font-family: inherit; }
+.flatpickr-day.selected, .flatpickr-day.selected:hover, .flatpickr-day.startRange, .flatpickr-day.endRange { background: #047857; border-color: #047857; }
+.flatpickr-day.today { border-color: #10b981; }
+.flatpickr-day:hover { background: #ecfdf5; border-color: #ecfdf5; }
+.flatpickr-months .flatpickr-month, .flatpickr-current-month .flatpickr-monthDropdown-months { font-weight: 600; }
