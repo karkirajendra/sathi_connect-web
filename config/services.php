@@ -35,4 +35,16 @@ return [
         ],
     ],
 
+    /*
+     * Browser push notifications (Web Push, VAPID). The private key signs
+     * requests to the browsers' push services; it lives in .env only.
+     * Push is off when either key is missing.
+     */
+    'webpush' => [
+        'public_key' => env('VAPID_PUBLIC_KEY'),
+        'private_key' => env('VAPID_PRIVATE_KEY'),
+        'subject' => env('VAPID_SUBJECT', 'mailto:support@example.com'),
+        'ttl' => (int) env('WEBPUSH_TTL', 3600),
+    ],
+
 ];

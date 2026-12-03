@@ -7,7 +7,7 @@
  * offline page. Page loads go to the network; if it is unreachable the
  * offline page is shown instead of the browser's error screen.
  */
-const VERSION = 'sathi-v2';
+const VERSION = 'sathi-v3';
 const SHELL = ['/offline.html', '/app-icons/icon-192.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -47,4 +47,43 @@ self.addEventListener('fetch', (event) => {
         );
     }
     // Everything else (API, storage, broadcasting) goes straight to the network.
+});
+
+/*
+ * Browser push: the payload is a short title, one line and a portal link
+ * (see app/Services/Push/PushNotificationService.php) — never message text.
+ * The same tag replaces an earlier notice for the same chat or plan.
+ */
+self.addEventListener('push', (event) => {
+    let data = {};
+    try {
+        data = event.data ? event.data.json() : {};
+    } catch {
+        data = {};
+    }
+    const url = typeof data.url === 'string' && data.url.startsWith('/') ? data.url : '/app/notifications';
+    event.waitUntil(self.registration.showNotification(data.title || 'SathiConnect', {
+        body: data.body || 'You have a new notification.',
+        icon: '/app-icons/icon-192.png',
+        badge: '/app-icons/icon-192.png',
+        tag: data.tag || undefined,
+        renotify: Boolean(data.tag),
+        data: { url },
+    }));
+});
+
+// Tapping a notification focuses an open SathiConnect tab (and navigates it) or opens a new one.
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const target = new URL(event.notification.data?.url || '/app/notifications', self.location.origin).href;
+    event.waitUntil((async () => {
+        const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        const existing = windows.find((client) => new URL(client.url).origin === self.location.origin);
+        if (existing) {
+            await existing.focus();
+            if ('navigate' in existing) return existing.navigate(target);
+            return undefined;
+        }
+        return self.clients.openWindow(target);
+    })());
 });

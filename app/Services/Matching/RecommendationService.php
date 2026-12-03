@@ -15,7 +15,6 @@ use App\Enums\Catalog\CategoryKind;
 use App\Enums\Matching\MatchingMode;
 use App\Enums\Social\ConnectionStatus;
 use App\Models\Activity\Activity;
-use App\Models\Catalog\Location;
 use App\Models\Matching\MatchingSetting;
 use App\Models\Ride\Ride;
 use App\Models\User\User;
@@ -223,25 +222,27 @@ final class RecommendationService
         $config = $this->configs->active(MatchingMode::Ride);
         $limit = $this->candidateLimit($config->thresholds);
         $ctx = $this->context($viewer);
-        $pickupLocation = Location::query()->find($search->pickupLocationId);
+        $pickupPoint = $search->pickupPoint;
 
         $candidates = $this->rides->candidates($viewer, $search)->limit($limit + 1)->get();
         $truncated = $candidates->count() > $limit;
 
-        $items = $candidates->take($limit)->map(function (Ride $ride) use ($ctx, $config, $search, $pickupLocation): ?array {
+        $items = $candidates->take($limit)->map(function (Ride $ride) use ($ctx, $config, $search, $pickupPoint): ?array {
             $route = $this->rides->routeMatch($ride, $search); // A4 hard filter
             if ($route === null) {
                 return null;
             }
-            $reasons = ['Stops in your direction: pickup before drop-off'];
+            $reasons = [$route['pickup_walk_m'] + $route['dropoff_walk_m'] === 0
+                ? 'Stops in your direction: pickup before drop-off'
+                : sprintf('Pickup %d min walk, drop-off %d min walk from your points', $route['pickup_walk_min'], $route['dropoff_walk_min'])];
             $pickupAt = CarbonImmutable::parse($route['estimated_pickup_at']);
 
             $timeScore = $this->time->proximity($pickupAt->getTimestamp(), $search->earliestPickup->getTimestamp(), $search->latestPickup->getTimestamp());
             $reasons[] = $timeScore >= 0.75 ? 'Pickup close to the middle of your time window' : 'Pickup within your time window';
 
             $location = null;
-            if ($ctx->hasLocation() && $pickupLocation !== null) {
-                $km = $this->geo->haversineKm($ctx->latitude, $ctx->longitude, (float) $pickupLocation->latitude, (float) $pickupLocation->longitude);
+            if ($ctx->hasLocation() && $pickupPoint !== null) {
+                $km = $this->geo->haversineKm($ctx->latitude, $ctx->longitude, $pickupPoint[0], $pickupPoint[1]);
                 $location = $this->geo->proximityScore($km, $ctx->radiusKm);
                 $reasons[] = $this->distanceReason($km, 'from your area to the pickup point');
             }

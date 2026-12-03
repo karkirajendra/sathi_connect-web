@@ -539,7 +539,7 @@ class DemoSeeder extends Seeder
             'passenger_seats' => $seats,
             'contribution_minor' => 0,
             'notes' => 'Free planned carpool. Public pickup points only.',
-        ]);
+        ] + self::rideOptions((int) $activity->id));
 
         foreach ($route as $position => $slug) {
             RideStop::query()->forceCreate([
@@ -689,5 +689,23 @@ class DemoSeeder extends Seeder
     private function eligibleUsers(): Collection
     {
         return $this->users->reject(fn (User $u, int $i): bool => in_array($i, self::NON_PARTICIPANTS, true));
+    }
+
+    /** Varied, fictional car details and preferences so search filters have something to show. */
+    private static function rideOptions(int $seed): array
+    {
+        $cars = [['Hyundai i20', 'White'], ['Suzuki Swift', 'Red'], ['Toyota Hiace', 'Silver'], ['Kia Picanto', 'Blue'], ['Tata Nexon', 'Grey']];
+        [$model, $colour] = $cars[$seed % count($cars)];
+
+        return [
+            'instant_booking' => $seed % 3 === 0,
+            'vehicle_model' => $model,
+            'vehicle_colour' => $colour,
+            'plate_suffix' => (string) (1000 + ($seed * 379) % 9000),
+            'smoking_allowed' => false,
+            'pets_allowed' => $seed % 4 === 1,
+            'luggage' => ['small', 'medium', 'large', 'small'][$seed % 4],
+            'quiet_ride' => $seed % 2 === 0,
+        ];
     }
 }

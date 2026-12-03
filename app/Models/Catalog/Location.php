@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Catalog;
 
 use App\Models\AdminUser\AdminUser;
+use App\Services\Matching\NearbyLocations;
 use Database\Factories\Catalog\LocationFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,6 +19,13 @@ class Location extends Model
     use HasFactory;
 
     protected $fillable = ['name', 'slug', 'district', 'latitude', 'longitude'];
+
+    /** Ride matching caches coordinates; any change (move, archive, new point) refreshes it. */
+    protected static function booted(): void
+    {
+        static::saved(static fn () => NearbyLocations::forget());
+        static::deleted(static fn () => NearbyLocations::forget());
+    }
 
     protected function casts(): array
     {

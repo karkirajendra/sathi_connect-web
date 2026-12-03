@@ -24,6 +24,16 @@ final class SchemaConstraints
         DB::statement(sprintf('ALTER TABLE `%s` ADD CONSTRAINT `%s` CHECK (%s)', $table, $name, $expression));
     }
 
+    /** Removes a CHECK constraint added by check() (for migration rollbacks). */
+    public static function drop(string $table, string $name): void
+    {
+        if (! self::supportsChecks()) {
+            return;
+        }
+
+        DB::statement(sprintf('ALTER TABLE `%s` DROP CHECK `%s`', $table, $name));
+    }
+
     /**
      * Builds `column IN ('a','b')`. Migrations pass literal lists so that an
      * old migration never changes when an application enum gains a case.

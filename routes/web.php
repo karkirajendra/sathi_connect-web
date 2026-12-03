@@ -93,6 +93,7 @@ Route::domain(Portal::User->host())->middleware('portal:user')->group(function (
     $page('/app/settings/availability', 'user/settings/Availability', 'member');
     $page('/app/settings/security', 'user/settings/Security', 'member');
     $page('/app/settings/privacy', 'user/settings/Privacy', 'member');
+    $page('/app/settings/notifications', 'user/settings/Notifications', 'member');
 
     // Messages (real-time chat page).
     Route::get('/app/messages', ChatPageController::class)->middleware('page:identity')->name('user.chat');

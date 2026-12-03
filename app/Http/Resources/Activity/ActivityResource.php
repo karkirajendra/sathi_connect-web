@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Activity;
 
+use App\Enums\Ride\Luggage;
 use App\Http\Resources\Catalog\CategoryResource;
 use App\Http\Resources\Catalog\InterestResource;
 use App\Http\Resources\Catalog\LocationResource;
@@ -74,6 +75,15 @@ final class ActivityResource extends JsonResource
                 'seats_available' => $spots,
                 'contribution_minor' => (int) $ride->contribution_minor,
                 'notes' => $ride->notes,
+                'instant_booking' => (bool) $ride->instant_booking,
+                'vehicle_model' => $ride->vehicle_model,
+                'vehicle_colour' => $ride->vehicle_colour,
+                // Plate digits help passengers find the right car; only the driver and confirmed passengers see them.
+                'plate_suffix' => $this->canSeePlate() ? $ride->plate_suffix : null,
+                'smoking_allowed' => (bool) $ride->smoking_allowed,
+                'pets_allowed' => (bool) $ride->pets_allowed,
+                'luggage' => ($ride->luggage ?? Luggage::Small)->value,
+                'quiet_ride' => (bool) $ride->quiet_ride,
                 'stops' => RideStopResource::collection($ride->stops),
             ] : null,
             'published_at' => $this->published_at?->toIso8601ZuluString(),
@@ -81,5 +91,12 @@ final class ActivityResource extends JsonResource
             'completed_at' => $this->completed_at?->toIso8601ZuluString(),
             'viewer' => $this->viewer,
         ];
+    }
+
+    private function canSeePlate(): bool
+    {
+        $viewer = is_array($this->viewer ?? null) ? $this->viewer : [];
+
+        return ($viewer['role'] ?? null) === 'host' || ($viewer['membership'] ?? null) === 'active';
     }
 }

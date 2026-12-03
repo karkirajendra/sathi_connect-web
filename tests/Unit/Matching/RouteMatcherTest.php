@@ -53,4 +53,53 @@ final class RouteMatcherTest extends TestCase
         $this->assertSame(101, $result['pickup']['id']);
         $this->assertSame(103, $result['dropoff']['id']);
     }
+
+    /** Route locations 1→2→3→4; "near" maps location id → walking metres. */
+    private function pair(array $pickupNear, array $dropoffNear, string $from = '08:00', string $to = '09:00', ?string $preferred = null): array
+    {
+        $at = fn (string $hm) => CarbonImmutable::parse("2026-12-05T{$hm}:00Z");
+
+        return (new RouteMatcher)->bestPair($this->stops(), $pickupNear, $dropoffNear, $at($from), $at($to), $preferred ? $at($preferred) : null);
+    }
+
+    public function test_best_pair_prefers_the_shortest_walk_in_route_order(): void
+    {
+        // Pickup could be at 1 (600 m) or 2 (100 m); dropoff at 3 (900 m) or 4 (0 m).
+        $r = $this->pair([1 => 600, 2 => 100], [3 => 900, 4 => 0], '08:00', '09:00', '08:10');
+        $this->assertTrue($r['eligible']);
+        $this->assertSame(2, $r['pickup']['location_id']);
+        $this->assertSame(4, $r['dropoff']['location_id']);
+        $this->assertSame('nearby_route_match', $r['reason']);
+    }
+
+    public function test_best_pair_never_drops_off_before_pickup(): void
+    {
+        // Only nearby pickup is at the end, only dropoff at the start: wrong direction.
+        $this->assertSame('wrong_direction', $this->pair([4 => 0], [1 => 0])['reason']);
+        // A stop near both ends cannot be pickup and dropoff at once.
+        $this->assertFalse($this->pair([2 => 0], [2 => 0])['eligible']);
+    }
+
+    public function test_best_pair_explains_why_nothing_matched(): void
+    {
+        $this->assertSame('pickup_not_on_route', $this->pair([], [4 => 0])['reason']);
+        $this->assertSame('dropoff_not_on_route', $this->pair([1 => 0], [])['reason']);
+        $this->assertSame('pickup_time_outside_window', $this->pair([1 => 0], [4 => 0], '08:05', '08:09')['reason']);
+        $this->assertSame('invalid_window', $this->pair([1 => 0], [4 => 0], '09:00', '08:00')['reason']);
+    }
+
+    public function test_best_pair_trades_walking_against_waiting(): void
+    {
+        // Same walk at stop 1 and 2; the one closer to the preferred time wins.
+        $this->assertSame(2, $this->pair([1 => 200, 2 => 200], [4 => 0], '08:00', '09:00', '08:10')['pickup']['location_id']);
+        $this->assertSame(1, $this->pair([1 => 200, 2 => 200], [4 => 0], '08:00', '09:00', '08:00')['pickup']['location_id']);
+    }
+
+    public function test_match_percent_is_bounded(): void
+    {
+        $this->assertSame(100, RouteMatcher::matchPercent(0, 0, 0, 1.5, 60));
+        $worst = RouteMatcher::matchPercent(1500, 1500, 60, 1.5, 60);
+        $this->assertGreaterThanOrEqual(0, $worst);
+        $this->assertLessThan(20, $worst);
+    }
 }

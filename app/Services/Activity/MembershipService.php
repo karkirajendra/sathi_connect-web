@@ -97,16 +97,36 @@ final class MembershipService
             return $reservation;
         });
 
-        $this->notifyHost('seat_requested', $ride->activity()->firstOrFail());
+        $activity = $ride->activity()->firstOrFail();
+
+        // Instant booking: the driver pre-approved anyone eligible. Run the same
+        // accept path (seat count, route, blocks, experience — all under locks);
+        // if any rule fails the request simply stays pending for the driver.
+        if ((bool) $ride->fresh()?->instant_booking) {
+            $host = User::query()->find($activity->host_user_id);
+            $request = JoinRequest::query()->find($reservation->join_request_id);
+            if ($host !== null && $request !== null) {
+                try {
+                    $this->accept($host, $activity, $request, automatic: true);
+                    $this->notifyHost('seat_booked', $activity);
+
+                    return $reservation->refresh();
+                } catch (ApiException) {
+                    // fall through to the normal request
+                }
+            }
+        }
+
+        $this->notifyHost('seat_requested', $activity);
 
         return $reservation;
     }
 
     // ---------------------------------------------------------- decisions
 
-    public function accept(User $host, Activity $activity, JoinRequest $request): JoinRequest
+    public function accept(User $host, Activity $activity, JoinRequest $request, bool $automatic = false): JoinRequest
     {
-        $accepted = Tx::run(function () use ($host, $activity, $request): JoinRequest {
+        $accepted = Tx::run(function () use ($host, $activity, $request, $automatic): JoinRequest {
             [$activity, $ride] = $this->locks->lock((int) $activity->id, [(int) $host->id, (int) $request->requester_user_id]);
             $this->rules->assertHost($host, $activity);
             $this->rules->assertStatus($activity, ActivityStatus::Published);
@@ -145,7 +165,7 @@ final class MembershipService
             $reservation?->forceFill(['status' => ReservationStatus::Confirmed, 'confirmed_at' => now(), 'cancelled_at' => null])->save();
             $this->activateMember($activity, (int) $requester->id);
             $this->groups->addMember($activity, (int) $requester->id);
-            $this->audit->record('activity.request.accepted', $host, $request);
+            $this->audit->record($automatic ? 'activity.request.instant_booked' : 'activity.request.accepted', $host, $request);
 
             return $request;
         });

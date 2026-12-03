@@ -12,6 +12,7 @@ export interface NotificationView {
 const activityText: Record<string, string> = {
     join_requested: 'New request to join',
     seat_requested: 'New seat request for',
+    seat_booked: 'Seat instantly booked on',
     member_left: 'A member left',
     request_accepted: 'Your request was accepted:',
     request_rejected: 'Your request was declined:',

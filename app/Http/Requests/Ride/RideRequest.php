@@ -6,6 +6,7 @@ namespace App\Http\Requests\Ride;
 
 use App\DTOs\Ride\RideData;
 use App\Enums\Catalog\CategoryKind;
+use App\Enums\Ride\Luggage;
 use App\Enums\Ride\VehicleType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -35,6 +36,14 @@ final class RideRequest extends FormRequest
             'passenger_seats' => [$req, 'integer', 'min:1', 'max:6'],
             'contribution_minor' => ['sometimes', 'integer', 'in:0'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:300'],
+            'instant_booking' => ['sometimes', 'boolean'],
+            'vehicle_model' => ['sometimes', 'nullable', 'string', 'max:60'],
+            'vehicle_colour' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'plate_suffix' => ['sometimes', 'nullable', 'string', 'regex:/^[0-9]{2,4}$/'],
+            'smoking_allowed' => ['sometimes', 'boolean'],
+            'pets_allowed' => ['sometimes', 'boolean'],
+            'luggage' => ['sometimes', Rule::enum(Luggage::class)],
+            'quiet_ride' => ['sometimes', 'boolean'],
             'stops' => [$req, 'array', 'min:2', 'max:10'],
             'stops.*.location_id' => ['required', 'integer', 'distinct', Rule::exists('locations', 'id')->where('is_active', true)],
             'stops.*.estimated_at' => ['required', 'date', 'after:now', 'before:+1 year'],
@@ -47,6 +56,7 @@ final class RideRequest extends FormRequest
         return [
             'contribution_minor.in' => 'Rides are free planned carpools; cost sharing is not enabled.',
             'stops.*.location_id.distinct' => 'A route cannot visit the same stop twice.',
+            'plate_suffix.regex' => 'Enter only the last 2–4 digits of the number plate.',
         ];
     }
 

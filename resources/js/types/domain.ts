@@ -93,6 +93,26 @@ export interface Match {
     components: Record<string, number | null>;
 }
 
+export type Luggage = 'none' | 'small' | 'medium' | 'large';
+
+export interface RouteMatch {
+    pickup_ride_stop_id: number;
+    dropoff_ride_stop_id: number;
+    pickup_location_id?: number;
+    dropoff_location_id?: number;
+    pickup_name?: string | null;
+    dropoff_name?: string | null;
+    estimated_pickup_at: string;
+    estimated_dropoff_at?: string;
+    pickup_walk_m?: number;
+    dropoff_walk_m?: number;
+    pickup_walk_min?: number;
+    dropoff_walk_min?: number;
+    time_offset_min?: number;
+    match_percent?: number;
+    reason: string;
+}
+
 export interface RideStop { id: number; position: number; estimated_at: string; location: Location }
 
 export interface Viewer {
@@ -127,6 +147,15 @@ export interface Activity {
         seats_available: number;
         contribution_minor: number;
         notes: string | null;
+        instant_booking: boolean;
+        vehicle_model: string | null;
+        vehicle_colour: string | null;
+        /** Last plate digits: only sent to the driver and confirmed passengers. */
+        plate_suffix: string | null;
+        smoking_allowed: boolean;
+        pets_allowed: boolean;
+        luggage: Luggage;
+        quiet_ride: boolean;
         stops: RideStop[];
     } | null;
     published_at: string | null;
@@ -134,7 +163,7 @@ export interface Activity {
     completed_at: string | null;
     viewer: Viewer | null;
     match?: Match;
-    route_match?: { pickup_ride_stop_id: number; dropoff_ride_stop_id: number; estimated_pickup_at: string; reason: string };
+    route_match?: RouteMatch;
 }
 
 export interface Member {

@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\Geo\PlaceSearchController;
 use App\Http\Controllers\Api\V1\Identity\IdentityVerificationController;
 use App\Http\Controllers\Api\V1\Matching\RecommendationController;
 use App\Http\Controllers\Api\V1\Notification\NotificationController;
+use App\Http\Controllers\Api\V1\Push\PushSubscriptionController;
 use App\Http\Controllers\Api\V1\Ride\ReservationController;
 use App\Http\Controllers\Api\V1\Ride\RideController;
 use App\Http\Controllers\Api\V1\Safety\SafetyController;
@@ -130,6 +131,15 @@ Route::middleware(['portal.auth', 'portal.verified'])->group(function (): void {
             Route::post('messages', [ConversationController::class, 'send'])->middleware(['user.identity', 'throttle:messages'])->name('messages.store');
             Route::post('read', [ConversationController::class, 'read'])->name('read');
             Route::delete('messages/{message}', [ConversationController::class, 'destroy'])->whereNumber('message')->name('messages.destroy');
+        });
+
+        // Browser push notifications for this member's browsers/devices (opt-in per browser).
+        Route::prefix('push')->name('push.')->group(function (): void {
+            Route::get('/', [PushSubscriptionController::class, 'show'])->name('show');
+            Route::post('subscriptions', [PushSubscriptionController::class, 'store'])->middleware('throttle:push')->name('subscriptions.store');
+            Route::post('subscriptions/remove', [PushSubscriptionController::class, 'destroy'])->name('subscriptions.destroy');
+            Route::delete('devices/{device}', [PushSubscriptionController::class, 'destroyDevice'])->whereNumber('device')->name('devices.destroy');
+            Route::post('test', [PushSubscriptionController::class, 'test'])->middleware('throttle:push')->name('test');
         });
 
         // Phase 7 — reports and reviews (blueprint §22.1).

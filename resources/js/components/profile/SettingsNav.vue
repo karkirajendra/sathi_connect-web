@@ -6,6 +6,7 @@ const items = [
     { href: '/app/settings/profile', label: 'Profile' },
     { href: '/app/settings/availability', label: 'Availability' },
     { href: '/app/settings/security', label: 'Security' },
+    { href: '/app/settings/notifications', label: 'Notifications' },
     { href: '/app/settings/privacy', label: 'Privacy' },
 ];
 </script>

@@ -2,7 +2,8 @@
 import DatePicker from '../../../components/ui/DatePicker.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, defineAsyncComponent, reactive, ref, watch } from 'vue';
-import { RiCarLine, RiChat3Line, RiFlagLine, RiGroupLine, RiInformationLine } from '@remixicon/vue';
+import { RiCarLine, RiChat3Line, RiFlagLine, RiFlashlightLine, RiGroupLine, RiInformationLine } from '@remixicon/vue';
+import RideOptionBadges from '../../../components/ride/RideOptionBadges.vue';
 import RouteTimeline from '../../../components/ride/RouteTimeline.vue';
 import type { MapPoint } from '../../../components/map/MapView.vue';
 import ReportDialog from '../../../components/safety/ReportDialog.vue';
@@ -51,6 +52,12 @@ const pendingRequest = computed(() => viewer.value?.request?.status === 'pending
 const started = computed(() => ride.value ? new Date(ride.value.starts_at) <= new Date() : false);
 const canRequest = computed(() => ride.value?.status === 'published' && !isHost.value && !isMember.value && !pendingRequest.value
     && viewer.value?.membership !== 'removed' && !started.value);
+const car = computed(() => {
+    const r = ride.value?.ride;
+    if (!r) return null;
+    const name = [r.vehicle_colour, r.vehicle_model].filter(Boolean).join(' ');
+    return name || null;
+});
 const passengers = computed(() => members.value.filter((m) => m.status === 'active' && m.role === 'participant'));
 
 // Calendar entry for the driver and passengers (built in the browser; see utils/calendar.ts).
@@ -104,7 +111,7 @@ function openSeatRequest(): void {
 }
 
 async function requestSeat(): Promise<void> {
-    const created = await request.run(() => api.post(`${USER}/rides/${props.id}/requests`, {
+    const created = await request.run(() => api.post<{ data: { status: string } }>(`${USER}/rides/${props.id}/requests`, {
         pickup_ride_stop_id: seat.pickup,
         dropoff_ride_stop_id: seat.dropoff,
         requested_pickup_from: localInputToIso(seat.from),
@@ -113,6 +120,11 @@ async function requestSeat(): Promise<void> {
     }));
     if (created) {
         seatOpen.value = false;
+        if (created.data?.status === 'confirmed') {
+            toast.success("You're booked! The ride chat is now open.");
+            await reload();
+            return;
+        }
         toast.success('Seat requested. The driver will be notified.');
         await reload();
         justSent.value = true;
@@ -188,6 +200,7 @@ const routePoints = computed<MapPoint[]>(() => stops.value.map((stop, index) => 
                                 <RiGroupLine class="size-4 text-stone-400" aria-hidden="true" />
                                 {{ ride.ride.seats_available }} of {{ ride.ride.passenger_seats }} seats available
                             </p>
+                            <RideOptionBadges :ride="ride.ride" size="md" class="mt-4" />
                         </header>
 
                         <AlertBox v-if="ride.status === 'cancelled'" tone="error">This ride was cancelled.</AlertBox>
@@ -228,6 +241,14 @@ const routePoints = computed<MapPoint[]>(() => stops.value.map((stop, index) => 
                                     <Link :href="`/app/people/${ride.host.id}`" class="block truncate font-semibold text-stone-900 hover:text-emerald-800">{{ ride.host.display_name }}</Link>
                                 </div>
                             </div>
+                            <div v-if="car || ride.ride.plate_suffix" class="mt-4 flex items-center gap-3 rounded-xl bg-stone-50 px-3 py-2.5">
+                                <RiCarLine class="size-5 shrink-0 text-stone-400" aria-hidden="true" />
+                                <div class="min-w-0 flex-1 text-sm">
+                                    <p class="truncate font-medium text-stone-900">{{ car ?? labelize(ride.ride.vehicle_type) }}</p>
+                                    <p v-if="ride.ride.plate_suffix" class="text-xs text-stone-500">Plate ends in <span class="font-mono font-semibold tracking-wider text-stone-800">{{ ride.ride.plate_suffix }}</span></p>
+                                    <p v-else-if="!isHost && !isMember" class="text-xs text-stone-500">Plate shown once your seat is confirmed</p>
+                                </div>
+                            </div>
                             <div class="mt-5 space-y-2">
                                 <template v-if="isHost">
                                     <Link :href="`/app/rides/${props.id}/manage`" class="btn btn-primary w-full">Seat requests</Link>
@@ -235,8 +256,12 @@ const routePoints = computed<MapPoint[]>(() => stops.value.map((stop, index) => 
                                 </template>
                                 <template v-else>
                                     <button v-if="canRequest" type="button" class="btn btn-primary w-full" :disabled="ride.is_full" @click="openSeatRequest">
-                                        {{ ride.is_full ? 'No seats left' : 'Request a seat' }}
+                                        <RiFlashlightLine v-if="ride.ride.instant_booking && !ride.is_full" class="size-4" aria-hidden="true" />
+                                        {{ ride.is_full ? 'No seats left' : ride.ride.instant_booking ? 'Book a seat' : 'Request a seat' }}
                                     </button>
+                                    <p v-if="canRequest && !ride.is_full" class="text-center text-xs text-stone-500">
+                                        {{ ride.ride.instant_booking ? 'Instant booking — confirmed straight away if the route and time fit.' : 'The driver reviews each request.' }}
+                                    </p>
                                     <RequestTracker v-else-if="pendingRequest" decider="driver" :just-sent="justSent" :busy="busy" @withdraw="withdraw" />
                                     <AlertBox v-else-if="viewer?.membership === 'removed'" tone="warning">The driver removed you from this ride.</AlertBox>
                                     <AlertBox v-else-if="viewer?.request?.status === 'rejected'" tone="info">The driver declined your request.</AlertBox>
@@ -261,7 +286,7 @@ const routePoints = computed<MapPoint[]>(() => stops.value.map((stop, index) => 
                     </aside>
                 </div>
 
-                <Modal :open="seatOpen" title="Request a seat" @close="seatOpen = false">
+                <Modal :open="seatOpen" :title="ride.ride.instant_booking ? 'Book a seat' : 'Request a seat'" @close="seatOpen = false">
                     <form id="seat-form" class="space-y-4" @submit.prevent="requestSeat">
                         <div class="grid gap-4 sm:grid-cols-2">
                             <FormField label="Get on at" for="seat-pickup" :error="request.fieldErrors.pickup_ride_stop_id">
@@ -290,7 +315,7 @@ const routePoints = computed<MapPoint[]>(() => stops.value.map((stop, index) => 
                     <template #footer>
                         <button type="button" class="btn btn-secondary" @click="seatOpen = false">Cancel</button>
                         <button type="submit" form="seat-form" class="btn btn-primary" :disabled="request.busy.value || !seat.pickup || !seat.dropoff">
-                            {{ request.busy.value ? 'Sending…' : 'Request seat' }}
+                            {{ request.busy.value ? 'Sending…' : ride.ride.instant_booking ? 'Book now' : 'Request seat' }}
                         </button>
                     </template>
                 </Modal>

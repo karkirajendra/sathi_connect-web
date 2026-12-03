@@ -26,7 +26,7 @@ final class MigrationCycleTest extends TestCase
         'expenses', 'expense_shares', 'settlements',
         'identity_verifications', 'identity_verification_files', 'site_settings',
         'cms_pages', 'cms_categories', 'cms_posts', 'cms_faqs', 'cms_notices', 'cms_sliders', 'cms_testimonials', 'cms_popups',
-        'cms_menus', 'cms_menu_items', 'cms_media', 'cms_enquiries',
+        'cms_menus', 'cms_menu_items', 'cms_media', 'cms_enquiries', 'push_subscriptions',
     ];
 
     public function test_fresh_migrate_full_rollback_and_remigrate_on_mysql(): void
@@ -49,6 +49,8 @@ final class MigrationCycleTest extends TestCase
             $this->assertFalse(Schema::hasTable($table), "Rollback left table {$table}");
         }
         $this->assertFalse(Schema::hasColumn('users', 'identity_verified_at'));
+        $this->assertFalse(Schema::hasTable('push_subscriptions'));
+        $this->assertFalse(Schema::hasColumn('rides', 'instant_booking'));
         $this->assertTrue(Schema::hasTable('expenses'));
         $this->assertSame(0, Artisan::call('migrate', ['--force' => true]));
         $this->assertTablesExist();

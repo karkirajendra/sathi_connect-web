@@ -5,6 +5,7 @@ import { RiCheckDoubleLine, RiCloseLine, RiNotification3Line } from '@remixicon/
 import { notificationService } from '../../services/notificationService';
 import type { UserNotification } from '../../types/notification';
 import { describeNotification } from '../../utils/notifications';
+import { usePush } from '../../composables/usePush';
 
 const root = ref<HTMLElement | null>(null);
 const open = ref(false);
@@ -38,9 +39,19 @@ async function refresh() {
     }
 }
 
+const push = usePush({ lazy: true });
+const pushHidden = ref(localStorage.getItem('sathi:push-prompt-hidden') === '1');
+function hidePushPrompt(): void {
+    pushHidden.value = true;
+    localStorage.setItem('sathi:push-prompt-hidden', '1');
+}
+
 async function toggle() {
     open.value = !open.value;
-    if (open.value) await refresh();
+    if (open.value) {
+        if (!push.loaded.value && !pushHidden.value) void push.refresh();
+        await refresh();
+    }
 }
 
 function timeLabel(value: string) {
@@ -134,6 +145,13 @@ onBeforeUnmount(() => {
                 </div>
             </header>
 
+            <div v-if="!pushHidden && push.canEnable.value" class="mx-3 mt-3 flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs text-emerald-900">
+                <span class="min-w-0 flex-1">Get these on this device, even when SathiConnect is closed.</span>
+                <button type="button" class="btn btn-primary btn-sm shrink-0" :disabled="push.busy.value" @click="push.enable().catch(() => undefined)">Turn on</button>
+                <button type="button" class="grid size-6 shrink-0 place-items-center rounded-full text-emerald-800 hover:bg-emerald-100" aria-label="Don't ask again" @click="hidePushPrompt">
+                    <RiCloseLine class="size-3.5" aria-hidden="true" />
+                </button>
+            </div>
             <p v-if="error" class="mx-3 mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800" role="alert">{{ error }}</p>
             <div class="max-h-[min(28rem,70vh)] overflow-y-auto p-2">
                 <p v-if="loading && !notifications.length" class="px-4 py-8 text-center text-xs text-stone-500" role="status">Loading notifications…</p>

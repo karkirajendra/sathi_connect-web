@@ -69,7 +69,7 @@ final class RideService
                 'passenger_seats' => $data->passengerSeats,
                 'contribution_minor' => 0,
                 'notes' => $data->notes,
-            ]);
+            ] + $data->options);
             $this->writeStops($ride, $data->stops);
 
             $this->audit->record('ride.created', $host, $activity);
@@ -100,6 +100,7 @@ final class RideService
             if ($data->notesPresent) {
                 $rideFields['notes'] = $data->notes;
             }
+            $rideFields += $data->options;
 
             if (isset($rideFields['passenger_seats'])) {
                 if ((int) $rideFields['passenger_seats'] < $this->rules->confirmedSeatCount($ride)) {

@@ -60,10 +60,10 @@ final class RideSharingTest extends TestCase
     }
 
     /** @return array{0: int, 1: int, 2: array<string, int>} ride id, activity id, stop ids by letter */
-    private function publishedRide(int $seats = 2): array
+    private function publishedRide(int $seats = 2, array $options = []): array
     {
         $this->loginAs($this->driver);
-        $response = $this->postJson($this->userUrl('api/v1/user/rides'), $this->ridePayload($seats))->assertCreated();
+        $response = $this->postJson($this->userUrl('api/v1/user/rides'), $options + $this->ridePayload($seats))->assertCreated();
         $activityId = $response->json('data.id');
         $this->postJson($this->userUrl("api/v1/user/activities/{$activityId}/publish"))->assertOk();
 
@@ -242,5 +242,82 @@ final class RideSharingTest extends TestCase
         $this->getJson($this->userUrl("api/v1/user/rides/{$rideId}/reservations"))->assertNotFound();
         $this->assertNotNull(Ride::query()->find($rideId));
         $this->assertSame('draft', Activity::query()->findOrFail(Ride::query()->findOrFail($rideId)->activity_id)->status->value);
+    }
+
+    public function test_search_by_nearby_point_returns_walking_distance_and_match_score(): void
+    {
+        [$rideId] = $this->publishedRide();
+        $this->loginAs($this->member('near@example.test'));
+        $query = fn (array $extra) => $this->getJson($this->userUrl('api/v1/user/rides?'.http_build_query($extra + [
+            // ~350 m north of Tinkune, exactly at Ratna Park.
+            'pickup_lat' => 27.6900, 'pickup_lng' => 85.3487,
+            'dropoff_lat' => 27.7061, 'dropoff_lng' => 85.3150,
+            'earliest_pickup' => $this->ktm(2, 8, 30), 'latest_pickup' => $this->ktm(2, 9),
+        ])))->assertOk();
+
+        $match = $query([])->assertJsonCount(1, 'data')->json('data.0');
+        $this->assertSame($rideId, $match['ride']['id']);
+        $this->assertSame('nearby_route_match', $match['route_match']['reason']);
+        $this->assertSame($this->loc['B'], $match['route_match']['pickup_location_id']);
+        $this->assertSame($this->loc['D'], $match['route_match']['dropoff_location_id']);
+        $this->assertGreaterThan(200, $match['route_match']['pickup_walk_m']);
+        $this->assertLessThan(800, $match['route_match']['pickup_walk_m']);
+        $this->assertSame(0, $match['route_match']['dropoff_walk_m']);
+        $this->assertGreaterThan(0, $match['route_match']['match_percent']);
+        $this->assertLessThan(100, $match['route_match']['match_percent']);
+
+        $query(['radius_km' => 0.2])->assertJsonCount(0, 'data'); // too far to walk with a tight radius
+    }
+
+    public function test_search_filters_on_ride_preferences(): void
+    {
+        $this->publishedRide(2, ['instant_booking' => true, 'pets_allowed' => false, 'smoking_allowed' => false, 'luggage' => 'small', 'quiet_ride' => true]);
+        $this->loginAs($this->member('filters@example.test'));
+        $count = fn (array $filters) => count($this->getJson($this->userUrl('api/v1/user/rides?'.http_build_query($filters + [
+            'pickup_location_id' => $this->loc['B'], 'dropoff_location_id' => $this->loc['D'],
+            'earliest_pickup' => $this->ktm(2, 7), 'latest_pickup' => $this->ktm(2, 10),
+        ])))->assertOk()->json('data'));
+
+        $this->assertSame(1, $count(['instant' => 1, 'no_smoking' => 1, 'quiet' => 1, 'luggage' => 'small']));
+        $this->assertSame(0, $count(['pets' => 1]));
+        $this->assertSame(0, $count(['luggage' => 'large']));
+        $this->getJson($this->userUrl('api/v1/user/rides?'.http_build_query(['pickup_location_id' => $this->loc['B'], 'dropoff_location_id' => $this->loc['B']])))
+            ->assertJsonValidationErrors('dropoff_location_id');
+    }
+
+    public function test_plate_digits_are_only_shown_to_driver_and_confirmed_passengers(): void
+    {
+        [$rideId, $activityId, $s] = $this->publishedRide(2, ['vehicle_model' => 'Hyundai i20', 'vehicle_colour' => 'White', 'plate_suffix' => '4821']);
+        $this->getJson($this->userUrl("api/v1/user/rides/{$rideId}"))->assertJsonPath('data.ride.plate_suffix', '4821');
+
+        $passenger = $this->member('plate@example.test');
+        $this->loginAs($passenger);
+        $this->getJson($this->userUrl("api/v1/user/rides/{$rideId}"))
+            ->assertJsonPath('data.ride.vehicle_model', 'Hyundai i20')
+            ->assertJsonPath('data.ride.plate_suffix', null);
+
+        $requestId = $this->seatRequest($passenger, $rideId, $s['B'], $s['D'])->assertCreated()->json('data.join_request_id');
+        $this->loginAs($this->driver);
+        $this->postJson($this->userUrl("api/v1/user/activities/{$activityId}/requests/{$requestId}/accept"))->assertOk();
+
+        $this->loginAs($passenger);
+        $this->getJson($this->userUrl("api/v1/user/rides/{$rideId}"))->assertJsonPath('data.ride.plate_suffix', '4821');
+
+        $this->loginAs($this->driver);
+        $this->postJson($this->userUrl('api/v1/user/rides'), $this->ridePayload(2, ['plate_suffix' => 'BA 1']))->assertJsonValidationErrors('plate_suffix');
+    }
+
+    public function test_instant_booking_confirms_the_seat_without_the_driver(): void
+    {
+        [$rideId, $activityId, $s] = $this->publishedRide(1, ['instant_booking' => true]);
+        $passenger = $this->member('instant@example.test');
+
+        $this->seatRequest($passenger, $rideId, $s['B'], $s['D'])->assertCreated()->assertJsonPath('data.status', 'confirmed');
+        $this->assertSame(1, DB::table('activity_members')->where('activity_id', $activityId)->where('user_id', $passenger->id)->where('status', 'active')->count());
+        $this->assertTrue(DB::table('audit_logs')->where('action', 'activity.request.instant_booked')->exists());
+
+        // Ride now full: the next instant request is refused outright, never left over-booked.
+        $this->seatRequest($this->member('late@example.test'), $rideId, $s['B'], $s['D'])->assertStatus(409);
+        $this->assertSame(1, DB::table('ride_reservations')->where('ride_id', $rideId)->where('status', 'confirmed')->count());
     }
 }

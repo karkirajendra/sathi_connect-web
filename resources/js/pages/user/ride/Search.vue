@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import DatePicker from '../../../components/ui/DatePicker.vue';
 import { Head, Link } from '@inertiajs/vue3';
-import { computed, reactive, ref } from 'vue';
-import { RiArrowLeftRightLine, RiRoadMapLine, RiSparkling2Line } from '@remixicon/vue';
-import ActivityCard from '../../../components/activity/ActivityCard.vue';
+import { computed, onMounted, reactive, ref } from 'vue';
+import { RiArrowLeftRightLine, RiFlashlightLine, RiHeadphoneLine, RiProhibitedLine, RiRoadMapLine, RiBearSmileLine, RiSuitcase2Line, RiWalkLine } from '@remixicon/vue';
+import RideResultCard from '../../../components/ride/RideResultCard.vue';
 import AlertBox from '../../../components/ui/AlertBox.vue';
 import FormField from '../../../components/ui/FormField.vue';
 import LocationSelect from '../../../components/ui/LocationSelect.vue';
@@ -14,6 +14,7 @@ import UserLayout from '../../../layouts/UserLayout.vue';
 import { api, ApiError, errorMessage, USER, type Paginated } from '../../../services/api';
 import type { Activity } from '../../../types/domain';
 import { isoToLocalInput, localInputToIso } from '../../../utils/format';
+import { queryParam } from '../../../utils/navigation';
 
 defineOptions({ layout: UserLayout });
 
@@ -25,8 +26,37 @@ const form = reactive({
     earliest: isoToLocalInput(now.toISOString()),
     latest: isoToLocalInput(inAWeek.toISOString()),
     seats: 1,
-    ranked: false,
+    radius: 1.5,
+    sort: 'best' as Sort,
+    instant: false,
+    noSmoking: false,
+    pets: false,
+    quiet: false,
+    bigLuggage: false,
 });
+
+type Sort = 'best' | 'earliest' | 'walking' | 'seats' | 'personal';
+const sorts: { value: Sort; label: string }[] = [
+    { value: 'best', label: 'Best match' },
+    { value: 'earliest', label: 'Earliest pickup' },
+    { value: 'walking', label: 'Least walking' },
+    { value: 'seats', label: 'Most seats' },
+    { value: 'personal', label: 'Recommended for you' },
+];
+// How far a passenger will walk to a stop on the driver's route.
+const radii = [
+    { km: 0.5, label: '5 min' },
+    { km: 1.5, label: '15 min' },
+    { km: 3, label: '30 min' },
+];
+const filters = [
+    { key: 'instant', label: 'Instant booking', icon: RiFlashlightLine },
+    { key: 'noSmoking', label: 'No smoking', icon: RiProhibitedLine },
+    { key: 'pets', label: 'Pets allowed', icon: RiBearSmileLine },
+    { key: 'quiet', label: 'Quiet ride', icon: RiHeadphoneLine },
+    { key: 'bigLuggage', label: 'Room for a suitcase', icon: RiSuitcase2Line },
+] as const;
+const activeFilters = computed(() => filters.filter((f) => form[f.key]).length);
 const page = ref(1);
 const result = ref<Paginated<Activity> | null>(null);
 const searched = ref(false);
@@ -49,21 +79,30 @@ async function search(resetPage = true): Promise<void> {
     notice.value = null;
     fieldError.value = null;
     searched.value = true;
+    syncUrl();
     const query = {
         pickup_location_id: form.pickup,
         dropoff_location_id: form.dropoff,
         earliest_pickup: localInputToIso(form.earliest) ?? undefined,
         latest_pickup: localInputToIso(form.latest) ?? undefined,
         seats: form.seats,
+        radius_km: form.radius,
+        sort: form.sort === 'personal' ? undefined : form.sort,
+        // Booleans as 1 so Laravel's `boolean` rule accepts them.
+        instant: form.instant ? 1 : undefined,
+        no_smoking: form.noSmoking ? 1 : undefined,
+        pets: form.pets ? 1 : undefined,
+        quiet: form.quiet ? 1 : undefined,
+        luggage: form.bigLuggage ? 'large' : undefined,
         page: page.value,
         per_page: 12,
     };
     try {
-        result.value = await api.get<Paginated<Activity>>(`${USER}/${form.ranked ? 'recommendations/rides' : 'rides'}`, query);
+        result.value = await api.get<Paginated<Activity>>(`${USER}/${form.sort === 'personal' ? 'recommendations/rides' : 'rides'}`, query);
     } catch (caught) {
         if (caught instanceof ApiError && caught.code === 'MATCHING_NOT_CONFIGURED') {
-            form.ranked = false;
-            notice.value = 'Ranking is not available right now, so rides are listed by pickup time.';
+            form.sort = 'best';
+            notice.value = 'Personal recommendations are not available right now, so rides are sorted by best match.';
             return search(false);
         }
         if (caught instanceof ApiError && Object.keys(caught.errors).length) fieldError.value = Object.values(caught.errors)[0][0];
@@ -72,6 +111,50 @@ async function search(resetPage = true): Promise<void> {
         loading.value = false;
     }
 }
+
+function toggle(key: (typeof filters)[number]['key']): void {
+    form[key] = !form[key];
+    if (searched.value) void search();
+}
+
+function setRadius(km: number): void {
+    form.radius = km;
+    if (searched.value) void search();
+}
+
+function setSort(): void {
+    if (searched.value) void search();
+}
+
+// The search lives in the URL so it can be shared, bookmarked and survives Back from a ride page.
+function syncUrl(): void {
+    const q = new URLSearchParams();
+    q.set('pickup', String(form.pickup));
+    q.set('dropoff', String(form.dropoff));
+    if (form.earliest) q.set('from', form.earliest);
+    if (form.latest) q.set('to', form.latest);
+    if (form.seats !== 1) q.set('seats', String(form.seats));
+    if (form.radius !== 1.5) q.set('walk', String(form.radius));
+    if (form.sort !== 'best') q.set('sort', form.sort);
+    for (const f of filters) if (form[f.key]) q.set(f.key, '1');
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}?${q.toString()}`);
+}
+
+onMounted(() => {
+    const id = (name: string) => (Number(queryParam(name)) > 0 ? Number(queryParam(name)) : null);
+    form.pickup = id('pickup');
+    form.dropoff = id('dropoff');
+    if (queryParam('from')) form.earliest = queryParam('from')!;
+    if (queryParam('to')) form.latest = queryParam('to')!;
+    const seats = Number(queryParam('seats'));
+    if (seats >= 1 && seats <= 6) form.seats = seats;
+    const walk = Number(queryParam('walk'));
+    if (radii.some((r) => r.km === walk)) form.radius = walk;
+    const sort = queryParam('sort');
+    if (sorts.some((o) => o.value === sort)) form.sort = sort as Sort;
+    for (const f of filters) form[f.key] = queryParam(f.key) === '1';
+    if (ready.value) void search();
+});
 
 function changePage(next: number): void {
     page.value = next;
@@ -111,21 +194,37 @@ function changePage(next: number): void {
                     </FormField>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-3 lg:col-span-3">
-                    <label class="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-stone-700">
-                        <input v-model="form.ranked" type="checkbox" class="checkbox" />
-                        <RiSparkling2Line class="size-4 text-emerald-700" aria-hidden="true" />
-                        Rank by pickup time and distance
-                    </label>
+                    <div class="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="How far you'll walk to the car">
+                        <span class="flex items-center gap-1 text-sm font-medium text-stone-700"><RiWalkLine class="size-4 text-emerald-700" aria-hidden="true" /> Walk up to</span>
+                        <button v-for="r in radii" :key="r.km" type="button" role="radio" :aria-checked="form.radius === r.km"
+                            class="chip cursor-pointer" :class="form.radius === r.km ? 'chip-selected' : ''" @click="setRadius(r.km)">{{ r.label }}</button>
+                    </div>
                     <button type="submit" class="btn btn-primary" :disabled="!ready || loading">Search rides</button>
                 </div>
             </form>
             <p v-if="fieldError" class="field-error mt-3">{{ fieldError }}</p>
         </section>
 
+        <div v-if="searched" class="mb-4 flex flex-wrap items-center gap-2">
+            <button v-for="f in filters" :key="f.key" type="button" class="chip cursor-pointer" :class="form[f.key] ? 'chip-selected' : ''"
+                :aria-pressed="form[f.key]" @click="toggle(f.key)">
+                <component :is="f.icon" class="size-3.5" aria-hidden="true" /> {{ f.label }}
+            </button>
+            <label class="ml-auto flex items-center gap-2 text-sm text-stone-600">
+                <span>Sort</span>
+                <select v-model="form.sort" class="input h-9 w-auto py-1 text-sm" @change="setSort">
+                    <option v-for="o in sorts" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+            </label>
+        </div>
+        <p v-if="searched && !loading && result?.meta?.total" class="mb-3 text-sm text-stone-500">
+            {{ result.meta.total }} ride{{ result.meta.total === 1 ? '' : 's' }} pass{{ result.meta.total === 1 ? 'es' : '' }} near your points in the right direction<template v-if="activeFilters"> · {{ activeFilters }} filter{{ activeFilters === 1 ? '' : 's' }} on</template>
+        </p>
+
         <AlertBox v-if="notice" tone="info" class="mb-4">{{ notice }}</AlertBox>
 
         <p v-if="!searched" class="rounded-2xl border border-dashed border-stone-300 bg-white/60 px-5 py-10 text-center text-sm text-stone-500">
-            Choose a pickup and drop-off to see rides that pass both, in that order.
+            Choose where you'll get on and off. We'll find drivers whose route passes near both, in that order — even if their stop is a short walk from yours.
         </p>
         <StateBlock skeleton="cards" :rows="3" :empty-icon="RiRoadMapLine" action-label="Offer a ride" action-href="/app/rides/create"
             v-else
@@ -133,11 +232,11 @@ function changePage(next: number): void {
             :error="error"
             :empty="!result?.data.length"
             empty-title="No rides on this route yet"
-            empty-text="Try a wider time window or nearby stops — or offer the ride yourself."
+            :empty-text="activeFilters ? 'No ride fits all your filters. Turn some off, walk a little further or widen the time window.' : 'Try walking a little further, a wider time window or nearby stops — or offer the ride yourself.'"
             @retry="search(false)"
         >
             <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                <ActivityCard v-for="ride in result?.data" :key="ride.id" :activity="ride" />
+                <RideResultCard v-for="ride in result?.data" :key="ride.id" :activity="ride" />
             </div>
             <Pagination :page="page" :last-page="result?.meta?.last_page ?? 1" @change="changePage" />
         </StateBlock>
