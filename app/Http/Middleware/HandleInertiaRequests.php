@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Models\User\User;
+use App\Services\User\ProfileService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -40,10 +41,28 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            'currentUser' => fn (): ?array => $request->user() instanceof User ? [
-                'id' => (int) $request->user()->getKey(),
-                'displayName' => (string) $request->user()->first_name,
-            ] : null,
+            'appName' => config('app.name'),
+            // Minimal identity for layouts only; pages fetch everything else
+            // from the API. Resolved lazily, after route middleware validated
+            // the session (page:* / portal.auth).
+            'currentUser' => function () use ($request): ?array {
+                $user = $request->user();
+
+                if (! $user instanceof User) {
+                    return null;
+                }
+
+                $user->loadMissing('profile');
+
+                return [
+                    'id' => (int) $user->getKey(),
+                    'displayName' => (string) $user->first_name,
+                    'username' => (string) $user->username,
+                    'avatarUrl' => ProfileService::avatarUrl($user->image),
+                    'emailVerified' => $user->hasVerifiedEmail(),
+                    'adultConfirmed' => (bool) $user->profile?->isAdultConfirmed(),
+                ];
+            },
         ];
     }
 }

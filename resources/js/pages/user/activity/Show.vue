@@ -1,0 +1,258 @@
+<script setup lang="ts">
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import {
+    RiCalendar2Line,
+    RiChat3Line,
+    RiFlagLine,
+    RiGroupLine,
+    RiMapPin2Line,
+    RiMoneyRupeeCircleLine,
+    RiRouteLine,
+    RiStarLine,
+    RiUserStarLine,
+    RiWallet3Line,
+} from '@remixicon/vue';
+import ReportDialog from '../../../components/safety/ReportDialog.vue';
+import ReviewDialog from '../../../components/safety/ReviewDialog.vue';
+import AlertBox from '../../../components/ui/AlertBox.vue';
+import Avatar from '../../../components/ui/Avatar.vue';
+import ConfirmDialog from '../../../components/ui/ConfirmDialog.vue';
+import FormField from '../../../components/ui/FormField.vue';
+import Modal from '../../../components/ui/Modal.vue';
+import StateBlock from '../../../components/ui/StateBlock.vue';
+import StatusBadge from '../../../components/ui/StatusBadge.vue';
+import { useSubmit } from '../../../composables/useForm';
+import { useResource } from '../../../composables/useResource';
+import { useToast } from '../../../composables/useToast';
+import UserLayout from '../../../layouts/UserLayout.vue';
+import { api, errorMessage, getData, USER } from '../../../services/api';
+import type { Activity, JoinRequest, Member, SharedProps } from '../../../types/domain';
+import { formatDateTime, formatMoney, formatRange, labelize } from '../../../utils/format';
+
+defineOptions({ layout: UserLayout });
+
+const props = defineProps<{ id: number }>();
+const page = usePage<SharedProps>();
+const me = computed(() => page.props.currentUser?.id);
+const toast = useToast();
+const members = ref<Member[]>([]);
+
+const { data: activity, loading, error, notFound, reload } = useResource(async () => {
+    const loaded = await getData<Activity>(`${USER}/activities/${props.id}`);
+    if (loaded.ride) router.visit(`/app/rides/${loaded.ride.id}`, { replace: true });
+    const role = loaded.viewer?.role;
+    members.value = role && loaded.viewer?.membership === 'active'
+        ? await getData<Member[]>(`${USER}/activities/${props.id}/members`).catch(() => [])
+        : [];
+
+    return loaded;
+});
+
+const viewer = computed(() => activity.value?.viewer ?? null);
+const isHost = computed(() => viewer.value?.role === 'host');
+const isMember = computed(() => viewer.value?.membership === 'active');
+const started = computed(() => activity.value ? new Date(activity.value.starts_at) <= new Date() : false);
+const pendingRequest = computed(() => viewer.value?.request?.status === 'pending' ? viewer.value.request : null);
+const canRequest = computed(() => activity.value?.status === 'published' && !isHost.value && !isMember.value && !pendingRequest.value
+    && viewer.value?.membership !== 'removed' && !started.value);
+const activeMembers = computed(() => members.value.filter((m) => m.status === 'active'));
+const reviewable = computed(() => activeMembers.value.map((m) => m.user).filter((u) => u.id !== me.value));
+const showExpenses = computed(() => activity.value?.category.kind === 'trip' && isMember.value && ['published', 'completed'].includes(activity.value.status));
+
+// Join request
+const joinOpen = ref(false);
+const joinMessage = ref('');
+const join = useSubmit();
+async function requestToJoin(): Promise<void> {
+    const created = await join.run(() => api.post<{ data: JoinRequest }>(`${USER}/activities/${props.id}/requests`, { message: joinMessage.value.trim() || null }));
+    if (created) {
+        joinOpen.value = false;
+        toast.success('Request sent. The host will be notified.');
+        await reload();
+    }
+}
+
+// Cancel request / leave
+const busy = ref(false);
+const actionError = ref<string | null>(null);
+async function cancelRequest(): Promise<void> {
+    if (!pendingRequest.value) return;
+    busy.value = true;
+    try {
+        await api.post(`${USER}/activities/${props.id}/requests/${pendingRequest.value.id}/cancel`);
+        toast.info('Request withdrawn.');
+        await reload();
+    } catch (caught) {
+        toast.error(errorMessage(caught));
+    } finally {
+        busy.value = false;
+    }
+}
+
+const leaveOpen = ref(false);
+async function leave(): Promise<void> {
+    busy.value = true;
+    actionError.value = null;
+    try {
+        await api.post(`${USER}/activities/${props.id}/leave`);
+        leaveOpen.value = false;
+        toast.info('You left this activity.');
+        await reload();
+    } catch (caught) {
+        actionError.value = errorMessage(caught);
+    } finally {
+        busy.value = false;
+    }
+}
+
+const reportOpen = ref(false);
+const reviewOpen = ref(false);
+</script>
+
+<template>
+    <Head :title="activity?.title ?? 'Activity'" />
+    <main class="page">
+        <StateBlock :loading="loading" :error="notFound ? 'This activity does not exist, is a draft, or is not visible to you.' : error" @retry="reload">
+            <template v-if="activity">
+                <Link href="/app/explore" class="mb-4 inline-block text-sm font-medium text-stone-500 hover:text-stone-800">← Explore</Link>
+
+                <div class="grid gap-6 lg:grid-cols-[1fr_20rem]">
+                    <article class="space-y-6">
+                        <header class="card card-body">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="chip">{{ activity.category.name }}</span>
+                                <StatusBadge :status="activity.status" />
+                                <StatusBadge v-if="isHost" status="host" label="You're hosting" />
+                                <StatusBadge v-else-if="isMember" status="accepted" label="You're going" />
+                            </div>
+                            <h1 class="mt-3 text-2xl font-semibold tracking-tight text-stone-900 sm:text-3xl">{{ activity.title }}</h1>
+                            <dl class="mt-4 grid gap-3 text-sm text-stone-700 sm:grid-cols-2">
+                                <div class="flex gap-2"><RiCalendar2Line class="mt-0.5 size-4 text-stone-400" aria-hidden="true" /><div><dt class="sr-only">When</dt><dd>{{ formatRange(activity.starts_at, activity.ends_at) }}</dd></div></div>
+                                <div class="flex gap-2"><RiMapPin2Line class="mt-0.5 size-4 text-stone-400" aria-hidden="true" /><div><dt class="sr-only">Meeting point</dt><dd>Meet at <strong>{{ activity.meeting_location.name }}</strong>, {{ activity.meeting_location.district }}</dd></div></div>
+                                <div v-if="activity.destination_location" class="flex gap-2"><RiRouteLine class="mt-0.5 size-4 text-stone-400" aria-hidden="true" /><div><dt class="sr-only">Destination</dt><dd>To {{ activity.destination_location.name }}</dd></div></div>
+                                <div class="flex gap-2"><RiGroupLine class="mt-0.5 size-4 text-stone-400" aria-hidden="true" /><div><dt class="sr-only">Spots</dt><dd>{{ activity.available_spots }} of {{ activity.capacity - 1 }} spots open</dd></div></div>
+                                <div v-if="activity.estimated_cost_minor" class="flex gap-2"><RiMoneyRupeeCircleLine class="mt-0.5 size-4 text-stone-400" aria-hidden="true" /><div><dt class="sr-only">Cost</dt><dd>About {{ formatMoney(activity.estimated_cost_minor, activity.currency) }} per person</dd></div></div>
+                                <div v-if="activity.experience_required" class="flex gap-2"><RiUserStarLine class="mt-0.5 size-4 text-stone-400" aria-hidden="true" /><div><dt class="sr-only">Experience</dt><dd>{{ labelize(activity.experience_required) }} experience or more</dd></div></div>
+                            </dl>
+                            <div v-if="activity.interests?.length" class="mt-4 flex flex-wrap gap-1.5">
+                                <span v-for="interest in activity.interests" :key="interest.id" class="chip">{{ interest.name }}</span>
+                            </div>
+                        </header>
+
+                        <AlertBox v-if="activity.status === 'cancelled'" tone="error">This activity was cancelled{{ activity.cancelled_at ? ` on ${formatDateTime(activity.cancelled_at)}` : '' }}.</AlertBox>
+
+                        <section class="card card-body">
+                            <h2 class="section-title">About this plan</h2>
+                            <p class="mt-2 whitespace-pre-line text-sm leading-7 text-stone-700">{{ activity.description }}</p>
+                        </section>
+
+                        <section v-if="activity.itinerary?.length" class="card card-body">
+                            <h2 class="section-title">Itinerary</h2>
+                            <ol class="mt-3 space-y-3 border-l-2 border-emerald-200 pl-5">
+                                <li v-for="stop in activity.itinerary" :key="stop.position" class="relative">
+                                    <span class="absolute -left-[27px] top-1 size-3 rounded-full bg-emerald-600 ring-4 ring-white" />
+                                    <p class="font-medium text-stone-900">{{ stop.location.name }}</p>
+                                    <p class="text-xs text-stone-500">{{ stop.planned_at ? formatDateTime(stop.planned_at) : 'Time flexible' }}</p>
+                                    <p v-if="stop.notes" class="mt-0.5 text-sm text-stone-600">{{ stop.notes }}</p>
+                                </li>
+                            </ol>
+                        </section>
+
+                        <section v-if="activeMembers.length" class="card card-body">
+                            <h2 class="section-title">Who's going ({{ activeMembers.length }})</h2>
+                            <ul class="mt-3 grid gap-3 sm:grid-cols-2">
+                                <li v-for="member in activeMembers" :key="member.user.id" class="flex items-center gap-3">
+                                    <Avatar :name="member.user.display_name" :src="member.user.avatar_url" />
+                                    <div class="min-w-0">
+                                        <Link :href="`/app/people/${member.user.id}`" class="block truncate text-sm font-medium text-stone-900 hover:text-emerald-800">{{ member.user.display_name }}</Link>
+                                        <p class="text-xs text-stone-500">{{ member.role === 'host' ? 'Host' : 'Participant' }}</p>
+                                    </div>
+                                </li>
+                            </ul>
+                        </section>
+                    </article>
+
+                    <!-- Action panel -->
+                    <aside class="space-y-4">
+                        <div class="card card-body">
+                            <div class="flex items-center gap-3">
+                                <Avatar :name="activity.host.display_name" :src="activity.host.avatar_url" size="lg" />
+                                <div class="min-w-0">
+                                    <p class="text-xs text-stone-500">Hosted by</p>
+                                    <Link :href="`/app/people/${activity.host.id}`" class="block truncate font-semibold text-stone-900 hover:text-emerald-800">{{ activity.host.display_name }}</Link>
+                                    <p v-if="activity.host.experience_level" class="text-xs text-stone-500">{{ labelize(activity.host.experience_level) }}</p>
+                                </div>
+                            </div>
+
+                            <div class="mt-5 space-y-2">
+                                <template v-if="isHost">
+                                    <Link :href="`/app/activities/${activity.id}/manage`" class="btn btn-primary w-full">Requests &amp; members</Link>
+                                    <Link :href="`/app/activities/${activity.id}/edit`" class="btn btn-secondary w-full">Edit or publish</Link>
+                                </template>
+                                <template v-else>
+                                    <button v-if="canRequest" type="button" class="btn btn-primary w-full" :disabled="activity.is_full" @click="joinOpen = true">
+                                        {{ activity.is_full ? 'Activity is full' : 'Request to join' }}
+                                    </button>
+                                    <div v-else-if="pendingRequest" class="space-y-2">
+                                        <AlertBox tone="info">Your request is waiting for the host.</AlertBox>
+                                        <button type="button" class="btn btn-secondary w-full" :disabled="busy" @click="cancelRequest">Withdraw request</button>
+                                    </div>
+                                    <AlertBox v-else-if="viewer?.membership === 'removed'" tone="warning">The host removed you from this activity.</AlertBox>
+                                    <AlertBox v-else-if="viewer?.request?.status === 'rejected'" tone="info">The host declined your request.</AlertBox>
+                                    <button v-if="isMember && !started && activity.status === 'published'" type="button" class="btn btn-danger-outline w-full" @click="leaveOpen = true">Leave activity</button>
+                                </template>
+
+                                <Link v-if="isMember && activity.status !== 'draft'" href="/app/messages" class="btn btn-secondary w-full">
+                                    <RiChat3Line class="size-4" aria-hidden="true" /> Group chat
+                                </Link>
+                                <Link v-if="showExpenses" :href="`/app/activities/${activity.id}/expenses`" class="btn btn-secondary w-full">
+                                    <RiWallet3Line class="size-4" aria-hidden="true" /> Shared expenses
+                                </Link>
+                                <button v-if="activity.status === 'completed' && isMember && reviewable.length" type="button" class="btn btn-secondary w-full" @click="reviewOpen = true">
+                                    <RiStarLine class="size-4" aria-hidden="true" /> Review members
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="card card-body text-sm text-stone-600">
+                            <p class="font-medium text-stone-900">Stay safe</p>
+                            <p class="mt-1">Meet at the public meeting point and tell someone your plans. <Link href="/safety" class="link">Safety guide</Link></p>
+                            <button v-if="!isHost" type="button" class="mt-3 inline-flex items-center gap-1.5 text-rose-700 hover:underline" @click="reportOpen = true">
+                                <RiFlagLine class="size-4" aria-hidden="true" /> Report this activity
+                            </button>
+                        </div>
+                    </aside>
+                </div>
+
+                <Modal :open="joinOpen" title="Request to join" @close="joinOpen = false">
+                    <form id="join-form" class="space-y-4" @submit.prevent="requestToJoin">
+                        <p class="text-sm text-stone-600">Introduce yourself to {{ activity.host.display_name }}. They'll see your public profile.</p>
+                        <FormField label="Message" for="join-message" optional hint="Up to 300 characters." :error="join.fieldErrors.message">
+                            <textarea id="join-message" v-model="joinMessage" class="input min-h-24" maxlength="300" />
+                        </FormField>
+                        <AlertBox v-if="join.error.value" tone="error">{{ join.error.value }}</AlertBox>
+                    </form>
+                    <template #footer>
+                        <button type="button" class="btn btn-secondary" @click="joinOpen = false">Cancel</button>
+                        <button type="submit" form="join-form" class="btn btn-primary" :disabled="join.busy.value">{{ join.busy.value ? 'Sending…' : 'Send request' }}</button>
+                    </template>
+                </Modal>
+
+                <ConfirmDialog
+                    :open="leaveOpen"
+                    title="Leave this activity?"
+                    message="Your spot is released and you lose access to the group chat. You can request to join again later if there's space."
+                    confirm-label="Leave"
+                    tone="danger"
+                    :busy="busy"
+                    :error="actionError"
+                    @close="leaveOpen = false"
+                    @confirm="leave"
+                />
+                <ReportDialog :open="reportOpen" :target="{ type: 'activity', id: activity.id, label: 'activity' }" @close="reportOpen = false" />
+                <ReviewDialog :open="reviewOpen" :activity-id="activity.id" :people="reviewable" @close="reviewOpen = false" />
+            </template>
+        </StateBlock>
+    </main>
+</template>

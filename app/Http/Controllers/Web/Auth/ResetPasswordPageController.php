@@ -8,6 +8,8 @@ use App\Enums\Auth\Portal;
 use App\Http\Controllers\Controller;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 /**
  * Landing page for emailed reset/invitation links. It only hands the token to
@@ -15,9 +17,16 @@ use Illuminate\Http\Request;
  */
 final class ResetPasswordPageController extends Controller
 {
-    public function __invoke(Request $request, string $token): View
+    public function __invoke(Request $request, string $token): View|Response
     {
         $portal = Portal::fromRequest($request);
+
+        if ($portal === Portal::User) {
+            return Inertia::render('public/auth/ResetPassword', [
+                'token' => $token,
+                'email' => (string) $request->query('email', ''),
+            ]);
+        }
 
         return view('auth.reset-password', [
             'token' => $token,

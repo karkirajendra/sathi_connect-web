@@ -41,7 +41,7 @@ ln -s "/var/www/html/sathi-connect /sathi_connect-web" /var/www/html/sathiconnec
 - public API 200 on the portal host; user API on the admin host and admin API on the portal host → 404;
 - `/.env` → 403, `../.env` → 400;
 - security headers present; host-only cookies `sathiconnect_session` / `sathiconnect_admin_session`;
-- `/app/` proxied to Reverb (503 until `php artisan reverb:start` is running);
+- WebSocket upgrades on `/app/` proxied to Reverb (fail until `php artisan reverb:start` is running); ordinary `/app/*` page requests reach Laravel;
 - `consultancy.local` still 200.
 
 Renaming the folder to drop the trailing space would remove this class of problem entirely (owner's decision).

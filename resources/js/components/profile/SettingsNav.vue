@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import { Link, usePage } from '@inertiajs/vue3';
+
+const page = usePage();
+const items = [
+    { href: '/app/settings/profile', label: 'Profile' },
+    { href: '/app/settings/availability', label: 'Availability' },
+    { href: '/app/settings/security', label: 'Security' },
+    { href: '/app/settings/privacy', label: 'Privacy' },
+];
+</script>
+
+<template>
+    <nav class="tabs mb-6 w-fit" aria-label="Settings">
+        <Link
+            v-for="item in items"
+            :key="item.href"
+            :href="item.href"
+            class="tab"
+            :class="{ 'tab-active': page.url.startsWith(item.href) }"
+            :aria-current="page.url.startsWith(item.href) ? 'page' : undefined"
+        >{{ item.label }}</Link>
+    </nav>
+</template>

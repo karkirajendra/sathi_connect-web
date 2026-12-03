@@ -12,6 +12,7 @@ HOSTS_LINE="127.0.0.1 sathiconnect.local portal.sathiconnect.local admin.sathico
 # sha256 of earlier SathiConnect vhost versions this script may replace.
 KNOWN_PREVIOUS=(
   93328259cab8ee3ddef7d5f97fc817e8516a93a0e1c5166ec8efc687ef97ded6  # portal=user, admin=admin (+Reverb)
+  4cf33ea0e95ffa4a402e5e8a1411da6c0c47fd453572c775c3ef53855ec591b1  # sathiconnect.local=user, portal=admin (/app/ proxied unconditionally)
 )
 
 if [[ -e "$DEST" ]] && ! cmp -s "$SRC" "$DEST"; then

@@ -372,3 +372,37 @@ At the project owner's request the hosts now mirror consultancy-web / consultanc
 - Admin Vite `base` is `/` in dev and `/admin-spa/` for builds.
 - Verified: 245 tests pass; admin shell 200 on `portal.sathiconnect.local`; through the dev proxy a wrong password returns `AUTH_FAILED` (CSRF accepted) and a request without the XSRF token returns 419; the dev page renders in headless Chromium.
 - Cookies stay host-only, so `sathiconnect.local` cookies are not sent to `portal.sathiconnect.local` and vice versa.
+
+
+## Phase 8 — Public website and user portal · ✅ first complete version (2026-12-03)
+
+Inertia 3 + Vue 3 + TypeScript + Tailwind 4, written new for SathiConnect. No consultancy frontend code was copied.
+
+- **Pages as thin shells.** Each Inertia page only receives route ids. Data loads client-side from the existing `/api/v1/{public,user}` endpoints, so the API stays the single authorization boundary.
+- **`page:{any|guest|auth|verified|member}` middleware** (`PortalPageAccess`) only steers the browser:
+  - guests go to `/login?redirect=…`;
+  - unverified users go to `/email/verify`;
+  - users without the 18+ declaration go to `/app/onboarding`;
+  - signed-in users are sent away from the login and registration pages.
+- **Domain scoping.** All user pages are scoped to the user-portal host, so they cannot shadow the admin SPA route.
+- **Shared props.** Only the safe `currentUser` fields are shared (id, display name, username, avatar, verified/adult flags). No email or credentials.
+- **Public pages:** home (live platform counts and categories), about, safety guide, privacy, terms.
+- **Auth pages:** login with the two-factor challenge, register, forgot and reset password, verify-email notice, link status.
+- **Tampered or expired links.** A bad e-mail link on the user host now shows the "Link not valid" page (still HTTP 403) instead of a bare error.
+- **Member pages:**
+  - onboarding (4 steps);
+  - dashboard (counts, recommendations with match explanations, coming-up list);
+  - activities: explore, create, show, edit (changed fields only; material fields lock after the first accepted member), manage (join-request queue, roster, removal with reason), mine, shared trip expenses (ledger, balances, greedy settlement suggestions, payment records);
+  - rides: search by pickup/drop-off, offer, show, edit (route lock), manage, mine;
+  - people: Find Sathi, public profile, connections, requests, notifications, own reports, messages;
+  - settings: profile and avatar, availability, security (two-step verification enrollment, recovery codes, password and email change with re-authentication), privacy (visibility, block list, account closure).
+- **Code splitting.** Pages load lazily (`import.meta.glob` without `eager`): the entry chunk is 216 kB, down from 585 kB.
+- **Apache fix.** The user-portal vhost proxied every `/app/` request to Reverb, which made all portal pages return 503. Now only WebSocket upgrades (`Upgrade: websocket`) are proxied. **The updated vhost must be re-installed with `deploy/apache/install-local-vhosts.sh`** (sudo). The installer recognises the previously installed version by checksum.
+- **Checks:**
+  - `vue-tsc` 0 errors; `vite build` OK.
+  - **256 PHPUnit tests pass** (+11 in `tests/Feature/User/PortalPagesTest.php`: guest/member/verified/adult redirects, Inertia components and integer route props, no user pages on the admin host, admin session doesn't open user pages, Inertia reset and invalid-link pages).
+  - Headless Chromium, signed in as a temporary member, rendered all 20 portal pages with no JS exceptions, console errors or failed API calls. (Done through `php artisan serve` until the vhost is re-installed.) Public and auth pages were also checked through Apache.
+- **Not yet done:**
+  - interactive end-to-end flows in a browser (join → accept → chat, ride booking, expenses);
+  - a two-browser realtime chat check;
+  - mobile layout review on a real device.

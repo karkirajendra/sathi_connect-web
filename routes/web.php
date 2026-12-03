@@ -7,6 +7,7 @@ use App\Http\Controllers\Web\Admin\AdminSpaController;
 use App\Http\Controllers\Web\Auth\EmailVerificationLinkController;
 use App\Http\Controllers\Web\Auth\ResetPasswordPageController;
 use App\Http\Controllers\Web\Chat\ChatPageController;
+use App\Http\Controllers\Web\PortalPageController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -14,7 +15,6 @@ use Illuminate\Support\Facades\Route;
  * Verification links are signed over the RELATIVE path (`signed:relative`).
  */
 Route::middleware('portal:user')->name('user.')->group(function (): void {
-    Route::get('/chat', ChatPageController::class)->middleware(['portal.auth', 'portal.verified', 'user.adult'])->name('chat');
     Route::get('/reset-password/{token}', ResetPasswordPageController::class)->name('password.reset');
     Route::get('/email/verify/{id}/{hash}', EmailVerificationLinkController::class)
         ->whereNumber('id')->middleware(['signed:relative', 'throttle:6,1'])->name('verification.verify');
@@ -24,6 +24,67 @@ Route::middleware('portal:admin')->prefix('admin')->name('admin.')->group(functi
     Route::get('/reset-password/{token}', ResetPasswordPageController::class)->name('password.reset');
     Route::get('/email/verify/{id}/{hash}', EmailVerificationLinkController::class)
         ->whereNumber('id')->middleware(['signed:relative', 'throttle:6,1'])->name('verification.verify');
+});
+
+/*
+ * Public website + user portal pages (blueprint §24–25), USER host only, so
+ * they can never shadow the admin SPA's routes. Each page is an Inertia shell
+ * that loads its data from the JSON API; `page:*` only steers the browser to
+ * the right screen (login → verify email → onboarding) — the API enforces.
+ */
+Route::domain(Portal::User->host())->middleware('portal:user')->group(function (): void {
+    $page = static fn (string $uri, string $component, string $access, ?string $name = null) => Route::get($uri, PortalPageController::class)
+        ->defaults('component', $component)
+        ->middleware("page:{$access}")
+        ->name($name ?? 'page.'.str_replace('/', '.', $component));
+
+    // Public website (open to everyone).
+    $page('/', 'public/Home', 'any', 'home');
+    $page('/about', 'public/About', 'any');
+    $page('/safety', 'public/Safety', 'any');
+    $page('/privacy', 'public/Privacy', 'any');
+    $page('/terms', 'public/Terms', 'any');
+
+    // Authentication screens.
+    $page('/login', 'public/auth/Login', 'guest', 'login');
+    $page('/register', 'public/auth/Register', 'guest', 'register');
+    $page('/forgot-password', 'public/auth/ForgotPassword', 'guest');
+    $page('/mfa/challenge', 'public/auth/MfaChallenge', 'guest');
+    $page('/email/verify', 'public/auth/VerifyEmail', 'auth', 'verification.notice');
+
+    // User portal.
+    Route::redirect('/app', '/app/dashboard');
+    $page('/app/onboarding', 'user/Onboarding', 'verified');
+    $page('/app/dashboard', 'user/Dashboard', 'member');
+    $page('/app/explore', 'user/activity/Explore', 'member');
+    $page('/app/activities/create', 'user/activity/Create', 'member');
+    $page('/app/activities/{id}', 'user/activity/Show', 'member')->whereNumber('id');
+    $page('/app/activities/{id}/edit', 'user/activity/Edit', 'member')->whereNumber('id');
+    $page('/app/activities/{id}/manage', 'user/activity/Manage', 'member')->whereNumber('id');
+    $page('/app/activities/{id}/expenses', 'user/expense/Index', 'member')->whereNumber('id');
+    $page('/app/my-activities', 'user/activity/Mine', 'member');
+    $page('/app/rides', 'user/ride/Search', 'member');
+    $page('/app/rides/create', 'user/ride/Create', 'member');
+    $page('/app/rides/{id}', 'user/ride/Show', 'member')->whereNumber('id');
+    $page('/app/rides/{id}/edit', 'user/ride/Edit', 'member')->whereNumber('id');
+    $page('/app/rides/{id}/manage', 'user/ride/Manage', 'member')->whereNumber('id');
+    $page('/app/my-rides', 'user/ride/Mine', 'member');
+    $page('/app/find-sathi', 'user/social/Discover', 'member');
+    $page('/app/people/{id}', 'user/social/Profile', 'member')->whereNumber('id');
+    $page('/app/connections', 'user/social/Connections', 'member');
+    $page('/app/requests', 'user/Requests', 'member');
+    $page('/app/notifications', 'user/Notifications', 'member');
+    $page('/app/reports', 'user/safety/Reports', 'member');
+    $page('/app/settings/profile', 'user/settings/Profile', 'member');
+    $page('/app/settings/availability', 'user/settings/Availability', 'member');
+    $page('/app/settings/security', 'user/settings/Security', 'member');
+    $page('/app/settings/privacy', 'user/settings/Privacy', 'member');
+
+    // Messages (real-time chat page).
+    Route::get('/app/messages', ChatPageController::class)->middleware('page:member')->name('user.chat');
+    Route::get('/app/messages/{conversation}', static fn (int $conversation) => redirect('/app/messages?conversation='.$conversation))
+        ->whereNumber('conversation')->middleware('page:member');
+    Route::redirect('/chat', '/app/messages');
 });
 
 /*

@@ -1,6 +1,25 @@
 # Frontend Components
 
-Status: Phase 6 includes an original user chat surface in Vue 3 + TypeScript + Inertia 3 + Tailwind 4. No consultancy frontend code has been copied; reuse still follows `reuse-register.md`.
+Status: Phase 8 adds the public website and full user portal (below). Phase 6 added an original user chat surface in Vue 3 + TypeScript + Inertia 3 + Tailwind 4. No consultancy frontend code has been copied; reuse still follows `reuse-register.md`.
+
+## Phase 8 — public website and user portal
+| Path | Responsibility |
+|---|---|
+| `resources/js/app.ts` | Inertia entry; lazy per-page chunks |
+| `resources/js/services/api.ts` | Same-origin JSON client: CSRF (cookie or meta), `{data}` envelope, `ApiError` with code and field errors, session-lost hook |
+| `resources/js/types/domain.ts` | API resource types |
+| `resources/js/utils/{format,navigation}.ts` | Dates (UTC → local), paisa ↔ NPR, labels; safe same-origin redirects |
+| `resources/js/composables/{useResource,useForm,useCatalog,useToast,useActivityLifecycle}.ts` | Loading/error/not-found state, submit state with field errors, cached catalogs, toasts, publish/cancel/complete |
+| `resources/js/components/ui/*` | Avatar, StatusBadge, PageHeader, StateBlock, FormField, AlertBox, Modal, ConfirmDialog, Pagination, Toaster, LocationSelect, ChipPicker, MatchPanel, BrandMark, InfoPage, AuthCard, PasswordInput |
+| `resources/js/components/activity/*` | ActivityCard, ActivityForm (diff PATCH, lock-aware), ItineraryEditor, RequestQueue, MemberRoster |
+| `resources/js/components/ride/*` | RideForm (stops, route lock), RouteTimeline |
+| `resources/js/components/profile/*` | ProfileDetailsForm, PreferencesForm, AvailabilityEditor, PrivacyForm, SettingsNav, ReauthDialog |
+| `resources/js/components/safety/*`, `social/PersonCard.vue` | Report (exactly one target) and review dialogs; person card |
+| `resources/js/layouts/{PublicLayout,UserLayout}.vue` | Public header/footer; portal sidebar, notifications, user menu, expired-session redirect |
+| `resources/js/pages/public/**` | Home, About, Safety, Privacy, Terms; auth: Login, Register, ForgotPassword, ResetPassword, MfaChallenge, VerifyEmail, LinkStatus |
+| `resources/js/pages/user/**` | Onboarding, Dashboard, activity/*, ride/*, social/*, expense/Index, Requests, Notifications, safety/Reports, settings/* |
+| `app/Http/Middleware/PortalPageAccess.php` | `page:*` browser redirects (the API still enforces access) |
+| `app/Http/Controllers/Web/PortalPageController.php` | Renders the route's component with integer route ids |
 
 ## Implemented user components (Phase 6)
 | Path | Responsibility |

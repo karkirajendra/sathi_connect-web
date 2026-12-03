@@ -1,0 +1,273 @@
+<script setup lang="ts">
+import { Head, Link } from '@inertiajs/vue3';
+import { computed, reactive, ref, watch } from 'vue';
+import { RiCarLine, RiChat3Line, RiFlagLine, RiGroupLine, RiInformationLine } from '@remixicon/vue';
+import RouteTimeline from '../../../components/ride/RouteTimeline.vue';
+import ReportDialog from '../../../components/safety/ReportDialog.vue';
+import AlertBox from '../../../components/ui/AlertBox.vue';
+import Avatar from '../../../components/ui/Avatar.vue';
+import ConfirmDialog from '../../../components/ui/ConfirmDialog.vue';
+import FormField from '../../../components/ui/FormField.vue';
+import Modal from '../../../components/ui/Modal.vue';
+import StateBlock from '../../../components/ui/StateBlock.vue';
+import StatusBadge from '../../../components/ui/StatusBadge.vue';
+import { useSubmit } from '../../../composables/useForm';
+import { useResource } from '../../../composables/useResource';
+import { useToast } from '../../../composables/useToast';
+import UserLayout from '../../../layouts/UserLayout.vue';
+import { api, errorMessage, getData, USER } from '../../../services/api';
+import type { Activity, Member } from '../../../types/domain';
+import { formatDateTime, isoToLocalInput, labelize, localInputToIso } from '../../../utils/format';
+import { queryParam } from '../../../utils/navigation';
+
+defineOptions({ layout: UserLayout });
+
+const props = defineProps<{ id: number }>();
+const toast = useToast();
+const members = ref<Member[]>([]);
+
+const { data: ride, loading, error, notFound, reload } = useResource(async () => {
+    const loaded = await getData<Activity>(`${USER}/rides/${props.id}`);
+    members.value = loaded.viewer?.membership === 'active'
+        ? await getData<Member[]>(`${USER}/activities/${loaded.id}/members`).catch(() => [])
+        : [];
+
+    return loaded;
+});
+
+const stops = computed(() => ride.value?.ride?.stops ?? []);
+const viewer = computed(() => ride.value?.viewer ?? null);
+const isHost = computed(() => viewer.value?.role === 'host');
+const isMember = computed(() => viewer.value?.membership === 'active');
+const pendingRequest = computed(() => viewer.value?.request?.status === 'pending' ? viewer.value.request : null);
+const started = computed(() => ride.value ? new Date(ride.value.starts_at) <= new Date() : false);
+const canRequest = computed(() => ride.value?.status === 'published' && !isHost.value && !isMember.value && !pendingRequest.value
+    && viewer.value?.membership !== 'removed' && !started.value);
+const passengers = computed(() => members.value.filter((m) => m.status === 'active' && m.role === 'participant'));
+
+// Seat request
+const seatOpen = ref(false);
+const seat = reactive({ pickup: null as number | null, dropoff: null as number | null, from: '', to: '', message: '' });
+const request = useSubmit();
+
+const pickupStop = computed(() => stops.value.find((s) => s.id === seat.pickup) ?? null);
+const dropoffOptions = computed(() => {
+    const index = stops.value.findIndex((s) => s.id === seat.pickup);
+    return index === -1 ? [] : stops.value.slice(index + 1);
+});
+
+function windowAround(iso: string): { from: string; to: string } {
+    const at = new Date(iso).getTime();
+    return { from: isoToLocalInput(new Date(at - 15 * 60_000).toISOString()), to: isoToLocalInput(new Date(at + 30 * 60_000).toISOString()) };
+}
+
+watch(() => seat.pickup, () => {
+    if (pickupStop.value) Object.assign(seat, windowAround(pickupStop.value.estimated_at));
+    if (!dropoffOptions.value.some((s) => s.id === seat.dropoff)) seat.dropoff = dropoffOptions.value.at(-1)?.id ?? null;
+});
+
+function openSeatRequest(): void {
+    const wantedPickup = Number(queryParam('pickup'));
+    const wantedDropoff = Number(queryParam('dropoff'));
+    seat.pickup = stops.value.some((s) => s.id === wantedPickup) ? wantedPickup : stops.value[0]?.id ?? null;
+    if (pickupStop.value) Object.assign(seat, windowAround(pickupStop.value.estimated_at));
+    seat.dropoff = dropoffOptions.value.some((s) => s.id === wantedDropoff) ? wantedDropoff : dropoffOptions.value.at(-1)?.id ?? null;
+    seat.message = '';
+    request.clear();
+    seatOpen.value = true;
+}
+
+async function requestSeat(): Promise<void> {
+    const created = await request.run(() => api.post(`${USER}/rides/${props.id}/requests`, {
+        pickup_ride_stop_id: seat.pickup,
+        dropoff_ride_stop_id: seat.dropoff,
+        requested_pickup_from: localInputToIso(seat.from),
+        requested_pickup_to: localInputToIso(seat.to),
+        message: seat.message.trim() || null,
+    }));
+    if (created) {
+        seatOpen.value = false;
+        toast.success('Seat requested. The driver will be notified.');
+        await reload();
+    }
+}
+
+// Withdraw / leave
+const busy = ref(false);
+const actionError = ref<string | null>(null);
+async function withdraw(): Promise<void> {
+    if (!pendingRequest.value || !ride.value) return;
+    busy.value = true;
+    try {
+        await api.post(`${USER}/activities/${ride.value.id}/requests/${pendingRequest.value.id}/cancel`);
+        toast.info('Seat request withdrawn.');
+        await reload();
+    } catch (caught) {
+        toast.error(errorMessage(caught));
+    } finally {
+        busy.value = false;
+    }
+}
+
+const leaveOpen = ref(false);
+async function leave(): Promise<void> {
+    if (!ride.value) return;
+    busy.value = true;
+    actionError.value = null;
+    try {
+        await api.post(`${USER}/activities/${ride.value.id}/leave`);
+        leaveOpen.value = false;
+        toast.info('You gave up your seat.');
+        await reload();
+    } catch (caught) {
+        actionError.value = errorMessage(caught);
+    } finally {
+        busy.value = false;
+    }
+}
+
+const reportOpen = ref(false);
+const highlight = computed(() => ({ pickup: Number(queryParam('pickup')) || null, dropoff: Number(queryParam('dropoff')) || null }));
+</script>
+
+<template>
+    <Head :title="ride?.title ?? 'Ride'" />
+    <main class="page">
+        <StateBlock :loading="loading" :error="notFound ? 'This ride does not exist, is a draft, or is not visible to you.' : error" @retry="reload">
+            <template v-if="ride && ride.ride">
+                <Link href="/app/rides" class="mb-4 inline-block text-sm font-medium text-stone-500 hover:text-stone-800">← Find a ride</Link>
+
+                <div class="grid gap-6 lg:grid-cols-[1fr_20rem]">
+                    <article class="space-y-6">
+                        <header class="card card-body">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="chip"><RiCarLine class="size-3.5" aria-hidden="true" /> {{ labelize(ride.ride.vehicle_type) }} · free carpool</span>
+                                <StatusBadge :status="ride.status" />
+                                <StatusBadge v-if="isHost" status="host" label="You're driving" />
+                                <StatusBadge v-else-if="isMember" status="confirmed" label="Seat confirmed" />
+                            </div>
+                            <h1 class="mt-3 text-2xl font-semibold tracking-tight text-stone-900 sm:text-3xl">{{ ride.title }}</h1>
+                            <p class="mt-2 text-sm text-stone-600">Departs {{ formatDateTime(ride.starts_at) }}</p>
+                            <p class="mt-1 flex items-center gap-1.5 text-sm text-stone-600">
+                                <RiGroupLine class="size-4 text-stone-400" aria-hidden="true" />
+                                {{ ride.ride.seats_available }} of {{ ride.ride.passenger_seats }} seats available
+                            </p>
+                        </header>
+
+                        <AlertBox v-if="ride.status === 'cancelled'" tone="error">This ride was cancelled.</AlertBox>
+
+                        <section class="card card-body">
+                            <h2 class="section-title mb-4">Route</h2>
+                            <RouteTimeline :stops="stops" :pickup-id="highlight.pickup" :dropoff-id="highlight.dropoff" />
+                            <p class="mt-4 flex items-start gap-1.5 text-xs text-stone-500">
+                                <RiInformationLine class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                                Times are the driver's estimates. There is no live tracking — agree on details in the ride chat.
+                            </p>
+                        </section>
+
+                        <section class="card card-body">
+                            <h2 class="section-title">About this ride</h2>
+                            <p class="mt-2 whitespace-pre-line text-sm leading-7 text-stone-700">{{ ride.description }}</p>
+                            <p v-if="ride.ride.notes" class="mt-3 rounded-lg bg-stone-50 px-3 py-2 text-sm text-stone-700"><strong>Notes:</strong> {{ ride.ride.notes }}</p>
+                        </section>
+
+                        <section v-if="passengers.length" class="card card-body">
+                            <h2 class="section-title">Passengers ({{ passengers.length }})</h2>
+                            <ul class="mt-3 grid gap-3 sm:grid-cols-2">
+                                <li v-for="member in passengers" :key="member.user.id" class="flex items-center gap-3">
+                                    <Avatar :name="member.user.display_name" :src="member.user.avatar_url" />
+                                    <Link :href="`/app/people/${member.user.id}`" class="text-sm font-medium hover:text-emerald-800">{{ member.user.display_name }}</Link>
+                                </li>
+                            </ul>
+                        </section>
+                    </article>
+
+                    <aside class="space-y-4">
+                        <div class="card card-body">
+                            <div class="flex items-center gap-3">
+                                <Avatar :name="ride.host.display_name" :src="ride.host.avatar_url" size="lg" />
+                                <div class="min-w-0">
+                                    <p class="text-xs text-stone-500">Driver</p>
+                                    <Link :href="`/app/people/${ride.host.id}`" class="block truncate font-semibold text-stone-900 hover:text-emerald-800">{{ ride.host.display_name }}</Link>
+                                </div>
+                            </div>
+                            <div class="mt-5 space-y-2">
+                                <template v-if="isHost">
+                                    <Link :href="`/app/rides/${props.id}/manage`" class="btn btn-primary w-full">Seat requests</Link>
+                                    <Link :href="`/app/rides/${props.id}/edit`" class="btn btn-secondary w-full">Edit or publish</Link>
+                                </template>
+                                <template v-else>
+                                    <button v-if="canRequest" type="button" class="btn btn-primary w-full" :disabled="ride.is_full" @click="openSeatRequest">
+                                        {{ ride.is_full ? 'No seats left' : 'Request a seat' }}
+                                    </button>
+                                    <div v-else-if="pendingRequest" class="space-y-2">
+                                        <AlertBox tone="info">Your seat request is waiting for the driver.</AlertBox>
+                                        <button type="button" class="btn btn-secondary w-full" :disabled="busy" @click="withdraw">Withdraw request</button>
+                                    </div>
+                                    <AlertBox v-else-if="viewer?.membership === 'removed'" tone="warning">The driver removed you from this ride.</AlertBox>
+                                    <AlertBox v-else-if="viewer?.request?.status === 'rejected'" tone="info">The driver declined your request.</AlertBox>
+                                    <button v-if="isMember && !started && ride.status === 'published'" type="button" class="btn btn-danger-outline w-full" @click="leaveOpen = true">Give up my seat</button>
+                                </template>
+                                <Link v-if="isMember" href="/app/messages" class="btn btn-secondary w-full"><RiChat3Line class="size-4" aria-hidden="true" /> Ride chat</Link>
+                            </div>
+                        </div>
+                        <div class="card card-body text-sm text-stone-600">
+                            <p class="font-medium text-stone-900">Before you get in</p>
+                            <p class="mt-1">Check the driver and vehicle match the ride. Nobody may charge you a fare. <Link href="/safety" class="link">Safety guide</Link></p>
+                            <button v-if="!isHost" type="button" class="mt-3 inline-flex items-center gap-1.5 text-rose-700 hover:underline" @click="reportOpen = true">
+                                <RiFlagLine class="size-4" aria-hidden="true" /> Report this ride
+                            </button>
+                        </div>
+                    </aside>
+                </div>
+
+                <Modal :open="seatOpen" title="Request a seat" @close="seatOpen = false">
+                    <form id="seat-form" class="space-y-4" @submit.prevent="requestSeat">
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <FormField label="Get on at" for="seat-pickup" :error="request.fieldErrors.pickup_ride_stop_id">
+                                <select id="seat-pickup" v-model.number="seat.pickup" class="input">
+                                    <option v-for="stop in stops.slice(0, -1)" :key="stop.id" :value="stop.id">{{ stop.location?.name }}</option>
+                                </select>
+                            </FormField>
+                            <FormField label="Get off at" for="seat-dropoff" :error="request.fieldErrors.dropoff_ride_stop_id">
+                                <select id="seat-dropoff" v-model.number="seat.dropoff" class="input">
+                                    <option v-for="stop in dropoffOptions" :key="stop.id" :value="stop.id">{{ stop.location?.name }}</option>
+                                </select>
+                            </FormField>
+                            <FormField label="Ready for pickup from" for="seat-from" :error="request.fieldErrors.requested_pickup_from">
+                                <input id="seat-from" v-model="seat.from" type="datetime-local" class="input" />
+                            </FormField>
+                            <FormField label="Until" for="seat-to" :error="request.fieldErrors.requested_pickup_to" hint="Window of at most 6 hours">
+                                <input id="seat-to" v-model="seat.to" type="datetime-local" class="input" :min="seat.from" />
+                            </FormField>
+                        </div>
+                        <p v-if="pickupStop" class="text-xs text-stone-500">The driver expects to reach {{ pickupStop.location?.name }} around {{ formatDateTime(pickupStop.estimated_at) }}.</p>
+                        <FormField label="Message to the driver" for="seat-msg" optional :error="request.fieldErrors.message">
+                            <textarea id="seat-msg" v-model="seat.message" class="input min-h-20" maxlength="300" />
+                        </FormField>
+                        <AlertBox v-if="request.error.value" tone="error">{{ request.error.value }}</AlertBox>
+                    </form>
+                    <template #footer>
+                        <button type="button" class="btn btn-secondary" @click="seatOpen = false">Cancel</button>
+                        <button type="submit" form="seat-form" class="btn btn-primary" :disabled="request.busy.value || !seat.pickup || !seat.dropoff">
+                            {{ request.busy.value ? 'Sending…' : 'Request seat' }}
+                        </button>
+                    </template>
+                </Modal>
+
+                <ConfirmDialog
+                    :open="leaveOpen"
+                    title="Give up your seat?"
+                    message="Your seat is released for someone else and you lose access to the ride chat."
+                    confirm-label="Give up seat"
+                    tone="danger"
+                    :busy="busy"
+                    :error="actionError"
+                    @close="leaveOpen = false"
+                    @confirm="leave"
+                />
+                <ReportDialog :open="reportOpen" :target="{ type: 'activity', id: ride.id, label: 'ride' }" @close="reportOpen = false" />
+            </template>
+        </StateBlock>
+    </main>
+</template>

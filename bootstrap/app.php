@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Auth\Portal;
 use App\Exceptions\ApiException;
 use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\AuthenticatePortal;
@@ -10,6 +11,7 @@ use App\Http\Middleware\EnsureAdultConfirmed;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsurePortal;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\PortalPageAccess;
 use App\Http\Middleware\PreventRequestForgery;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\UsePortalSessionCookie;
@@ -18,7 +20,10 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery as FrameworkPreventRequestForgery;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Exceptions\InvalidSignatureException;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -54,10 +59,23 @@ return Application::configure(basePath: dirname(__DIR__))
             'portal.verified' => EnsureEmailIsVerified::class,
             'admin.permission' => EnsureAdminPermission::class,
             'user.adult' => EnsureAdultConfirmed::class,
+            'page' => PortalPageAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontReport(ApiException::class);
         $exceptions->render(new ApiExceptionRenderer);
+        // Tampered/expired e-mail links on the user portal get the friendly status page, not a bare 403.
+        $exceptions->render(function (InvalidSignatureException $e, Request $request) {
+            if ($request->expectsJson() || $request->attributes->get(Portal::REQUEST_ATTRIBUTE) !== Portal::User) {
+                return null;
+            }
+
+            return Inertia::render('public/auth/LinkStatus', [
+                'state' => 'invalid',
+                'title' => 'Link not valid',
+                'message' => 'This link has expired or was changed. Request a new one from your account.',
+            ])->toResponse($request)->setStatusCode(403);
+        });
         $exceptions->shouldRenderJsonWhen(fn ($request) => $request->is('api/*') || $request->expectsJson());
     })->create();

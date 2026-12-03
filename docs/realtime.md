@@ -4,7 +4,7 @@ Phase 6 uses same-origin session auth for channel authorization and an ID-only e
 
 ## Local Apache and Reverb
 
-The prepared portal vhost proxies browser WebSocket requests from `/app/` to Reverb on `127.0.0.1:8080`. Laravel's broadcaster also targets that loopback listener directly, so the Reverb port is not exposed publicly. The local example environment separates these values:
+The prepared user-portal vhost proxies browser WebSocket upgrade requests (only) from `/app/` to Reverb on `127.0.0.1:8080`. Laravel's broadcaster also targets that loopback listener directly, so the Reverb port is not exposed publicly. The local example environment separates these values:
 
 ```dotenv
 BROADCAST_CONNECTION=reverb
@@ -34,9 +34,12 @@ Terminate TLS on the public portal vhost and keep Reverb bound to loopback. Enab
 
 ```apache
 ProxyPreserveHost On
-ProxyPass "/app/" "ws://127.0.0.1:8080/app/" retry=0
-ProxyPassReverse "/app/" "ws://127.0.0.1:8080/app/"
+RewriteEngine On
+RewriteCond %{HTTP:Upgrade} =websocket [NC]
+RewriteRule "^/app/(.*)$" "ws://127.0.0.1:8080/app/$1" [P,L]
 ```
+
+Only WebSocket upgrades are proxied. Reverb's Pusher path `/app/{key}` shares the `/app/` prefix with the user portal pages (`/app/dashboard`, …); a plain `ProxyPass "/app/"` would send every portal page to Reverb (503). This also needs `rewrite`.
 
 The browser negotiates WSS with the TLS vhost; Apache forwards the upgraded connection to Reverb over loopback. PHP broadcasts directly to the same local Reverb listener, so `/apps/` does not need a public proxy. Do not expose port 8080 outside the application host.
 

@@ -76,7 +76,7 @@ async function markRead(notification: UserNotification) {
         }
         open.value = false;
         if (notification.type === 'message.created' && typeof notification.data.conversation_id === 'number') {
-            router.visit(`/chat?conversation=${notification.data.conversation_id}`);
+            router.visit(`/app/messages?conversation=${notification.data.conversation_id}`);
         }
     } catch (cause) {
         error.value = cause instanceof Error ? cause.message : 'Could not update this notification.';
