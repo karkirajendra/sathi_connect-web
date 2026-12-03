@@ -2,7 +2,7 @@
 import DatePicker from '../../../components/ui/DatePicker.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, onMounted, reactive, ref } from 'vue';
-import { RiArrowLeftRightLine, RiFlashlightLine, RiHeadphoneLine, RiProhibitedLine, RiRoadMapLine, RiBearSmileLine, RiSuitcase2Line, RiWalkLine } from '@remixicon/vue';
+import { RiCloseLine, RiNotification3Line, RiArrowLeftRightLine, RiFlashlightLine, RiHeadphoneLine, RiProhibitedLine, RiRoadMapLine, RiBearSmileLine, RiSuitcase2Line, RiWalkLine } from '@remixicon/vue';
 import RideResultCard from '../../../components/ride/RideResultCard.vue';
 import AlertBox from '../../../components/ui/AlertBox.vue';
 import FormField from '../../../components/ui/FormField.vue';
@@ -11,7 +11,8 @@ import PageHeader from '../../../components/ui/PageHeader.vue';
 import Pagination from '../../../components/ui/Pagination.vue';
 import StateBlock from '../../../components/ui/StateBlock.vue';
 import UserLayout from '../../../layouts/UserLayout.vue';
-import { api, ApiError, errorMessage, USER, type Paginated } from '../../../services/api';
+import { useToast } from '../../../composables/useToast';
+import { api, ApiError, errorMessage, getData, USER, type Paginated } from '../../../services/api';
 import type { Activity } from '../../../types/domain';
 import { isoToLocalInput, localInputToIso } from '../../../utils/format';
 import { queryParam } from '../../../utils/navigation';
@@ -126,6 +127,49 @@ function setSort(): void {
     if (searched.value) void search();
 }
 
+// Saved routes: notified when a driver publishes a matching ride.
+interface RideAlert { id: number; pickup: { id: number; name: string }; dropoff: { id: number; name: string }; radius_km: number; seats: number; expires_at: string; match_count: number }
+const toast = useToast();
+const alerts = ref<RideAlert[]>([]);
+const savingAlert = ref(false);
+const alertForRoute = computed(() => alerts.value.find((a) => a.pickup.id === form.pickup && a.dropoff.id === form.dropoff) ?? null);
+
+async function loadAlerts(): Promise<void> {
+    alerts.value = await getData<RideAlert[]>(`${USER}/rides/alerts`).catch(() => []);
+}
+
+async function saveAlert(): Promise<void> {
+    if (!ready.value) return;
+    savingAlert.value = true;
+    try {
+        await api.post(`${USER}/rides/alerts`, { pickup_location_id: form.pickup, dropoff_location_id: form.dropoff, radius_km: Math.min(form.radius, 3), seats: form.seats });
+        toast.success("Route saved. We'll notify you when a matching ride is published.");
+        await loadAlerts();
+    } catch (caught) {
+        toast.error(errorMessage(caught));
+    } finally {
+        savingAlert.value = false;
+    }
+}
+
+async function removeAlert(alert: RideAlert): Promise<void> {
+    try {
+        await api.delete(`${USER}/rides/alerts/${alert.id}`);
+        alerts.value = alerts.value.filter((a) => a.id !== alert.id);
+    } catch (caught) {
+        toast.error(errorMessage(caught));
+    }
+}
+
+function useAlert(alert: RideAlert): void {
+    form.pickup = alert.pickup.id;
+    form.dropoff = alert.dropoff.id;
+    form.seats = alert.seats;
+    const radius = radii.find((r) => r.km >= alert.radius_km) ?? radii[radii.length - 1];
+    form.radius = radius.km;
+    void search();
+}
+
 // The search lives in the URL so it can be shared, bookmarked and survives Back from a ride page.
 function syncUrl(): void {
     const q = new URLSearchParams();
@@ -141,6 +185,7 @@ function syncUrl(): void {
 }
 
 onMounted(() => {
+    void loadAlerts();
     const id = (name: string) => (Number(queryParam(name)) > 0 ? Number(queryParam(name)) : null);
     form.pickup = id('pickup');
     form.dropoff = id('dropoff');
@@ -205,6 +250,20 @@ function changePage(next: number): void {
             <p v-if="fieldError" class="field-error mt-3">{{ fieldError }}</p>
         </section>
 
+        <section v-if="alerts.length" class="mb-6" aria-label="Your saved routes">
+            <h2 class="mb-2 flex items-center gap-1.5 text-sm font-semibold text-stone-700"><RiNotification3Line class="size-4 text-emerald-700" aria-hidden="true" /> Your saved routes</h2>
+            <ul class="flex flex-wrap gap-2">
+                <li v-for="a in alerts" :key="a.id" class="chip gap-0 p-0">
+                    <button type="button" class="cursor-pointer py-1 pr-1 pl-3 hover:text-emerald-800" :title="`Search ${a.pickup.name} to ${a.dropoff.name}`" @click="useAlert(a)">
+                        {{ a.pickup.name }} → {{ a.dropoff.name }}<span v-if="a.match_count" class="ml-1 text-emerald-700">· {{ a.match_count }} found</span>
+                    </button>
+                    <button type="button" class="cursor-pointer rounded-full p-1.5 text-stone-400 hover:text-rose-700" :aria-label="`Stop alerts for ${a.pickup.name} to ${a.dropoff.name}`" @click="removeAlert(a)">
+                        <RiCloseLine class="size-3.5" aria-hidden="true" />
+                    </button>
+                </li>
+            </ul>
+        </section>
+
         <div v-if="searched" class="mb-4 flex flex-wrap items-center gap-2">
             <button v-for="f in filters" :key="f.key" type="button" class="chip cursor-pointer" :class="form[f.key] ? 'chip-selected' : ''"
                 :aria-pressed="form[f.key]" @click="toggle(f.key)">
@@ -220,6 +279,15 @@ function changePage(next: number): void {
         <p v-if="searched && !loading && result?.meta?.total" class="mb-3 text-sm text-stone-500">
             {{ result.meta.total }} ride{{ result.meta.total === 1 ? '' : 's' }} pass{{ result.meta.total === 1 ? 'es' : '' }} near your points in the right direction<template v-if="activeFilters"> · {{ activeFilters }} filter{{ activeFilters === 1 ? '' : 's' }} on</template>
         </p>
+
+        <div v-if="searched && !loading && ready" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 px-4 py-3">
+            <p class="flex items-center gap-2 text-sm text-stone-700">
+                <RiNotification3Line class="size-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                <template v-if="alertForRoute">You'll be notified about new rides on this route.</template>
+                <template v-else>Get notified when a driver publishes a ride on this route.</template>
+            </p>
+            <button v-if="!alertForRoute" type="button" class="btn btn-secondary btn-sm" :disabled="savingAlert" @click="saveAlert">{{ savingAlert ? 'Saving…' : 'Alert me' }}</button>
+        </div>
 
         <AlertBox v-if="notice" tone="info" class="mb-4">{{ notice }}</AlertBox>
 

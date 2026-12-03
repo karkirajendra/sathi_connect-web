@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\Activity\ActivityController;
 use App\Http\Controllers\Api\V1\Activity\MembershipController;
+use App\Http\Controllers\Api\V1\Activity\WaitlistController;
 use App\Http\Controllers\Api\V1\Auth\MfaController;
 use App\Http\Controllers\Api\V1\Auth\RegisterController;
 use App\Http\Controllers\Api\V1\Chat\ConversationController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Api\V1\Matching\RecommendationController;
 use App\Http\Controllers\Api\V1\Notification\NotificationController;
 use App\Http\Controllers\Api\V1\Push\PushSubscriptionController;
 use App\Http\Controllers\Api\V1\Ride\ReservationController;
+use App\Http\Controllers\Api\V1\Ride\RideAlertController;
 use App\Http\Controllers\Api\V1\Ride\RideController;
 use App\Http\Controllers\Api\V1\Safety\SafetyController;
 use App\Http\Controllers\Api\V1\User\AvailabilityController;
@@ -79,6 +81,7 @@ Route::middleware(['portal.auth', 'portal.verified'])->group(function (): void {
         // Phase 5 — ranked, explained recommendations (blueprint §18–§19).
         Route::middleware('throttle:discovery')->prefix('recommendations')->name('recommendations.')->group(function (): void {
             Route::get('people', [RecommendationController::class, 'people'])->middleware('user.identity')->name('people');
+            Route::get('met', [RecommendationController::class, 'met'])->middleware('user.identity')->name('met');
             Route::get('activities', [RecommendationController::class, 'activities'])->name('activities');
             Route::get('rides', [RecommendationController::class, 'rides'])->middleware('user.identity')->name('rides');
         });
@@ -110,11 +113,16 @@ Route::middleware(['portal.auth', 'portal.verified'])->group(function (): void {
             Route::post('requests/{joinRequest}/reject', [MembershipController::class, 'reject'])->whereNumber('joinRequest')->name('requests.reject');
             Route::post('requests/{joinRequest}/cancel', [MembershipController::class, 'cancel'])->whereNumber('joinRequest')->name('requests.cancel');
             Route::post('leave', [MembershipController::class, 'leave'])->name('leave');
+            Route::post('waitlist', [WaitlistController::class, 'store'])->middleware(['user.identity', 'throttle:requests'])->name('waitlist.store');
+            Route::delete('waitlist', [WaitlistController::class, 'destroy'])->name('waitlist.destroy');
             Route::post('members/{user}/remove', [MembershipController::class, 'remove'])->whereNumber('user')->name('members.remove');
         });
 
         Route::get('rides', [RideController::class, 'index'])->middleware(['user.identity', 'throttle:discovery'])->name('rides.index');
         Route::get('rides/reservations/mine', [ReservationController::class, 'mine'])->name('rides.reservations.mine');
+        Route::get('rides/alerts', [RideAlertController::class, 'index'])->middleware('user.identity')->name('rides.alerts.index');
+        Route::post('rides/alerts', [RideAlertController::class, 'store'])->middleware(['user.identity', 'throttle:requests'])->name('rides.alerts.store');
+        Route::delete('rides/alerts/{alert}', [RideAlertController::class, 'destroy'])->whereNumber('alert')->name('rides.alerts.destroy');
         Route::post('rides', [RideController::class, 'store'])->middleware(['user.identity', 'throttle:requests'])->name('rides.store');
         Route::prefix('rides/{ride}')->whereNumber('ride')->name('rides.')->group(function (): void {
             Route::get('/', [RideController::class, 'show'])->name('show');

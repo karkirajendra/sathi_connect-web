@@ -19,3 +19,4 @@ Schedule::command('auth:clear-resets users')->hourly()->withoutOverlapping();
 Schedule::command('auth:clear-resets admins')->hourly()->withoutOverlapping();
 Schedule::command('sathi:requests:expire-stale')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('queue:prune-failed --hours=168')->daily();
+Schedule::command('sathi:activities:remind')->everyFiveMinutes()->withoutOverlapping();

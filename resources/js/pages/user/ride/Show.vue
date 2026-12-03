@@ -21,6 +21,7 @@ import UserLayout from '../../../layouts/UserLayout.vue';
 import PlanTools from '../../../components/activity/PlanTools.vue';
 import type { CalendarEvent } from '../../../utils/calendar';
 import RequestTracker from '../../../components/activity/RequestTracker.vue';
+import WaitlistPanel from '../../../components/activity/WaitlistPanel.vue';
 import { api, errorMessage, getData, USER } from '../../../services/api';
 import type { Activity, Member } from '../../../types/domain';
 import { formatDateTime, isoToLocalInput, labelize, localInputToIso } from '../../../utils/format';
@@ -255,13 +256,18 @@ const routePoints = computed<MapPoint[]>(() => stops.value.map((stop, index) => 
                                     <Link :href="`/app/rides/${props.id}/edit`" class="btn btn-secondary w-full">Edit or publish</Link>
                                 </template>
                                 <template v-else>
-                                    <button v-if="canRequest" type="button" class="btn btn-primary w-full" :disabled="ride.is_full" @click="openSeatRequest">
-                                        <RiFlashlightLine v-if="ride.ride.instant_booking && !ride.is_full" class="size-4" aria-hidden="true" />
-                                        {{ ride.is_full ? 'No seats left' : ride.ride.instant_booking ? 'Book a seat' : 'Request a seat' }}
-                                    </button>
-                                    <p v-if="canRequest && !ride.is_full" class="text-center text-xs text-stone-500">
-                                        {{ ride.ride.instant_booking ? 'Instant booking — confirmed straight away if the route and time fit.' : 'The driver reviews each request.' }}
-                                    </p>
+                                    <template v-if="canRequest">
+                                        <template v-if="!ride.is_full">
+                                            <button type="button" class="btn btn-primary w-full" @click="openSeatRequest">
+                                                <RiFlashlightLine v-if="ride.ride.instant_booking" class="size-4" aria-hidden="true" />
+                                                {{ ride.ride.instant_booking ? 'Book a seat' : 'Request a seat' }}
+                                            </button>
+                                            <p class="text-center text-xs text-stone-500">
+                                                {{ ride.ride.instant_booking ? 'Instant booking — confirmed straight away if the route and time fit.' : 'The driver reviews each request.' }}
+                                            </p>
+                                        </template>
+                                        <WaitlistPanel :activity-id="ride.id" :waitlist="viewer?.waitlist ?? null" :full="ride.is_full" noun="seat" @changed="reload" />
+                                    </template>
                                     <RequestTracker v-else-if="pendingRequest" decider="driver" :just-sent="justSent" :busy="busy" @withdraw="withdraw" />
                                     <AlertBox v-else-if="viewer?.membership === 'removed'" tone="warning">The driver removed you from this ride.</AlertBox>
                                     <AlertBox v-else-if="viewer?.request?.status === 'rejected'" tone="info">The driver declined your request.</AlertBox>

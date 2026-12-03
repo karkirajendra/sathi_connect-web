@@ -9,11 +9,14 @@ use App\Http\Requests\Matching\ActivityRecommendationRequest;
 use App\Http\Requests\Ride\RideSearchRequest;
 use App\Http\Resources\Activity\ActivityResource;
 use App\Http\Resources\User\PublicProfileResource;
+use App\Http\Resources\User\UserSummaryResource;
 use App\Services\Activity\ActivityQueryService;
 use App\Services\Matching\RecommendationService;
+use App\Services\Social\PeopleMetService;
 use App\Support\Http\Pagination;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 /**
  * Ranked, explained recommendations (blueprint §19.1). Scores are computed
@@ -25,7 +28,19 @@ final class RecommendationController extends Controller
     public function __construct(
         private readonly RecommendationService $recommendations,
         private readonly ActivityQueryService $activities,
+        private readonly PeopleMetService $met,
     ) {}
+
+    /** Members from the viewer's completed plans who aren't connections yet. */
+    public function met(Request $request): JsonResponse
+    {
+        return response()->json(['data' => $this->met->forUser($request->user())->map(fn (array $row): array => [
+            'user' => (new UserSummaryResource($row['user']))->toArray($request),
+            'shared_plans' => $row['shared'],
+            'last_plan' => $row['last_title'],
+            'last_met_at' => $row['last_at'] !== '' ? Carbon::parse($row['last_at'])->toIso8601ZuluString() : null,
+        ])->all()]);
+    }
 
     public function people(Request $request): JsonResponse
     {

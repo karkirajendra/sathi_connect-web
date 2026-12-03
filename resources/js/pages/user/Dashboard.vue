@@ -4,6 +4,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { RiAddLine, RiArrowRightLine, RiCalendar2Line, RiChat3Line, RiCompass3Line, RiIdCardLine, RiInboxLine, RiPushpinLine, RiShieldCheckLine, RiTeamLine, RiUserHeartLine } from '@remixicon/vue';
 import ActivityCard from '../../components/activity/ActivityCard.vue';
 import GettingStarted from '../../components/dashboard/GettingStarted.vue';
+import PeopleMet from '../../components/social/PeopleMet.vue';
 import PersonCard from '../../components/social/PersonCard.vue';
 import AlertBox from '../../components/ui/AlertBox.vue';
 import StateBlock from '../../components/ui/StateBlock.vue';
@@ -149,6 +150,7 @@ onMounted(() => {
                         <PersonCard v-for="person in people.data.value?.data" :key="person.id" :person="person" compact />
                     </div>
                 </StateBlock>
+                <PeopleMet v-if="verified" />
             </section>
 
             <!-- Upcoming -->

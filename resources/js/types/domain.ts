@@ -119,6 +119,8 @@ export interface Viewer {
     role: 'host' | 'participant' | null;
     membership: 'active' | 'left' | 'removed' | null;
     request: { id: number; status: JoinRequestStatus } | null;
+    /** Place in line for a full plan or ride; `notified` once a spot opened for them. */
+    waitlist?: { position: number; notified: boolean } | null;
 }
 
 export interface Activity {

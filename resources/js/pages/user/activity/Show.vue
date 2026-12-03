@@ -30,6 +30,7 @@ import UserLayout from '../../../layouts/UserLayout.vue';
 import PlanTools from '../../../components/activity/PlanTools.vue';
 import type { CalendarEvent } from '../../../utils/calendar';
 import RequestTracker from '../../../components/activity/RequestTracker.vue';
+import WaitlistPanel from '../../../components/activity/WaitlistPanel.vue';
 import { useIdentity } from '../../../composables/useIdentity';
 import { api, errorMessage, getData, USER } from '../../../services/api';
 import type { Activity, JoinRequest, Member, SharedProps } from '../../../types/domain';
@@ -239,9 +240,10 @@ const mapPoints = computed<MapPoint[]>(() => {
                                         <AlertBox tone="info">Verify your identity to request a spot. It keeps every group safe.</AlertBox>
                                         <Link href="/app/verification" class="btn btn-primary w-full">Verify to join</Link>
                                     </div>
-                                    <button v-else-if="canRequest" type="button" class="btn btn-primary w-full" :disabled="activity.is_full" @click="joinOpen = true">
-                                        {{ activity.is_full ? 'Activity is full' : 'Request to join' }}
-                                    </button>
+                                    <template v-else-if="canRequest">
+                                        <button v-if="!activity.is_full" type="button" class="btn btn-primary w-full" @click="joinOpen = true">Request to join</button>
+                                        <WaitlistPanel :activity-id="activity.id" :waitlist="viewer?.waitlist ?? null" :full="activity.is_full" @changed="reload" />
+                                    </template>
                                     <RequestTracker v-else-if="pendingRequest" decider="host" :just-sent="justSent" :busy="busy" @withdraw="cancelRequest" />
                                     <AlertBox v-else-if="viewer?.membership === 'removed'" tone="warning">The host removed you from this activity.</AlertBox>
                                     <AlertBox v-else-if="viewer?.request?.status === 'rejected'" tone="info">The host declined your request.</AlertBox>

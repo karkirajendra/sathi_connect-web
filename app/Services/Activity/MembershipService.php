@@ -46,6 +46,7 @@ final class MembershipService
         private readonly GroupConversationService $groups,
         private readonly RouteMatcher $routes,
         private readonly AuditLogger $audit,
+        private readonly WaitlistService $waitlist,
     ) {}
 
     // ------------------------------------------------------------- requests
@@ -166,6 +167,7 @@ final class MembershipService
             $this->activateMember($activity, (int) $requester->id);
             $this->groups->addMember($activity, (int) $requester->id);
             $this->audit->record($automatic ? 'activity.request.instant_booked' : 'activity.request.accepted', $host, $request);
+            $this->waitlist->forget((int) $activity->id, (int) $requester->id);
 
             return $request;
         });
@@ -235,6 +237,7 @@ final class MembershipService
         if ($notify) {
             $this->notifyHost('member_left', $activity);
         }
+        $this->waitlist->spotOpened($activity);
     }
 
     public function removeMember(User $host, Activity $activity, int $userId, string $reason): void
@@ -253,6 +256,7 @@ final class MembershipService
         });
 
         User::query()->find($userId)?->notify(ActivityNotification::make('member_removed', $activity, $reason));
+        $this->waitlist->spotOpened($activity);
     }
 
     /**

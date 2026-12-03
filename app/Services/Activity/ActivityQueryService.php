@@ -162,6 +162,7 @@ final class ActivityQueryService
         $ids = collect($activities)->pluck('id')->all();
         $members = ActivityMember::query()->where('user_id', $viewer->id)->whereIn('activity_id', $ids)->get()->keyBy('activity_id');
         $requests = JoinRequest::query()->where('requester_user_id', $viewer->id)->whereIn('activity_id', $ids)->get()->keyBy('activity_id');
+        $waitlist = $ids === [] ? [] : app(WaitlistService::class)->positions($viewer, array_map('intval', $ids));
 
         $states = [];
         foreach ($ids as $id) {
@@ -171,6 +172,7 @@ final class ActivityQueryService
                 'role' => $member?->role->value,
                 'membership' => $member?->status->value,
                 'request' => $request ? ['id' => (int) $request->id, 'status' => $request->status->value] : null,
+                'waitlist' => $waitlist[(int) $id] ?? null,
             ];
         }
 

@@ -10,6 +10,7 @@ use App\Enums\Activity\ActivityStatus;
 use App\Enums\Activity\MemberRole;
 use App\Enums\Activity\MemberStatus;
 use App\Exceptions\ApiException;
+use App\Jobs\MatchRideAlerts;
 use App\Models\Activity\Activity;
 use App\Models\Activity\ActivityMember;
 use App\Models\Activity\ItineraryStop;
@@ -176,6 +177,9 @@ final class ActivityService
             $activity->forceFill(['status' => ActivityStatus::Published, 'published_at' => $activity->published_at ?? now()])->save();
             $this->groups->ensureFor($activity);
             $this->audit->record('activity.published', $host, $activity);
+            if ($category->isRide()) {
+                MatchRideAlerts::dispatch((int) $activity->id); // after commit
+            }
 
             return $activity;
         });

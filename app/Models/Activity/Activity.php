@@ -50,6 +50,23 @@ class Activity extends Model
         'experience_required',
     ];
 
+    /** A rescheduled plan gets its reminders again. */
+    protected static function booted(): void
+    {
+        self::saving(static function (self $activity): void {
+            if (! $activity->exists) {
+                return;
+            }
+            if ($activity->isDirty('starts_at')) {
+                $activity->reminded_day_at = null;
+                $activity->reminded_hour_at = null;
+            }
+            if ($activity->isDirty('ends_at')) {
+                $activity->completion_nudged_at = null;
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
@@ -62,6 +79,9 @@ class Activity extends Model
             'published_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'completed_at' => 'datetime',
+            'reminded_day_at' => 'datetime',
+            'reminded_hour_at' => 'datetime',
+            'completion_nudged_at' => 'datetime',
         ];
     }
 
