@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin;
 use App\Models\Audit\AuditLog;
 use App\Models\Chat\Conversation;
 use App\Models\Rbac\Role;
+use App\Models\User\User;
 use App\Notifications\Admin\PasswordSetByStaffNotification;
 use App\Services\Social\ConnectionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -174,7 +175,28 @@ final class MemberAccessTest extends TestCase
         }
 
         $this->getJson($this->adminUrl('api/v1/admin/users?identity=verified'))->assertOk()
-            ->assertJsonStructure(['meta' => ['summary' => ['total', 'active', 'suspended', 'identity_verified', 'identity_pending', 'new_this_week']],
+            ->assertJsonStructure(['meta' => ['summary' => ['total', 'active', 'suspended', 'closed', 'identity_verified', 'identity_pending', 'new_this_week']],
                 'data' => [['avatar_url', 'area', 'identity_pending']]]);
+    }
+
+    // Regression: closed accounts are also inactive, so they used to appear
+    // under "Suspended" (14 rows while the card said 1).
+    public function test_status_filter_separates_suspended_from_closed_accounts(): void
+    {
+        $active = User::factory()->create();
+        $suspended = User::factory()->create(['is_active' => false]);
+        $closed = User::factory()->create(['is_active' => false]);
+        $closed->delete();
+        [$mod, $secret] = $this->staff('mod@example.test', Role::MODERATOR);
+        $this->loginAdmin($mod, $secret);
+
+        $ids = fn (string $query) => array_column($this->getJson($this->adminUrl("api/v1/admin/users?{$query}"))->assertOk()->json('data'), 'id');
+
+        $this->assertSame([$suspended->id], $ids('status=suspended'));
+        $this->assertSame([$suspended->id], $ids('active=0'), 'older boolean form behaves the same');
+        $this->assertSame([$closed->id], $ids('status=closed'));
+        $this->assertContains($active->id, $ids('status=active'));
+        $this->assertNotContains($closed->id, $ids('status=active'));
+        $this->getJson($this->adminUrl('api/v1/admin/users'))->assertJsonPath('meta.summary.suspended', 1)->assertJsonPath('meta.summary.closed', 1);
     }
 }

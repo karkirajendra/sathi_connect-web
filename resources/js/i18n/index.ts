@@ -17,7 +17,15 @@ export const LOCALES: { value: Locale; label: string }[] = [
 const STORAGE_KEY = 'sathi:locale';
 const dictionaries: Record<Locale, Record<string, string>> = { en: {}, ne };
 
+/**
+ * The Nepali/English switch is hidden for now (commented out in PublicLayout
+ * and UserLayout), so everyone sees English, even if they picked Nepali
+ * earlier. Set to true and uncomment the switch to bring it back.
+ */
+export const LANGUAGE_SWITCH_ENABLED = false;
+
 function initial(): Locale {
+    if (!LANGUAGE_SWITCH_ENABLED) return 'en';
     try {
         return localStorage.getItem(STORAGE_KEY) === 'ne' ? 'ne' : 'en';
     } catch {

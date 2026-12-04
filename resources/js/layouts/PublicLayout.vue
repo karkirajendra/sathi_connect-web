@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { t } from '../i18n';
-import LanguageSwitch from '../components/ui/LanguageSwitch.vue';
+// Language switch hidden for now; uncomment with the template usage.
+// import LanguageSwitch from '../components/ui/LanguageSwitch.vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
 import {
@@ -95,7 +96,8 @@ const isActive = (href: string) => page.url === href || page.url.startsWith(`${h
                 </nav>
 
                 <div class="hidden items-center gap-2.5 md:flex">
-                    <LanguageSwitch compact class="w-36" />
+                    <!-- Language switch hidden for now (Nepali/English); uncomment to bring it back. -->
+                    <!-- <LanguageSwitch compact class="w-36" /> -->
                     <Link v-if="user" href="/app/dashboard" class="btn btn-primary">{{ t('Open dashboard') }}</Link>
                     <template v-else>
                         <Link href="/login" class="btn btn-ghost">{{ t('Log in') }}</Link>
@@ -119,7 +121,7 @@ const isActive = (href: string) => page.url === href || page.url.startsWith(`${h
                         :class="isActive(link.href) ? 'bg-emerald-50 text-emerald-900' : 'text-stone-700 hover:bg-emerald-50 hover:text-emerald-900'"
                         @click="menuOpen = false"
                     >{{ t(link.label) }}</SmartLink>
-                    <LanguageSwitch compact class="mt-2" />
+                    <!-- <LanguageSwitch compact class="mt-2" /> -->
                 </div>
                 <div class="mx-auto mt-3 flex max-w-7xl gap-2 border-t border-stone-100 pt-4">
                     <Link v-if="user" href="/app/dashboard" class="btn btn-primary flex-1" @click="menuOpen = false">{{ t('Open dashboard') }}</Link>

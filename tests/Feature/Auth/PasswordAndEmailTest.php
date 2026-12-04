@@ -114,6 +114,26 @@ final class PasswordAndEmailTest extends TestCase
             ->assertUnprocessable()->assertJsonPath('code', 'RESET_INVALID');
     }
 
+    public function test_signed_in_member_can_email_themselves_a_reset_link_and_only_to_their_own_address(): void
+    {
+        $this->postJson($this->userUrl('api/v1/user/auth/password/reset-link'))->assertUnauthorized();
+
+        $other = User::factory()->create(['email' => 'other@example.test']);
+        $user = $this->signedInUser();
+
+        $this->postJson($this->userUrl('api/v1/user/auth/password/reset-link'), ['email' => 'other@example.test'])
+            ->assertOk()->assertJsonPath('message', 'We emailed you a link to set a new password.');
+
+        Notification::assertSentTo($user, ResetPasswordNotification::class);
+        Notification::assertNotSentTo($other, ResetPasswordNotification::class);
+
+        // The emailed token works on the normal reset page.
+        $this->postJson($this->userUrl('api/v1/user/auth/reset-password'), [
+            'token' => $this->captureResetToken($user), 'email' => $user->email,
+            'password' => 'a brand new long phrase', 'password_confirmation' => 'a brand new long phrase',
+        ])->assertOk();
+    }
+
     public function test_change_password_requires_current_password_and_recent_mfa_and_revokes_other_sessions(): void
     {
         $user = $this->signedInUser();

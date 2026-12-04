@@ -73,6 +73,14 @@ async function changePassword(): Promise<void> {
     }));
 }
 
+// Forgot the current password: email a reset link to the signed-in account.
+const resetSubmit = useSubmit();
+const resetSent = ref(false);
+async function sendResetLink(): Promise<void> {
+    await resetSubmit.run(() => postData(`${USER}/auth/password/reset-link`));
+    if (!resetSubmit.error.value) resetSent.value = true;
+}
+
 // Email
 const email = reactive({ email: '', password: '' });
 const emailSubmit = useSubmit();
@@ -168,6 +176,18 @@ function copyCodes(): void {
                 <FormField label="Current password" for="sec-current" :error="pwSubmit.fieldErrors.current_password">
                     <PasswordInput id="sec-current" v-model="pw.current_password" />
                 </FormField>
+                <div class="-mt-2 text-sm">
+                    <p v-if="resetSent" class="text-emerald-800" role="status">
+                        We sent a reset link to <strong>{{ me.data.value?.email ?? 'your email' }}</strong>. Open it to set a new password. You'll be signed out everywhere afterwards.
+                    </p>
+                    <template v-else>
+                        <span class="text-stone-500">Forgot your current password?</span>
+                        <button type="button" class="link ml-1" :disabled="resetSubmit.busy.value" @click="sendResetLink">
+                            {{ resetSubmit.busy.value ? 'Sending…' : 'Email me a reset link' }}
+                        </button>
+                    </template>
+                    <p v-if="resetSubmit.error.value" class="mt-1 text-rose-700" role="alert">{{ resetSubmit.error.value }}</p>
+                </div>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <FormField label="New password" for="sec-new" :error="pwSubmit.fieldErrors.password" hint="At least 12 characters.">
                         <PasswordInput id="sec-new" v-model="pw.password" autocomplete="new-password" />

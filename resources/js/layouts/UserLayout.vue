@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { t } from '../i18n';
-import LanguageSwitch from '../components/ui/LanguageSwitch.vue';
+// Language switch hidden for now; uncomment with the template usage.
+// import LanguageSwitch from '../components/ui/LanguageSwitch.vue';
 import StaffViewBanner from '../components/ui/StaffViewBanner.vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
@@ -354,8 +355,11 @@ onUnmounted(() => {
                                         @click="setTheme(option.value)"
                                     >{{ t(option.label) }}</button>
                                 </div>
+                                <!-- Language switch hidden for now (Nepali/English); uncomment to bring it back. -->
+                                <!--
                                 <p class="px-2 pb-1.5 pt-3 text-[11px] font-semibold uppercase tracking-wide text-stone-500">{{ t('Language') }}</p>
                                 <LanguageSwitch compact />
+                                -->
                             </div>
                             <button
                                 type="button"

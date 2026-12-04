@@ -30,6 +30,7 @@ Route::post('mfa/confirm', [MfaController::class, 'confirm'])->middleware('throt
 Route::middleware('portal.auth')->group(function (): void {
     Route::get('me', [SessionController::class, 'me'])->name('me');
     Route::put('password', [PasswordController::class, 'change'])->middleware('throttle:sensitive')->name('password.change');
+    Route::post('password/reset-link', [PasswordController::class, 'sendOwnResetLink'])->middleware('throttle:password-reset')->name('password.reset-link');
     Route::post('confirm-password', [PasswordController::class, 'confirm'])->middleware('throttle:sensitive')->name('confirm-password');
     Route::post('confirm-mfa', [MfaController::class, 'confirmCode'])->middleware('throttle:mfa')->name('confirm-mfa');
     Route::post('email/resend', [EmailController::class, 'resend'])->middleware('throttle:verification')->name('verification.send');
