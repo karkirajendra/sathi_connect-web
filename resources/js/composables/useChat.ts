@@ -10,6 +10,8 @@ export function useChat(userId: number, initialConversationId: number | null = n
     const realtimeStatus = ref<RealtimeStatus>('polling');
     const notice = ref('');
     const loading = ref(false);
+    /** False until the first conversation list arrives (shows a skeleton instead of "No conversations"). */
+    const conversationsLoaded = ref(false);
     const sending = ref(false);
     const sessionExpired = ref(false);
     const activeConversation = computed(() => conversations.value.find((item) => item.id === activeConversationId.value) ?? null);
@@ -39,6 +41,8 @@ export function useChat(userId: number, initialConversationId: number | null = n
             }
         } catch (error) {
             showError(error);
+        } finally {
+            conversationsLoaded.value = true;
         }
     }
 
@@ -193,6 +197,7 @@ export function useChat(userId: number, initialConversationId: number | null = n
         realtimeStatus,
         notice,
         loading,
+        conversationsLoaded,
         sending,
         sessionExpired,
         refreshConversations,

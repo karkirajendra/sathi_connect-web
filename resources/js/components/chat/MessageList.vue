@@ -29,9 +29,12 @@ function confirmDelete(id: number) {
 
 <template>
     <div ref="scrollContainer" class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-6 sm:px-8 lg:px-12" aria-live="polite" aria-relevant="additions text">
-        <div v-if="loading" class="m-auto flex items-center gap-2 text-sm text-stone-500" role="status">
-            <span class="size-4 animate-spin rounded-full border-2 border-stone-300 border-t-emerald-700" aria-hidden="true" />
-            Loading messages…
+        <div v-if="loading" class="flex flex-col gap-4" role="status" aria-busy="true">
+            <span class="sr-only">Loading messages…</span>
+            <div v-for="(w, i) in ['w-2/5', 'w-1/2', 'w-1/3', 'w-3/5', 'w-1/4']" :key="i" class="flex items-end gap-2" :class="i % 2 ? 'justify-end' : 'justify-start'" aria-hidden="true">
+                <div v-if="!(i % 2)" class="skeleton size-8 shrink-0 rounded-full" />
+                <div class="skeleton h-12 rounded-2xl" :class="[w, i % 2 ? 'rounded-br-md' : 'rounded-bl-md']" />
+            </div>
         </div>
         <div v-else-if="!messages.length" class="m-auto max-w-xs text-center">
             <span class="mx-auto grid size-12 place-items-center rounded-2xl bg-emerald-50 text-emerald-800">

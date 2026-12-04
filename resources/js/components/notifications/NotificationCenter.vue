@@ -154,7 +154,17 @@ onBeforeUnmount(() => {
             </div>
             <p v-if="error" class="mx-3 mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800" role="alert">{{ error }}</p>
             <div class="max-h-[min(28rem,70vh)] overflow-y-auto p-2">
-                <p v-if="loading && !notifications.length" class="px-4 py-8 text-center text-xs text-stone-500" role="status">Loading notifications…</p>
+                <div v-if="loading && !notifications.length" role="status" aria-busy="true">
+                    <span class="sr-only">Loading notifications…</span>
+                    <div v-for="i in 4" :key="i" class="flex gap-3 px-3 py-3" aria-hidden="true">
+                        <div class="skeleton mt-1 size-2 shrink-0 rounded-full" />
+                        <div class="min-w-0 flex-1 space-y-2">
+                            <div class="skeleton h-3" :style="{ width: `${80 - (i % 3) * 15}%` }" />
+                            <div class="skeleton h-2.5 w-1/2" />
+                            <div class="skeleton h-2 w-16" />
+                        </div>
+                    </div>
+                </div>
                 <p v-else-if="!notifications.length" class="px-4 py-8 text-center text-xs text-stone-500">You’re all caught up.</p>
                 <button
                     v-for="notification in notifications"

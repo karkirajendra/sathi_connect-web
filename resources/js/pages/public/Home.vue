@@ -303,7 +303,11 @@ const steps = [
                 </p>
             </Link>
             <template v-if="!categories.length">
-                <div v-for="n in 4" :key="n" class="card card-body h-36 animate-pulse bg-stone-100" />
+                <div v-for="n in 4" :key="n" class="card card-body h-36 space-y-3" aria-hidden="true">
+                    <div class="skeleton size-10 rounded-xl" />
+                    <div class="skeleton h-4 w-2/3" />
+                    <div class="skeleton h-3 w-1/3" />
+                </div>
             </template>
         </div>
     </section>

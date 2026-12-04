@@ -75,7 +75,7 @@ onMounted(async () => {
     </section>
 
     <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-        <StateBlock :loading="loading" :error="error" :empty="!posts.length" :empty-title="`No ${heading.toLowerCase()} yet`" empty-text="Check back soon." @retry="load">
+        <StateBlock skeleton="cards" :rows="6" :loading="loading" :error="error" :empty="!posts.length" :empty-title="`No ${heading.toLowerCase()} yet`" empty-text="Check back soon." @retry="load">
             <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 <article v-for="post in posts" :key="post.id" class="card group flex flex-col overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg">
                     <div class="relative overflow-hidden">

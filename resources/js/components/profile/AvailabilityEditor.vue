@@ -68,7 +68,7 @@ function rowError(index: number): string | undefined {
 </script>
 
 <template>
-    <StateBlock :loading="loading" :error="loadError" @retry="load">
+    <StateBlock skeleton="form" :rows="3" :loading="loading" :error="loadError" @retry="load">
         <form class="space-y-4" @submit.prevent="save">
             <p class="muted">Add times you're usually free in the next 60 days. Only you can see these; they help rank suggestions.</p>
             <ul v-if="rows.length" class="space-y-3">

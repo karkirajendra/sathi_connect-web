@@ -7,6 +7,7 @@ defineProps<{
     conversations: Conversation[];
     activeId: number | null;
     refreshing?: boolean;
+    loading?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -37,7 +38,18 @@ function initials(title: string) {
             </button>
         </header>
 
-        <div v-if="!conversations.length" class="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">
+        <ul v-if="loading" class="min-h-0 flex-1 space-y-1 p-2" role="status" aria-busy="true">
+            <li class="sr-only">Loading conversations…</li>
+            <li v-for="i in 6" :key="i" class="flex items-center gap-3 rounded-2xl px-3 py-3" aria-hidden="true">
+                <div class="skeleton size-10 shrink-0 rounded-full" />
+                <div class="min-w-0 flex-1 space-y-2">
+                    <div class="skeleton h-3.5" :style="{ width: `${75 - (i % 3) * 15}%` }" />
+                    <div class="skeleton h-3" :style="{ width: `${50 - (i % 2) * 15}%` }" />
+                </div>
+            </li>
+        </ul>
+
+        <div v-else-if="!conversations.length" class="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">
             <span class="grid size-12 place-items-center rounded-2xl bg-emerald-50 text-emerald-800">
                 <RiChat3Line class="size-6" aria-hidden="true" />
             </span>

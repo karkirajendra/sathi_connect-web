@@ -79,7 +79,7 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); document.b
     </section>
 
     <section class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-        <StateBlock :loading="loading" :error="error" :empty="!items.length" empty-title="No photos yet" empty-text="Check back soon — new photos are added by our team." @retry="load">
+        <StateBlock skeleton="cards" :rows="6" :loading="loading" :error="error" :empty="!items.length" empty-title="No photos yet" empty-text="Check back soon — new photos are added by our team." @retry="load">
             <p class="mb-5 text-sm text-stone-500">{{ total }} {{ total === 1 ? 'photo' : 'photos' }}</p>
             <ul class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
                 <li v-for="(item, index) in items" :key="item.id">

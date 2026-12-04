@@ -24,6 +24,6 @@ const { data: page, loading, error, notFound, reload } = useResource(() => cms.p
     </template>
     <div v-else class="mx-auto max-w-3xl px-4 py-16">
         <Head title="Page" />
-        <StateBlock :loading="loading" :error="notFound ? null : error" :empty="notFound" empty-title="Page not found" empty-text="This page does not exist or is no longer published." @retry="reload" />
+        <StateBlock skeleton="article" :rows="6" :loading="loading" :error="notFound ? null : error" :empty="notFound" empty-title="Page not found" empty-text="This page does not exist or is no longer published." @retry="reload" />
     </div>
 </template>

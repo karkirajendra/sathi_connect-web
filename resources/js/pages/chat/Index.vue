@@ -41,6 +41,7 @@ const statusLabel = computed(() => {
             >
                 <ConversationList
                     :conversations="chat.conversations.value"
+                    :loading="!chat.conversationsLoaded.value"
                     :active-id="chat.activeConversationId.value"
                     @select="chat.selectConversation"
                     @refresh="chat.refreshConversations"

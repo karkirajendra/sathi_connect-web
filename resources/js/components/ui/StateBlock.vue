@@ -9,7 +9,8 @@ import { t } from '../../i18n';
  * only when there is data to show.
  *
  * - `skeleton` shapes the loading placeholder like the content that is coming
- *   (cards grid, list rows, a detail page or a form) so the page does not jump.
+ *   (cards grid, list rows, a detail page, a form or an article) so the page
+ *   does not jump.
  * - The empty state takes an `emptyIcon` and an optional call to action
  *   (`actionLabel` + `actionHref`, or the `empty` slot for anything custom).
  */
@@ -22,7 +23,7 @@ withDefaults(defineProps<{
     emptyIcon?: Component;
     actionLabel?: string;
     actionHref?: string;
-    skeleton?: 'list' | 'cards' | 'detail' | 'form';
+    skeleton?: 'list' | 'cards' | 'detail' | 'form' | 'article';
     rows?: number;
 }>(), { skeleton: 'list', rows: 4 });
 
@@ -60,6 +61,13 @@ defineEmits<{ retry: [] }>();
                 <div class="skeleton mt-3 h-10 w-full rounded-xl" />
                 <div class="skeleton h-10 w-full rounded-xl" />
             </div>
+        </div>
+
+        <div v-else-if="skeleton === 'article'" class="card card-body space-y-4" aria-hidden="true">
+            <div class="skeleton h-8 w-3/4" />
+            <div class="skeleton h-3.5 w-40" />
+            <div class="skeleton mt-2 h-56 w-full rounded-2xl" />
+            <div v-for="i in rows" :key="i" class="skeleton h-4" :style="{ width: `${100 - (i % 4) * 8}%` }" />
         </div>
 
         <div v-else-if="skeleton === 'form'" class="card card-body space-y-5" aria-hidden="true">

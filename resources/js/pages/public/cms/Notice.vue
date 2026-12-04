@@ -35,7 +35,7 @@ const { data: notice, loading, error, notFound, reload } = useResource(() => cms
         </article>
         <template v-else>
             <Head title="Notice" />
-            <StateBlock :loading="loading" :error="notFound ? null : error" :empty="notFound" empty-title="Notice not found" empty-text="It may have expired, or you may need to sign in to see it." @retry="reload" />
+            <StateBlock skeleton="article" :rows="4" :loading="loading" :error="notFound ? null : error" :empty="notFound" empty-title="Notice not found" empty-text="It may have expired, or you may need to sign in to see it." @retry="reload" />
         </template>
     </div>
 </template>

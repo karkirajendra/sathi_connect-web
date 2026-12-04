@@ -7,10 +7,11 @@ namespace Tests\Feature\Console;
 use App\Models\Activity\Activity;
 use App\Models\Activity\JoinRequest;
 use App\Models\User\User;
+use App\Notifications\Activity\ActivityNotification;
 use Illuminate\Console\Scheduling\Schedule;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 final class MaintenanceCommandsTest extends TestCase
@@ -49,7 +50,7 @@ final class MaintenanceCommandsTest extends TestCase
         $this->assertSame('cancelled', $cancelled->fresh()->status->value);
         $this->assertSame('cancelled', $pending->fresh()->status->value, 'leftover requests are closed');
         $this->assertDatabaseHas('audit_logs', ['action' => 'activity.auto_completed', 'subject_id' => $old->id]);
-        Notification::assertSentTo(User::query()->findOrFail($old->host_user_id), fn (\App\Notifications\Activity\ActivityNotification $n) => $n->event === 'auto_completed');
+        Notification::assertSentTo(User::query()->findOrFail($old->host_user_id), fn (ActivityNotification $n) => $n->event === 'auto_completed');
 
         // Running again changes nothing.
         $this->artisan('sathi:activities:auto-complete')->expectsOutputToContain('Auto-completed 0')->assertSuccessful();
