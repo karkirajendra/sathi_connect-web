@@ -23,6 +23,8 @@ import FormField from '../../../components/ui/FormField.vue';
 import Modal from '../../../components/ui/Modal.vue';
 import StateBlock from '../../../components/ui/StateBlock.vue';
 import StatusBadge from '../../../components/ui/StatusBadge.vue';
+import PlanEndedNotice from '../../../components/activity/PlanEndedNotice.vue';
+import { PHASE_LABEL, planPhase } from '../../../utils/planPhase';
 import { useSubmit } from '../../../composables/useForm';
 import { useResource } from '../../../composables/useResource';
 import type { MapPoint } from '../../../components/map/MapView.vue';
@@ -86,6 +88,7 @@ const calendarEvent = computed<CalendarEvent | null>(() => {
     };
 });
 const ended = computed(() => activity.value ? new Date(activity.value.ends_at) <= new Date() : false);
+const phase = computed(() => activity.value ? planPhase(activity.value) : 'upcoming');
 const inGroup = computed(() => isMember.value || isHost.value);
 const durationMinutes = computed(() => activity.value ? Math.round((new Date(activity.value.ends_at).getTime() - new Date(activity.value.starts_at).getTime()) / 60_000) : 0);
 const showExpenses = computed(() => activity.value?.category.kind === 'trip' && isMember.value && ['published', 'completed'].includes(activity.value.status));
@@ -187,7 +190,7 @@ const mapPoints = computed<MapPoint[]>(() => {
                         <header class="card card-body">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="chip">{{ activity.category.name }}</span>
-                                <StatusBadge :status="activity.status" />
+                                <StatusBadge :status="phase" :label="PHASE_LABEL[phase]" />
                                 <StatusBadge v-if="isHost" status="host" label="You're hosting" />
                                 <StatusBadge v-else-if="isMember" status="accepted" label="You're going" />
                             </div>
@@ -206,6 +209,7 @@ const mapPoints = computed<MapPoint[]>(() => {
                         </header>
 
                         <AlertBox v-if="activity.status === 'cancelled'" tone="error">This activity was cancelled{{ activity.cancelled_at ? ` on ${formatDateTime(activity.cancelled_at)}` : '' }}.</AlertBox>
+                        <PlanEndedNotice :plan="activity" :is-host="isHost" :is-member="isMember" :host-name="activity.host.display_name" @completed="reload" />
 
                         <section class="card card-body">
                             <h2 class="section-title mb-3">Where</h2>

@@ -132,11 +132,15 @@ export const api = {
     delete: <T>(path: string) => request<T>('DELETE', path),
 };
 
-/** `{data: T}` envelope unwrapping helpers. */
-export const getData = async <T>(path: string, query?: Query): Promise<T> => (await api.get<{ data: T }>(path, query)).data;
-export const postData = async <T>(path: string, body?: unknown): Promise<T> => (await api.post<{ data: T }>(path, body)).data;
-export const patchData = async <T>(path: string, body?: unknown): Promise<T> => (await api.patch<{ data: T }>(path, body)).data;
-export const putData = async <T>(path: string, body?: unknown): Promise<T> => (await api.put<{ data: T }>(path, body)).data;
+/**
+ * `{data: T}` envelope unwrapping helpers. A 204 No Content success has no
+ * envelope (the request resolves to undefined), so unwrap with `?.` rather
+ * than turning a successful save into a TypeError.
+ */
+export const getData = async <T>(path: string, query?: Query): Promise<T> => (await api.get<{ data: T } | undefined>(path, query))?.data as T;
+export const postData = async <T>(path: string, body?: unknown): Promise<T> => (await api.post<{ data: T } | undefined>(path, body))?.data as T;
+export const patchData = async <T>(path: string, body?: unknown): Promise<T> => (await api.patch<{ data: T } | undefined>(path, body))?.data as T;
+export const putData = async <T>(path: string, body?: unknown): Promise<T> => (await api.put<{ data: T } | undefined>(path, body))?.data as T;
 
 export const USER = '/api/v1/user';
 export const PUBLIC = '/api/v1/public';

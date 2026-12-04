@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { RiChat3Line, RiGroupLine, RiRefreshLine, RiUserLine } from '@remixicon/vue';
+import Avatar from '../ui/Avatar.vue';
 import type { Conversation } from '../../types/chat';
 
 defineProps<{
@@ -53,7 +54,8 @@ function initials(title: string) {
                     :aria-current="activeId === conversation.id ? 'true' : undefined"
                     @click="emit('select', conversation.id)"
                 >
-                    <span class="grid size-11 shrink-0 place-items-center rounded-full bg-emerald-100 text-sm font-semibold text-emerald-900">
+                    <Avatar v-if="conversation.peer" :name="conversation.peer.display_name" :src="conversation.peer.avatar_url" />
+                    <span v-else class="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-100 text-sm font-semibold text-emerald-900">
                         <RiGroupLine v-if="conversation.kind === 'activity'" class="size-5" aria-hidden="true" />
                         <span v-else>{{ initials(conversation.title) }}</span>
                     </span>

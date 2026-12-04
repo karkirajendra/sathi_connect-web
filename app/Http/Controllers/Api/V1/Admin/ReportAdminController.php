@@ -72,7 +72,9 @@ final class ReportAdminController extends Controller
     {
         $f = $request->validate(['status' => ['nullable', 'in:visible,hidden'], 'reviewee_user_id' => ['nullable', 'integer'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:'.Pagination::MAX]] + Sorting::rules(['id', 'created_at', 'rating', 'status']));
-        $page = Review::query()->when($f['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
+        $people = fn ($q) => $q->withTrashed()->select(['id', 'username', 'first_name', 'last_name', 'image']);
+        $page = Review::query()->with(['reviewer' => $people, 'reviewee' => $people, 'activity' => fn ($q) => $q->withTrashed()->select(['id', 'title'])])
+            ->when($f['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->when($f['reviewee_user_id'] ?? null, fn ($q, $id) => $q->where('reviewee_user_id', $id))
             ->tap(fn ($q) => Sorting::apply($q, $f, ['id', 'created_at', 'rating', 'status'], 'id'))
             ->paginate(Pagination::perPage($request))->withQueryString();

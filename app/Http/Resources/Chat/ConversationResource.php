@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Chat;
 
+use App\Http\Resources\User\UserSummaryResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
@@ -21,6 +22,9 @@ final class ConversationResource extends JsonResource
             'id' => $c->id,
             'kind' => $c->kind->value,
             'title' => $this->resource['title'],
+            // Direct chats: who you are talking to (name, username, photo) so the
+            // list can show their picture and link to their profile.
+            'peer' => ($peer = $this->resource['peer'] ?? null) ? (new UserSummaryResource($peer))->toArray($request) : null,
             'activity_id' => $c->activity_id,
             'connection_id' => $c->connection_id,
             'writable' => $this->resource['writable'],

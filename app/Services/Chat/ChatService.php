@@ -62,6 +62,7 @@ final class ChatService
                 'unread' => (int) ($row->unread ?? 0),
                 'writable' => $this->access->writable($user, $conversation, $eligible),
                 'title' => $this->title($user, $conversation),
+                'peer' => $this->peer($user, $conversation),
                 'sort' => $last?->id ?? 0,
             ];
         })->sortByDesc('sort')->values();
@@ -207,6 +208,17 @@ final class ChatService
         $other = (int) $connection->user_low_id === (int) $user->id ? $connection->userHigh : $connection->userLow;
 
         return $other ? trim($other->first_name.' '.mb_substr((string) $other->last_name, 0, 1).'.') : 'Conversation';
+    }
+
+    /** The other person in a direct conversation (null for activity groups or a closed account). */
+    public function peer(User $user, Conversation $conversation): ?User
+    {
+        if ($conversation->kind === ConversationKind::Activity || ! $conversation->connection) {
+            return null;
+        }
+        $connection = $conversation->connection;
+
+        return (int) $connection->user_low_id === (int) $user->id ? $connection->userHigh : $connection->userLow;
     }
 
     private function assertSameConversation(Message $message, Conversation $conversation): Message

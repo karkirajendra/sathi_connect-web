@@ -6,8 +6,10 @@ import type { Activity } from '../../types/domain';
 import { formatDateTime, formatMoney, formatTime } from '../../utils/format';
 import MatchPanel from '../ui/MatchPanel.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
+import { PHASE_LABEL, planPhase } from '../../utils/planPhase';
 
 const props = withDefaults(defineProps<{ activity: Activity; showStatus?: boolean; compact?: boolean }>(), { showStatus: false, compact: false });
+const phase = computed(() => planPhase(props.activity));
 
 const isRide = computed(() => props.activity.ride !== null);
 // Ride pages are keyed by the ride id (API `rides/{ride}`), not the activity id.
@@ -40,7 +42,7 @@ const pickup = computed(() => {
                 <RiCarLine v-if="isRide" class="size-3.5" aria-hidden="true" />
                 {{ activity.category?.name ?? (isRide ? 'Ride' : 'Activity') }}
             </span>
-            <StatusBadge v-if="showStatus || activity.status !== 'published'" :status="activity.status" />
+            <StatusBadge v-if="showStatus || phase !== 'upcoming'" :status="phase" :label="PHASE_LABEL[phase]" />
             <span v-else-if="activity.is_full" class="text-xs font-medium text-rose-700">Full</span>
         </div>
 

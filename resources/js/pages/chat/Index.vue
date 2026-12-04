@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import { RiArrowLeftLine, RiChat3Line, RiRefreshLine, RiWifiLine, RiWifiOffLine } from '@remixicon/vue';
+import { Head, Link } from '@inertiajs/vue3';
+import { RiArrowLeftLine, RiChat3Line, RiExternalLinkLine, RiGroupLine, RiRefreshLine, RiUser3Line, RiWifiLine, RiWifiOffLine } from '@remixicon/vue';
+import Avatar from '../../components/ui/Avatar.vue';
 import ConversationList from '../../components/chat/ConversationList.vue';
 import MessageComposer from '../../components/chat/MessageComposer.vue';
 import MessageList from '../../components/chat/MessageList.vue';
@@ -20,6 +21,7 @@ const requestedConversationId = Number.isSafeInteger(requestedConversationValue)
     : null;
 const chat = useChat(props.currentUser.id, requestedConversationId);
 const hasActiveConversation = computed(() => chat.activeConversationId.value !== null);
+const peer = computed(() => chat.activeConversation.value?.peer ?? null);
 const statusLabel = computed(() => {
     if (chat.sessionExpired.value) return 'Session expired';
     if (chat.realtimeStatus.value === 'live') return 'Live updates';
@@ -56,13 +58,22 @@ const statusLabel = computed(() => {
                         >
                             <RiArrowLeftLine class="size-5" aria-hidden="true" />
                         </button>
-                        <span class="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-900">
-                            <RiChat3Line class="size-5" aria-hidden="true" />
+                        <Link v-if="peer" :href="`/app/people/${peer.id}`" class="shrink-0 rounded-full focus-visible:ring-2 focus-visible:ring-emerald-600" :aria-label="`View ${peer.display_name}'s profile`">
+                            <Avatar :name="peer.display_name" :src="peer.avatar_url" />
+                        </Link>
+                        <span v-else class="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-900">
+                            <RiGroupLine v-if="chat.activeConversation.value.kind === 'activity'" class="size-5" aria-hidden="true" />
+                            <RiChat3Line v-else class="size-5" aria-hidden="true" />
                         </span>
                         <div class="min-w-0 flex-1">
-                            <h1 class="truncate text-sm font-semibold text-stone-900">{{ chat.activeConversation.value.title }}</h1>
+                            <h1 class="truncate text-sm font-semibold text-stone-900">
+                                <Link v-if="peer" :href="`/app/people/${peer.id}`" class="hover:text-emerald-800 hover:underline">{{ chat.activeConversation.value.title }}</Link>
+                                <Link v-else-if="chat.activeConversation.value.activity_id" :href="`/app/activities/${chat.activeConversation.value.activity_id}`" class="hover:text-emerald-800 hover:underline">{{ chat.activeConversation.value.title }}</Link>
+                                <template v-else>{{ chat.activeConversation.value.title }}</template>
+                            </h1>
                             <p class="mt-0.5 text-[11px] text-stone-500">
-                                {{ chat.activeConversation.value.kind === 'activity' ? 'Activity group' : 'Direct conversation' }}
+                                <template v-if="peer">@{{ peer.username }}</template>
+                            <template v-else>{{ chat.activeConversation.value.kind === 'activity' ? 'Activity group' : 'Direct conversation' }}</template>
                                 <span aria-hidden="true">·</span>
                                 {{ chat.activeConversation.value.writable ? 'Current members only' : 'Read-only conversation' }}
                             </p>
@@ -76,6 +87,12 @@ const statusLabel = computed(() => {
                             <RiWifiOffLine v-else class="size-3.5" aria-hidden="true" />
                             {{ statusLabel }}
                         </span>
+                        <Link v-if="peer" :href="`/app/people/${peer.id}`" class="btn btn-secondary btn-sm shrink-0">
+                            <RiUser3Line class="size-4" aria-hidden="true" /><span class="hidden sm:inline">Profile</span>
+                        </Link>
+                        <Link v-else-if="chat.activeConversation.value.activity_id" :href="`/app/activities/${chat.activeConversation.value.activity_id}`" class="btn btn-secondary btn-sm shrink-0">
+                            <RiExternalLinkLine class="size-4" aria-hidden="true" /><span class="hidden sm:inline">Open plan</span>
+                        </Link>
                         <button
                             type="button"
                             class="grid size-9 place-items-center rounded-full text-stone-500 transition hover:bg-stone-100 hover:text-emerald-800"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue';
 import { RiDeleteBinLine, RiGroupLine } from '@remixicon/vue';
+import Avatar from '../ui/Avatar.vue';
 import type { ChatMessage } from '../../types/chat';
 
 const props = defineProps<{
@@ -39,12 +40,12 @@ function confirmDelete(id: number) {
             <p class="mt-4 text-sm font-medium text-stone-700">A good plan starts with a hello.</p>
             <p class="mt-1 text-xs leading-5 text-stone-500">Send a message to start coordinating together.</p>
         </div>
+        <div v-for="message in messages" :key="message.id" class="flex items-end gap-2" :class="message.is_own ? 'justify-end' : 'justify-start'">
+        <Avatar v-if="!message.is_own" :name="message.sender.display_name || 'Member'" :src="message.sender.avatar_url ?? null" size="sm" class="mb-1" />
         <article
-            v-for="message in messages"
-            :key="message.id"
             class="group relative max-w-[84%] rounded-2xl px-4 py-3 shadow-sm sm:max-w-[72%]"
             :class="[
-                message.is_own ? 'ml-auto rounded-br-md bg-emerald-800 text-white' : 'mr-auto rounded-bl-md border border-stone-100 bg-white text-stone-800',
+                message.is_own ? 'rounded-br-md bg-emerald-800 text-white' : 'rounded-bl-md border border-stone-100 bg-white text-stone-800',
                 message.deleted ? 'opacity-70' : '',
             ]"
         >
@@ -65,5 +66,6 @@ function confirmDelete(id: number) {
                 </time>
             </div>
         </article>
+        </div>
     </div>
 </template>

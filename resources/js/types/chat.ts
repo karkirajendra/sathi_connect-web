@@ -2,6 +2,8 @@ export interface Conversation {
     id: number;
     kind: 'direct' | 'activity';
     title: string;
+    /** The other person in a direct chat; null for activity groups. */
+    peer: { id: number; username: string; display_name: string; avatar_url: string | null } | null;
     activity_id: number | null;
     connection_id: number | null;
     writable: boolean;

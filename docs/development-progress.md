@@ -678,3 +678,9 @@ Members upload ID documents, family details and an emergency contact. Staff appr
   - Recommendations returned 500 when filtered by category (query-string id not cast to an integer).
   - Admin dashboard and member page counts were folded into single queries to stay within the query budget.
 - **Tests:** `MemberAccountTest` (3 tests); regression tests in `SafetyAndModerationTest` and `RecommendationTest`.
+
+## 2026-12-04 — Ended plans and automatic completion
+
+- Plans and rides show Upcoming / Happening now / Ended from their dates (`utils/planPhase.ts`). After the end time the host gets a "Mark as completed" prompt on the plan or ride page; members see when it will complete.
+- Deviation D8: plans the host has not completed are completed automatically 24 hours after they end (`sathi:activities:auto-complete`, every 15 minutes), audited as `activity.auto_completed`, with host and members notified.
+- Admin map picker: tiles now send the origin as Referer, so OpenStreetMap no longer answers "403 Access blocked".

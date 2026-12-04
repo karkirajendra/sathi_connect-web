@@ -12,6 +12,7 @@ use App\Models\Safety\ModerationAction;
 use App\Models\Safety\Report;
 use App\Models\Safety\Review;
 use App\Models\User\User;
+use App\Services\User\ProfileService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
 
@@ -82,7 +83,18 @@ final class AdminViewResources
             'reviewee_user_id' => $r->reviewee_user_id, 'rating' => $r->rating, 'comment' => $r->comment,
             'status' => $r->status->value, 'moderated_by_admin_user_id' => $r->moderated_by_admin_user_id,
             'created_at' => $r->created_at?->toIso8601ZuluString(),
+            // Names for the staff list (only when the list eager-loaded them).
+            'reviewer' => $r->relationLoaded('reviewer') ? self::person($r->reviewer) : null,
+            'reviewee' => $r->relationLoaded('reviewee') ? self::person($r->reviewee) : null,
+            'activity_title' => $r->relationLoaded('activity') ? $r->activity?->title : null,
         ];
+    }
+
+    /** @return array{id: int, username: string, name: string, avatar_url: ?string}|null */
+    private static function person(?User $u): ?array
+    {
+        return $u ? ['id' => $u->id, 'username' => $u->username, 'name' => trim($u->first_name.' '.$u->last_name),
+            'avatar_url' => ProfileService::avatarUrl($u->image)] : null;
     }
 
     /** @return array<string, mixed> */

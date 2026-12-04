@@ -236,6 +236,9 @@ final class SafetyAndModerationTest extends TestCase
             ->assertOk()->assertJsonPath('data.status', 'cancelled');
         Notification::assertSentTo($host, ActivityNotification::class, fn ($n) => $n->event === 'cancelled_by_moderator');
 
+        $this->getJson($this->adminUrl('api/v1/admin/reviews'))->assertOk()
+            ->assertJsonPath('data.0.reviewer.username', $p->username)->assertJsonPath('data.0.reviewee.username', $host->username)
+            ->assertJsonPath('data.0.activity_title', $completed->title);
         $this->postJson($this->adminUrl("api/v1/admin/reviews/{$review->id}/hide"), ['reason' => 'Abusive language'])->assertOk()->assertJsonPath('data.status', 'hidden');
         $this->getJson($this->adminUrl('api/v1/admin/moderation-actions'))->assertJsonPath('data.0.action', 'review_hidden')->assertJsonPath('data.1.action', 'activity_cancelled');
 

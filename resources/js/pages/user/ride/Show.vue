@@ -16,6 +16,8 @@ import FormField from '../../../components/ui/FormField.vue';
 import Modal from '../../../components/ui/Modal.vue';
 import StateBlock from '../../../components/ui/StateBlock.vue';
 import StatusBadge from '../../../components/ui/StatusBadge.vue';
+import PlanEndedNotice from '../../../components/activity/PlanEndedNotice.vue';
+import { PHASE_LABEL, planPhase } from '../../../utils/planPhase';
 import { useSubmit } from '../../../composables/useForm';
 import { useResource } from '../../../composables/useResource';
 import { useToast } from '../../../composables/useToast';
@@ -51,6 +53,7 @@ const stops = computed(() => ride.value?.ride?.stops ?? []);
 const viewer = computed(() => ride.value?.viewer ?? null);
 const isHost = computed(() => viewer.value?.role === 'host');
 const isMember = computed(() => viewer.value?.membership === 'active');
+const phase = computed(() => ride.value ? planPhase(ride.value) : 'upcoming');
 const pendingRequest = computed(() => viewer.value?.request?.status === 'pending' ? viewer.value.request : null);
 const started = computed(() => ride.value ? new Date(ride.value.starts_at) <= new Date() : false);
 const canRequest = computed(() => ride.value?.status === 'published' && !isHost.value && !isMember.value && !pendingRequest.value
@@ -206,7 +209,7 @@ const routePoints = computed<MapPoint[]>(() => stops.value.map((stop, index) => 
                         <header class="card card-body">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="chip"><RiCarLine class="size-3.5" aria-hidden="true" /> {{ labelize(ride.ride.vehicle_type) }} · free carpool</span>
-                                <StatusBadge :status="ride.status" />
+                                <StatusBadge :status="phase" :label="PHASE_LABEL[phase]" />
                                 <StatusBadge v-if="isHost" status="host" label="You're driving" />
                                 <StatusBadge v-else-if="isMember" status="confirmed" label="Seat confirmed" />
                             </div>
@@ -220,6 +223,7 @@ const routePoints = computed<MapPoint[]>(() => stops.value.map((stop, index) => 
                         </header>
 
                         <AlertBox v-if="ride.status === 'cancelled'" tone="error">This ride was cancelled.</AlertBox>
+                        <PlanEndedNotice :plan="ride" :is-host="isHost" :is-member="isMember" :host-name="ride.host.display_name" noun="ride" @completed="reload" />
 
                         <TripStatus v-if="(isHost || isMember) && ride.status === 'published'" :ride-id="ride.ride.id" :stops="stops" @delay="delayMinutes = $event" />
 

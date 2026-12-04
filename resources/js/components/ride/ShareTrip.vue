@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { copyText } from '../../utils/clipboard';
 import { ref } from 'vue';
 import { RiFileCopyLine, RiShareForwardLine } from '@remixicon/vue';
 import { useToast } from '../../composables/useToast';
@@ -32,12 +33,8 @@ async function share(): Promise<void> {
 
 async function copy(): Promise<void> {
     if (!url.value) return;
-    try {
-        await navigator.clipboard.writeText(url.value);
-        toast.success('Link copied. Send it to someone you trust.');
-    } catch {
-        toast.info('Copy the link below and send it to someone you trust.');
-    }
+    if (await copyText(url.value)) toast.success('Link copied. Send it to someone you trust.');
+    else toast.info('Copy the link below and send it to someone you trust.');
 }
 
 async function stop(): Promise<void> {

@@ -95,7 +95,10 @@ final class MessagingTest extends TestCase
         $this->getJson($this->userUrl('api/v1/user/conversations'))->assertOk()
             ->assertJsonPath('data.0.unread_count', 1)->assertJsonPath('data.0.kind', 'direct')
             ->assertJsonPath('data.0.last_message.preview', 'Namaste! See you at Ratna Park?')
-            ->assertJsonPath('data.0.title', $a->first_name.' '.mb_substr($a->last_name, 0, 1).'.');
+            ->assertJsonPath('data.0.title', $a->first_name.' '.mb_substr($a->last_name, 0, 1).'.')
+            // The other person, for the photo and the profile link; never private fields.
+            ->assertJsonPath('data.0.peer.id', $a->id)->assertJsonPath('data.0.peer.username', $a->username)
+            ->assertJsonPath('data.0.peer.avatar_url', null)->assertJsonMissingPath('data.0.peer.email');
         $this->getJson($this->userUrl("api/v1/user/conversations/{$conversation->id}/messages"))->assertOk()
             ->assertJsonPath('data.0.body', 'Namaste! See you at Ratna Park?')
             ->assertJsonPath('data.0.client_message_id', null); // not the sender

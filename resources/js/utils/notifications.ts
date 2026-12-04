@@ -22,6 +22,7 @@ const activityText: Record<string, string> = {
     reminder_day: 'Coming up:',
     reminder_soon: 'Starting within the hour:',
     complete_nudge: 'Mark it complete so members can leave reviews:',
+    auto_completed: 'Completed — you can now leave reviews for',
     member_left: 'A member left',
     request_accepted: 'Your request was accepted:',
     request_rejected: 'Your request was declined:',

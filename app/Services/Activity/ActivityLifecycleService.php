@@ -33,6 +33,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class ActivityLifecycleService
 {
+    /** Hours after the end time before an uncompleted plan is completed automatically. */
+    public const int AUTO_COMPLETE_AFTER_HOURS = 24;
+
     public function __construct(
         private readonly ActivityLocks $locks,
         private readonly ActivityRules $rules,
@@ -90,12 +93,48 @@ final class ActivityLifecycleService
                 throw ApiException::conflict('An activity can be completed only after it ends.', 'ACTIVITY_NOT_ENDED');
             }
 
-            $activity->forceFill(['status' => ActivityStatus::Completed, 'completed_at' => now()])->save();
-            $this->closePendingRequests($activity);
+            $this->applyCompletion($activity);
             $this->audit->record('activity.completed', $host, $activity);
 
             return $activity;
         });
+    }
+
+    /**
+     * Owner-approved deviation D8: a published plan the host has not marked
+     * completed is completed automatically AUTO_COMPLETE_AFTER_HOURS after it
+     * ends, so members can still leave reviews. Same transition as the host
+     * action, audited without an actor. Returns false if it no longer applies
+     * (the host completed or cancelled it meanwhile).
+     */
+    public function autoComplete(Activity $activity): bool
+    {
+        $done = Tx::run(function () use ($activity): ?Activity {
+            [$activity] = $this->locks->lock((int) $activity->id);
+            if ($activity->status !== ActivityStatus::Published || $activity->ends_at->gt(now()->subHours(self::AUTO_COMPLETE_AFTER_HOURS))) {
+                return null;
+            }
+
+            $this->applyCompletion($activity);
+            $this->audit->record('activity.auto_completed', null, $activity, ['after_hours' => self::AUTO_COMPLETE_AFTER_HOURS]);
+
+            return $activity;
+        });
+
+        if ($done === null) {
+            return false;
+        }
+
+        $this->notifyParticipants($done, 'auto_completed', null);
+        User::query()->find($done->host_user_id)?->notify(ActivityNotification::make('auto_completed', $done));
+
+        return true;
+    }
+
+    private function applyCompletion(Activity $activity): void
+    {
+        $activity->forceFill(['status' => ActivityStatus::Completed, 'completed_at' => now()])->save();
+        $this->closePendingRequests($activity);
     }
 
     /**

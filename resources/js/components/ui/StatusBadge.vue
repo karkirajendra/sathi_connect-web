@@ -7,6 +7,8 @@ const props = defineProps<{ status: string | null | undefined; label?: string }>
 const tone = computed(() => {
     switch (props.status) {
         case 'published':
+        case 'upcoming':
+        case 'live':
         case 'accepted':
         case 'confirmed':
         case 'active':
@@ -18,6 +20,7 @@ const tone = computed(() => {
         case 'open':
         case 'investigating':
         case 'draft':
+        case 'ended':
             return 'bg-amber-50 text-amber-800 ring-amber-200';
         case 'cancelled':
         case 'rejected':
@@ -35,7 +38,11 @@ const tone = computed(() => {
 </script>
 
 <template>
-    <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset" :class="tone">
+    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset" :class="tone">
+        <span v-if="status === 'live'" class="relative flex size-1.5" aria-hidden="true">
+            <span class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-75 motion-reduce:hidden" />
+            <span class="relative inline-flex size-1.5 rounded-full bg-emerald-600" />
+        </span>
         {{ label ?? labelize(status) }}
     </span>
 </template>

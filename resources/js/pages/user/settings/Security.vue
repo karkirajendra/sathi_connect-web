@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { copyText } from '../../../utils/clipboard';
 import { Head, usePage } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 import { RiShieldCheckLine } from '@remixicon/vue';
@@ -122,7 +123,7 @@ function regenerateCodes(): void {
 }
 
 function copyCodes(): void {
-    void navigator.clipboard?.writeText(recoveryCodes.value?.join('\n') ?? '').then(() => toast.success('Copied.'));
+    void copyText(recoveryCodes.value?.join('\n') ?? '').then((ok) => (ok ? toast.success('Copied.') : toast.error('Could not copy. Select the codes and copy them instead.')));
 }
 </script>
 
