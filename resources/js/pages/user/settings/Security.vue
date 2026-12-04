@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 import { RiShieldCheckLine } from '@remixicon/vue';
 import ReauthDialog from '../../../components/profile/ReauthDialog.vue';
@@ -15,7 +15,7 @@ import { useResource } from '../../../composables/useResource';
 import { useToast } from '../../../composables/useToast';
 import UserLayout from '../../../layouts/UserLayout.vue';
 import { api, ApiError, getData, postData, putData, USER } from '../../../services/api';
-import type { AuthState, Identity, MfaEnrollment, MfaStatus } from '../../../types/domain';
+import type { AuthState, Identity, MfaEnrollment, MfaStatus, SharedProps } from '../../../types/domain';
 import { formatDate } from '../../../utils/format';
 
 defineOptions({ layout: UserLayout });
@@ -58,6 +58,8 @@ async function reauthConfirmed(): Promise<void> {
 }
 
 // Password
+const sharedPage = usePage<SharedProps>();
+const mustChange = computed(() => Boolean(sharedPage.props.currentUser?.mustChangePassword));
 const pw = reactive({ current_password: '', password: '', password_confirmation: '' });
 const pwSubmit = useSubmit();
 async function changePassword(): Promise<void> {
@@ -65,6 +67,8 @@ async function changePassword(): Promise<void> {
         await putData(`${USER}/auth/password`, pw);
         Object.assign(pw, { current_password: '', password: '', password_confirmation: '' });
         toast.success('Password changed. Other devices were signed out.');
+        // Was a temporary password from our team: reload so the whole portal unlocks.
+        if (mustChange.value) window.location.assign('/app/dashboard');
     }));
 }
 
@@ -152,7 +156,12 @@ function copyCodes(): void {
             </div>
         </section>
 
-        <section class="card card-body mb-6">
+        <AlertBox v-if="mustChange" tone="warning" class="mb-6">
+            <strong>Choose your own password to continue.</strong> Our team set a temporary password for your account and emailed it to you.
+            Enter it below as your current password, then pick a new one. The rest of SathiConnect opens after that.
+        </AlertBox>
+
+        <section id="change-password" class="card card-body mb-6" :class="mustChange ? 'ring-2 ring-amber-400' : ''">
             <h2 class="section-title mb-4">Change password</h2>
             <form class="space-y-4" novalidate @submit.prevent="changePassword">
                 <FormField label="Current password" for="sec-current" :error="pwSubmit.fieldErrors.current_password">

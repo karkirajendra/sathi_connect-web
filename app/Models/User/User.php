@@ -57,7 +57,7 @@ class User extends Authenticatable implements MustVerifyEmail
     /** Merged with the identity casts from HasAuthIdentity. */
     protected function casts(): array
     {
-        return ['identity_verified_at' => 'datetime'];
+        return ['identity_verified_at' => 'datetime', 'password_must_change' => 'boolean'];
     }
 
     public function identityVerifications(): HasMany

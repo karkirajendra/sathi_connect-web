@@ -186,7 +186,9 @@ The concern: two people click "Request seat" on the last seat at the same moment
 | Trip share links are random, stored only as a SHA-256 hash, and expire 6 h after the trip | Someone who reads the database still can't rebuild the link. The page is `noindex`, so search engines never list it. |
 | Plan photos are streamed only to members; location data is removed on upload | Photos are re-encoded with GD, which drops all EXIF metadata, including the GPS position the phone wrote. |
 | Weekly email is opt-in; its unsubscribe link is signed | Changing the user ID in the link fails the signature check (tested). The link can only turn the email **off**. |
-| Admins cannot browse private chats | For a reported message, staff see only a few messages around it, and every read is audit-logged (security checklist S34). |
+| Admins cannot browse private chats | For a reported message, staff see only a few messages around it, and every read is audit-logged (security checklist S34). Even the read-only "View as member" support view hides conversations. |
+| Can staff log in as a member? | Only as a read-only, 30-minute "View as member" session: super admin, fresh 2FA, a written reason, audited. It cannot change anything or open chats (deviation D7). |
+| Can staff change a member's password? | Yes, for locked-out members (D6). The password is emailed only to the member, never shown to staff, all sessions end, and the member must pick a new one at next sign-in. |
 | No women-only rides | That needs gender data, which is sensitive. It was left out deliberately rather than collected without strong safeguards. |
 
 ---

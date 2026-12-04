@@ -632,3 +632,32 @@ Members upload ID documents, family details and an emergency contact. Staff appr
 **Tests:**
 - PHP: 335 / 335 (3,770 assertions). New: `TripFeaturesTest`, `PlanExtrasTest`, `WeeklyDigestTest`, plus preference tests in `PushNotificationTest`.
 - Frontend: 26 / 26.
+
+## Admin member tools and portal polish (2026-12-04)
+
+**Owner request:** staff can change a member's password (emailed to the member), "login as" a member, see the full member profile, plus a more polished admin portal with more data.
+
+**Change password (D6):**
+- `POST /admin/api/v1/users/{id}/password`: type a password or generate one (16 characters).
+- Needs `users.password`, fresh 2FA and a reason.
+- Revokes the member's sessions, emails the password only to the member and audits without it.
+- The member must change it before using the portal.
+
+**View as member (D7):**
+- `POST /admin/api/v1/users/{id}/impersonate` returns a single-use 60-second link to `/impersonate/{token}` on the member host.
+- 30-minute, read-only session with an amber staff banner and an Exit button.
+- Private conversations are blocked and `last_seen_at` is untouched.
+
+**Member page:**
+- Hero header with photo, status chips and actions, and a stats strip.
+- Tabs: profile (bio, interests, free time, preferences), plans & rides, trust & safety (reviews, signals, moderation), identity, account.
+
+**Member list:**
+- Clickable summary cards (all, active, suspended, ID verified, ID waiting, new this week).
+- Avatars, area, identity column and filter, joined date.
+
+**Dashboard:** member activity tiles (plans in the next 7 days, live trip shares, open polls, photos, waitlist, saved alerts, push devices, digest subscribers, messages 24 h) and ID and last-24 h member figures.
+
+**Migration** (additive): `2026_12_04_090000_add_password_must_change_to_users`.
+
+**Tests:** `MemberAccessTest` (5 tests, 138 assertions). Admin `vue-tsc` and build pass. Web vue-tsc and Vitest 26/26 pass.

@@ -34,6 +34,7 @@ use App\Http\Controllers\Api\V1\User\AvailabilityController;
 use App\Http\Controllers\Api\V1\User\BlockController;
 use App\Http\Controllers\Api\V1\User\ConnectionController;
 use App\Http\Controllers\Api\V1\User\DashboardController;
+use App\Http\Controllers\Api\V1\User\ImpersonationController;
 use App\Http\Controllers\Api\V1\User\PeopleController;
 use App\Http\Controllers\Api\V1\User\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -163,6 +164,9 @@ Route::middleware(['portal.auth', 'portal.verified'])->group(function (): void {
             Route::post('read', [ConversationController::class, 'read'])->name('read');
             Route::delete('messages/{message}', [ConversationController::class, 'destroy'])->whereNumber('message')->name('messages.destroy');
         });
+
+        // Leave a staff view (the only write a staff view may make).
+        Route::post('impersonation/exit', [ImpersonationController::class, 'exit'])->name('impersonation.exit');
 
         // Browser push notifications for this member's browsers/devices (opt-in per browser).
         Route::get('notification-preferences', [NotificationPreferenceController::class, 'show'])->name('notification-preferences.show');

@@ -333,7 +333,11 @@ export interface SharedProps {
         adultConfirmed: boolean;
         identityVerified: boolean;
         identityPending: boolean;
+        /** Staff set a temporary password: the member must choose their own. */
+        mustChangePassword: boolean;
     } | null;
+    /** Set while staff view the portal as this member (read-only, time-limited). */
+    impersonation?: { adminName: string; expiresAt: string } | null;
     [key: string]: unknown;
 }
 

@@ -33,7 +33,8 @@ final class PasswordService
         $this->reauth->requireRecentMfaIfEnabled($portal, $identity);
 
         DB::transaction(function () use ($identity, $data): void {
-            $identity->forceFill(['password' => $data->newPassword, 'password_changed_at' => now()])->save();
+            $identity->forceFill(['password' => $data->newPassword, 'password_changed_at' => now()]
+                + ($identity instanceof User ? ['password_must_change' => false] : []))->save();
             $this->sessions->revokeAllSessions($identity);
             $this->audit->record(Portal::forIdentity($identity)->value.'.password.changed', $identity, $identity);
             $identity->notify(new SecurityAlertNotification('password_changed'));
@@ -72,7 +73,7 @@ final class PasswordService
                         // Using an emailed one-time token proves mailbox control:
                         // trusted verification for invited administrators.
                         'email_verified_at' => $identity->email_verified_at ?? ($portal === Portal::Admin ? now() : null),
-                    ])->save();
+                    ] + ($identity instanceof User ? ['password_must_change' => false] : []))->save();
 
                     // Reset never disables MFA; it revokes every existing session.
                     $this->sessions->revokeAllSessions($identity);

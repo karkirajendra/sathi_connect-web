@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Models\User\User;
+use App\Services\Auth\ImpersonationService;
 use App\Services\Cms\CmsPublicService;
 use App\Services\Cms\MenuService;
 use App\Services\Cms\SiteSettingService;
@@ -72,6 +73,16 @@ class HandleInertiaRequests extends Middleware
                     'identityVerified' => $user->identity_verified_at !== null,
                     'identityPending' => $user->identity_verified_at === null
                         && $user->identityVerifications()->where('status', 'pending')->exists(),
+                    'mustChangePassword' => (bool) $user->password_must_change,
+                ];
+            },
+            // Staff view of the member portal: who is viewing and until when (banner).
+            'impersonation' => function () use ($request): ?array {
+                $state = $request->user() instanceof User ? app(ImpersonationService::class)->current() : null;
+
+                return $state === null ? null : [
+                    'adminName' => $state['admin_name'],
+                    'expiresAt' => date(DATE_ATOM, (int) $state['expires_at']),
                 ];
             },
         ];

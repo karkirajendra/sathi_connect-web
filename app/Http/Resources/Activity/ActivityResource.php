@@ -53,7 +53,7 @@ final class ActivityResource extends JsonResource
             'description' => $this->description,
             'status' => $this->status->value,
             'category' => new CategoryResource($this->whenLoaded('category')),
-            'host' => new UserSummaryResource($this->whenLoaded('host')),
+            'host' => $this->when($this->relationLoaded('host'), fn () => $this->host ? new UserSummaryResource($this->host) : null),
             'meeting_location' => new LocationResource($this->whenLoaded('meetingLocation')),
             'destination_location' => $this->destinationLocation ? new LocationResource($this->destinationLocation) : null,
             'starts_at' => $this->starts_at->toIso8601ZuluString(),

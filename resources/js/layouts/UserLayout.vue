@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { t } from '../i18n';
 import LanguageSwitch from '../components/ui/LanguageSwitch.vue';
+import StaffViewBanner from '../components/ui/StaffViewBanner.vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import {
@@ -271,6 +272,7 @@ onUnmounted(() => {
         </aside>
 
         <div class="flex min-h-screen flex-col transition-[padding] duration-200" :class="desktopNavCollapsed ? 'lg:pl-[4.75rem]' : 'lg:pl-64'">
+            <StaffViewBanner />
             <header class="sticky top-0 z-30 flex h-[4.5rem] items-center justify-between gap-3 border-b border-stone-200/80 bg-white/90 px-4 shadow-[0_8px_24px_-24px_rgba(15,23,42,0.45)] backdrop-blur-xl sm:px-6">
                 <div class="flex min-w-0 items-center gap-3 sm:gap-5">
                     <button type="button" class="btn btn-ghost px-2 lg:hidden" :aria-label="t('Open menu')" @click="drawerOpen = true">

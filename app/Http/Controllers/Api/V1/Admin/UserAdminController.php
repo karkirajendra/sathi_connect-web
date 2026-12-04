@@ -8,7 +8,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ModerationReasonRequest;
 use App\Http\Resources\Admin\AdminViewResources as V;
 use App\Models\User\User;
+use App\Services\Admin\MemberProfileView;
 use App\Services\Admin\UserModerationService;
+use App\Services\User\ProfileService;
 use App\Support\Http\Pagination;
 use App\Support\Http\Sorting;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +26,7 @@ final class UserAdminController extends Controller
     {
         $f = $request->validate([
             'q' => ['nullable', 'string', 'max:80'], 'active' => ['nullable', 'boolean'], 'verified' => ['nullable', 'boolean'],
+            'identity' => ['nullable', 'in:verified,pending,unverified'],
             'location_id' => ['nullable', 'integer'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:'.Pagination::MAX],
         ] + Sorting::rules(self::SORTS));
         $like = isset($f['q']) ? addcslashes(mb_strtolower(trim($f['q'])), '%_\\').'%' : null;
@@ -33,15 +36,37 @@ final class UserAdminController extends Controller
             ->when(isset($f['active']), fn ($q) => $q->where('is_active', (bool) $f['active']))
             ->when(isset($f['verified']), fn ($q) => (bool) $f['verified'] ? $q->whereNotNull('email_verified_at') : $q->whereNull('email_verified_at'))
             ->when($f['location_id'] ?? null, fn ($q, $id) => $q->whereHas('profile', fn ($p) => $p->where('location_id', $id)))
+            ->when($f['identity'] ?? null, fn ($q, string $state) => match ($state) {
+                'verified' => $q->whereNotNull('identity_verified_at'),
+                'pending' => $q->whereNull('identity_verified_at')->whereHas('identityVerifications', fn ($v) => $v->where('status', 'pending')),
+                default => $q->whereNull('identity_verified_at')->whereDoesntHave('identityVerifications', fn ($v) => $v->where('status', 'pending')),
+            })
+            ->with(['profile.location'])
+            ->withExists(['identityVerifications as identity_pending' => fn ($v) => $v->where('status', 'pending')])
             ->tap(fn ($q) => Sorting::apply($q, $f, self::SORTS, 'id'))
             ->paginate(Pagination::perPage($request))->withQueryString();
 
-        return response()->json(V::page($page, fn (User $u) => V::user($u)));
+        $summary = [
+            'total' => User::withTrashed()->count(),
+            'active' => User::query()->where('is_active', true)->count(),
+            'suspended' => User::query()->where('is_active', false)->count(),
+            'identity_verified' => User::query()->whereNotNull('identity_verified_at')->count(),
+            'identity_pending' => User::query()->whereNull('identity_verified_at')->whereHas('identityVerifications', fn ($v) => $v->where('status', 'pending'))->count(),
+            'new_this_week' => User::query()->where('created_at', '>=', now()->subDays(7))->count(),
+        ];
+
+        return response()->json(array_replace_recursive(V::page($page, fn (User $u) => V::user($u) + [
+            'avatar_url' => ProfileService::avatarUrl($u->image),
+            'area' => $u->profile?->location?->name,
+            'identity_pending' => (bool) $u->identity_pending,
+        ]), ['meta' => ['summary' => $summary]]));
     }
 
-    public function show(int $user): JsonResponse
+    public function show(int $user, MemberProfileView $view): JsonResponse
     {
-        return response()->json(['data' => V::user(User::withTrashed()->with('profile.location')->findOrFail($user), detail: true)]);
+        $member = User::withTrashed()->with('profile.location')->findOrFail($user);
+
+        return response()->json(['data' => V::user($member, detail: true) + $view->build($member)]);
     }
 
     public function suspend(ModerationReasonRequest $request, User $user): JsonResponse

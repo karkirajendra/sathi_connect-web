@@ -61,6 +61,11 @@ final class PortalPageAccess
 
         $request->setUserResolver(static fn () => $user);
 
+        // Staff gave this member a temporary password: they choose their own first.
+        if ($user->password_must_change && ! $this->sessions->isImpersonating() && $request->path() !== 'app/settings/security') {
+            return redirect('/app/settings/security?password=required');
+        }
+
         if ($required >= self::LEVELS['verified'] && ! $user->hasVerifiedEmail()) {
             return redirect('/email/verify');
         }

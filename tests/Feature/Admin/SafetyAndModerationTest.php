@@ -245,6 +245,20 @@ final class SafetyAndModerationTest extends TestCase
         $this->getJson($this->userUrl("api/v1/user/people/{$host->id}/reviews"))->assertOk()->assertJsonCount(0, 'data');
     }
 
+    public function test_staff_activity_list_survives_a_host_who_closed_their_account(): void
+    {
+        $host = $this->member('closed-host@example.test');
+        $activity = $this->completedActivityWith($host);
+        $host->delete(); // soft delete = closed account
+
+        [$mod, $s] = $this->staff('mod@staff.example.test', Role::MODERATOR);
+        $this->loginAdmin($mod, $s);
+        $this->getJson($this->adminUrl('api/v1/admin/activities?sort=starts_at&direction=desc'))
+            ->assertOk()->assertJsonPath('data.0.id', $activity->id)->assertJsonPath('data.0.host.id', $host->id);
+        $this->getJson($this->adminUrl("api/v1/admin/activities/{$activity->id}"))
+            ->assertOk()->assertJsonPath('data.host.username', $host->username);
+    }
+
     public function test_public_users_never_reach_admin_endpoints(): void
     {
         $user = $this->member('u@example.test');

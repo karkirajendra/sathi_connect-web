@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\Auth\Portal;
 use App\Http\Controllers\Web\Admin\AdminSpaController;
 use App\Http\Controllers\Web\Auth\EmailVerificationLinkController;
+use App\Http\Controllers\Web\Auth\ImpersonationLinkController;
 use App\Http\Controllers\Web\Auth\ResetPasswordPageController;
 use App\Http\Controllers\Web\Chat\ChatPageController;
 use App\Http\Controllers\Web\Notification\DigestUnsubscribeController;
@@ -19,6 +20,8 @@ Route::middleware('portal:user')->name('user.')->group(function (): void {
     Route::get('/reset-password/{token}', ResetPasswordPageController::class)->name('password.reset');
     Route::get('/email/verify/{id}/{hash}', EmailVerificationLinkController::class)
         ->whereNumber('id')->middleware(['signed:relative', 'throttle:6,1'])->name('verification.verify');
+    Route::get('/impersonate/{token}', ImpersonationLinkController::class)
+        ->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:6,1')->name('impersonate');
     Route::get('/digest/unsubscribe/{user}', DigestUnsubscribeController::class)
         ->whereNumber('user')->middleware(['signed:relative', 'throttle:6,1'])->name('digest.unsubscribe');
 });

@@ -163,10 +163,14 @@ final class AuthSessionService
             (int) $this->session->get($this->key($portal, 'version'), -1) !== (int) $identity->auth_version => 'SESSION_REVOKED',
             $this->expired($portal) => 'SESSION_EXPIRED',
             $portal->mfaMandatory() && ! $identity->is_mfa_enabled => 'MFA_REQUIRED',
+            $portal === Portal::User && $this->impersonationExpired() => 'IMPERSONATION_ENDED',
             default => null,
         };
 
         if ($failure !== null) {
+            if ($failure === 'IMPERSONATION_ENDED') {
+                $this->session->forget(ImpersonationService::SESSION_KEY);
+            }
             $this->logoutGuard($portal);
 
             return [null, $failure];
@@ -234,9 +238,25 @@ final class AuthSessionService
         return Auth::guard($portal->other()->guard())->check();
     }
 
+    /** True while staff are viewing the member portal as this member (see ImpersonationService). */
+    public function isImpersonating(): bool
+    {
+        return is_array($this->session->get(ImpersonationService::SESSION_KEY));
+    }
+
+    private function impersonationExpired(): bool
+    {
+        $state = $this->session->get(ImpersonationService::SESSION_KEY);
+
+        return is_array($state) && now()->getTimestamp() >= (int) ($state['expires_at'] ?? 0);
+    }
+
     private function touch(Portal $portal, User|AdminUser $identity): void
     {
         $this->session->put($this->key($portal, 'last_activity'), now()->getTimestamp());
+        if ($this->isImpersonating()) {
+            return; // a staff view must not look like the member was online
+        }
 
         $interval = (int) config('sathi.auth.last_seen_write_interval_seconds');
         if ($identity->last_seen_at === null || $identity->last_seen_at->lt(now()->subSeconds($interval))) {

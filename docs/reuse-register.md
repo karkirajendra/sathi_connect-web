@@ -69,3 +69,7 @@ The owner asked for the consultancy CMS module set and the consultancy `AppDateP
 **Considered and not reused:**
 - **CKEditor 4** (`FULL_EDITOR_TOOLBAR` in consultancy-admin). It is end-of-life, and its LTS needs a commercial licence. Replaced by Tiptap 3 (MIT), limited to formatting the website can render.
 - **`mews/purifier`**. The underlying `ezyang/htmlpurifier` (LGPL-2.1) is used directly with a strict allow-list in `App\Support\Cms\HtmlSanitizer`. It has no published config file, and external images are disabled.
+
+## Admin member access (2026-12-04)
+
+**Considered and not reused:** the consultancy admin's "login as" and admin password change. The owner asked for the same features, but the source took the admin id from a query parameter (with a fallback to admin 1) and gave full write access. SathiConnect's version (`ImpersonationService`, `MemberPasswordService`) was written from scratch: single-use hashed cache token, permission and fresh-2FA checks, read-only, chats hidden, password never returned to staff. No code copied.

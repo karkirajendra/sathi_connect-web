@@ -41,7 +41,8 @@ final class ActivityAdminController extends Controller
     public function show(Request $request, int $activity): JsonResponse
     {
         $model = Activity::withTrashed()->with(ActivityQueryService::WITH)->withCount('activeMembers')
-            ->with(['ride' => fn ($r) => $r->withCount('confirmedReservations')])->findOrFail($activity);
+            ->with(['ride' => fn ($r) => $r->withCount('confirmedReservations')])->with(['host' => fn ($h) => $h->withTrashed()->with('profile')])
+            ->findOrFail($activity); // host loaded withTrashed: staff still see plans whose host closed their account
 
         $summary = $this->moderationSummaries(collect([$model]));
 
@@ -70,7 +71,7 @@ final class ActivityAdminController extends Controller
         $kind = $rides ? 'ride' : ($f['kind'] ?? null);
 
         $page = Activity::query()->with(ActivityQueryService::WITH)->withCount('activeMembers')
-            ->with(['ride' => fn ($r) => $r->withCount('confirmedReservations')])
+            ->with(['ride' => fn ($r) => $r->withCount('confirmedReservations')])->with(['host' => fn ($h) => $h->withTrashed()->with('profile')]) // staff still see plans whose host closed their account
             ->when($kind, fn ($q, $k) => $q->whereHas('category', fn ($c) => $c->where('kind', $k)))
             ->when(! $rides && ! $kind, fn ($q) => $q->whereHas('category', fn ($c) => $c->where('kind', '<>', 'ride')))
             ->when($f['status'] ?? null, fn ($q, $s) => $q->where('status', $s))

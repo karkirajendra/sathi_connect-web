@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\Admin\CatalogAdminController;
 use App\Http\Controllers\Api\V1\Admin\IdentityAdminController;
 use App\Http\Controllers\Api\V1\Admin\InsightController;
 use App\Http\Controllers\Api\V1\Admin\MatchingAdminController;
+use App\Http\Controllers\Api\V1\Admin\MemberAccessController;
 use App\Http\Controllers\Api\V1\Admin\ProfileController;
 use App\Http\Controllers\Api\V1\Admin\ReportAdminController;
 use App\Http\Controllers\Api\V1\Admin\UserAdminController;
@@ -41,7 +42,8 @@ Route::middleware('portal.auth')->group(function (): void {
     /*
      * Phase 7 — administration (blueprint §22.2). Every route: admin guard,
      * mandatory MFA, fresh session checks (portal.auth) + a named permission.
-     * There is no impersonation, no user-password reset, no chat browsing and
+     * Staff password changes and the read-only "view as member" exist by owner
+     * decision (2026-12-04, deviations D6/D7); there is still no chat browsing and
      * no DELETE of referenced catalog rows.
      */
     Route::get('dashboard', [InsightController::class, 'dashboard'])->name('dashboard');
@@ -93,6 +95,12 @@ Route::middleware('portal.auth')->group(function (): void {
         Route::post('{module}/{id}', [CmsContentAdminController::class, 'update'])->whereIn('module', $modules)->whereNumber('id')->name('content.update');
         Route::delete('{module}/{id}', [CmsContentAdminController::class, 'destroy'])->whereIn('module', $modules)->whereNumber('id')->name('content.destroy');
     });
+
+    // Member account access (owner decision 2026-12-04): fresh MFA + reason + audit.
+    Route::post('users/{user}/password', [MemberAccessController::class, 'password'])->whereNumber('user')
+        ->middleware(['admin.permission:users.password', 'throttle:sensitive'])->name('users.password');
+    Route::post('users/{user}/impersonate', [MemberAccessController::class, 'impersonate'])->whereNumber('user')
+        ->middleware(['admin.permission:users.impersonate', 'throttle:sensitive'])->name('users.impersonate');
 
     Route::middleware('admin.permission:users.suspend')->group(function (): void {
         Route::post('users/{user}/suspend', [UserAdminController::class, 'suspend'])->whereNumber('user')->name('users.suspend');

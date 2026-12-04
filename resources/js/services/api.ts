@@ -113,6 +113,10 @@ async function request<T>(method: string, path: string, options: RequestOptions 
 
         if (response.status === 401 && !path.includes('/auth/')) sessionLostHandler?.(error);
         if (response.status === 403 && error.code === 'IDENTITY_VERIFICATION_REQUIRED') identityRequiredHandler?.(error);
+        // Staff gave this member a temporary password: everything else waits until they choose their own.
+        if (response.status === 403 && error.code === 'PASSWORD_CHANGE_REQUIRED' && window.location.pathname !== '/app/settings/security') {
+            window.location.assign('/app/settings/security?password=required');
+        }
 
         throw error;
     }

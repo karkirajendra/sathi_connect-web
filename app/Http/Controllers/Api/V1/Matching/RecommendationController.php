@@ -52,7 +52,8 @@ final class RecommendationController extends Controller
 
     public function activities(ActivityRecommendationRequest $request): JsonResponse
     {
-        $result = $this->recommendations->activities($request->user(), $request->validated('kind'), $request->validated('category_id'));
+        $result = $this->recommendations->activities($request->user(), $request->validated('kind'),
+            $request->filled('category_id') ? $request->integer('category_id') : null); // query strings arrive as text
         $states = $this->activities->viewerStates($request->user(), array_column($result['items'], 'model'));
 
         return $this->paginate($request, $result, function (array $item) use ($request, $states): array {

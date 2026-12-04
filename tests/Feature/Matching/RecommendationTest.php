@@ -222,6 +222,10 @@ final class RecommendationTest extends TestCase
         $this->loginAs($this->viewer);
         $ranked = array_column($this->getJson($this->userUrl('api/v1/user/recommendations/activities?kind=trip'))->json('data'), 'id');
         $this->assertSame([$late->id, $early->id], $ranked, 'interest-matching trip outranks the merely earlier one');
+
+        // category filter arrives as a query-string value (regression: was a 500)
+        $this->getJson($this->userUrl("api/v1/user/recommendations/activities?category_id={$early->activity_category_id}&page=1&per_page=12"))
+            ->assertOk()->assertJsonPath('data.0.id', $late->id);
     }
 
     // ================================================================= rides

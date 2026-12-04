@@ -35,6 +35,25 @@ final class AdminInsightService
                 'suspended' => User::query()->where('is_active', false)->count(),
                 'unverified' => User::query()->whereNull('email_verified_at')->count(),
                 'new_last_7_days' => User::query()->where('created_at', '>=', now()->subDays(7))->count(),
+                'identity_verified' => User::query()->whereNotNull('identity_verified_at')->count(),
+                'identity_pending' => DB::table('identity_verifications')->where('status', 'pending')->distinct()->count('user_id'),
+                'active_last_24h' => User::query()->where('last_seen_at', '>=', now()->subDay())->count(),
+                'must_change_password' => User::query()->where('password_must_change', true)->count(),
+            ];
+            // Features members use day to day (counts only, never content).
+            $data['engagement'] = [
+                'plans_next_7_days' => Activity::query()->where('status', ActivityStatus::Published->value)
+                    ->whereBetween('starts_at', [now(), now()->addDays(7)])->count(),
+                'active_ride_series' => DB::table('ride_series')->where('status', 'active')->count(),
+                'trip_updates_24h' => DB::table('ride_status_updates')->where('created_at', '>=', now()->subDay())->count(),
+                'live_trip_shares' => DB::table('trip_shares')->whereNull('revoked_at')->where('expires_at', '>', now())->count(),
+                'open_polls' => DB::table('activity_polls')->whereNull('closed_at')->count(),
+                'photos_30d' => DB::table('activity_photos')->where('created_at', '>=', now()->subDays(30))->count(),
+                'waitlisted' => DB::table('activity_waitlist')->whereNull('notified_at')->count(),
+                'saved_ride_alerts' => DB::table('ride_alerts')->count(),
+                'push_devices' => DB::table('push_subscriptions')->count(),
+                'digest_subscribers' => DB::table('notification_preferences')->where('weekly_digest', true)->count(),
+                'messages_24h' => DB::table('messages')->where('created_at', '>=', now()->subDay())->count(),
             ];
         }
         if ($admin->hasPermission(AdminPermissions::ACTIVITIES_MODERATE)) {
