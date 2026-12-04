@@ -20,6 +20,8 @@ final class AdminPermissions
 
     public const string USERS_IMPERSONATE = 'users.impersonate';
 
+    public const string USERS_MANAGE = 'users.manage';
+
     public const string IDENTITY_REVIEW = 'identity.review';
 
     public const string ACTIVITIES_MODERATE = 'activities.moderate';
@@ -51,6 +53,7 @@ final class AdminPermissions
             self::USERS_VIEW => ['module' => 'users', 'description' => 'View public user accounts (no credentials).'],
             self::USERS_SUSPEND => ['module' => 'users', 'description' => 'Suspend or restore public users with a reason.'],
             self::USERS_PASSWORD => ['module' => 'users', 'description' => 'Set a new password for a member; it is emailed to them and they must change it at next sign-in (audited, needs fresh MFA).'],
+            self::USERS_MANAGE => ['module' => 'users', 'description' => 'Add member accounts, edit their name, username, email and mobile, and close (delete) accounts (audited; closing needs fresh MFA).'],
             self::USERS_IMPERSONATE => ['module' => 'users', 'description' => 'Open a read-only, 30-minute staff view of the member portal as a member; private messages stay hidden (audited, needs fresh MFA).'],
             self::IDENTITY_REVIEW => ['module' => 'users', 'description' => 'View identity documents and family details; approve or reject verification (audited).'],
             self::ACTIVITIES_MODERATE => ['module' => 'activities', 'description' => 'View and cancel activities/rides; moderate reviews.'],

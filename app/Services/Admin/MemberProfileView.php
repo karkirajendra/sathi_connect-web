@@ -26,10 +26,6 @@ final class MemberProfileView
         $u->loadMissing(['profile.location', 'interests:id,name', 'preferredCategories:id,name']);
         $p = $u->profile;
 
-        $reviews = Review::query()->where('reviewee_user_id', $u->id)->where('status', ReviewStatus::Visible->value);
-        $rideIds = DB::table('rides')->join('activities', 'activities.id', '=', 'rides.activity_id')
-            ->where('activities.host_user_id', $u->id)->pluck('rides.id');
-
         return [
             'first_name' => $u->first_name,
             'middle_name' => $u->middle_name,
@@ -52,21 +48,7 @@ final class MemberProfileView
                 'availability' => $u->availabilities()->where('ends_at', '>', now())->orderBy('starts_at')->limit(6)->get(['starts_at', 'ends_at'])
                     ->map(fn ($a) => ['starts_at' => $a->starts_at?->toIso8601ZuluString(), 'ends_at' => $a->ends_at?->toIso8601ZuluString()])->all(),
             ],
-            'stats' => [
-                'hosted' => $u->hostedActivities()->count(),
-                'hosted_completed' => $u->hostedActivities()->where('status', 'completed')->count(),
-                'rides_offered' => $rideIds->count(),
-                'joined' => $u->activityMemberships()->where('role', 'participant')->count(),
-                'seats_booked' => $u->rideReservations()->where('status', 'confirmed')->count(),
-                'connections' => DB::table('connections')->where('status', 'accepted')
-                    ->where(fn ($q) => $q->where('user_low_id', $u->id)->orWhere('user_high_id', $u->id))->count(),
-                'blocks_made' => DB::table('blocks')->where('blocker_user_id', $u->id)->count(),
-                'blocked_by' => DB::table('blocks')->where('blocked_user_id', $u->id)->count(),
-                'reviews' => (clone $reviews)->count(),
-                'rating' => ($avg = (clone $reviews)->avg('rating')) !== null ? round((float) $avg, 1) : null,
-                'devices' => DB::table('push_subscriptions')->where('user_id', $u->id)->count(),
-                'weekly_digest' => (bool) NotificationPreference::query()->whereKey($u->id)->value('weekly_digest'),
-            ],
+            'stats' => $this->stats($u),
             'recent_plans' => Activity::query()
                 ->where(fn ($q) => $q->where('host_user_id', $u->id)
                     ->orWhereHas('members', fn ($m) => $m->where('user_id', $u->id)->where('status', MemberStatus::Active->value)))
@@ -92,5 +74,43 @@ final class MemberProfileView
                     'created_at' => $r->created_at?->toIso8601ZuluString(),
                 ])->all(),
         ];
+    }
+
+    /**
+     * Participation and trust figures in a single round trip (one scalar
+     * subquery per figure) so the member page stays within its query budget.
+     *
+     * @return array<string, int|float|bool|null>
+     */
+    private function stats(User $u): array
+    {
+        $visibleReviews = fn () => Review::query()->where('reviewee_user_id', $u->id)->where('status', ReviewStatus::Visible->value);
+        $parts = [
+            'hosted' => $u->hostedActivities()->getQuery()->selectRaw('COUNT(*)'),
+            'hosted_completed' => $u->hostedActivities()->getQuery()->where('status', 'completed')->selectRaw('COUNT(*)'),
+            'rides_offered' => DB::table('rides')->join('activities', 'activities.id', '=', 'rides.activity_id')
+                ->where('activities.host_user_id', $u->id)->selectRaw('COUNT(*)'),
+            'joined' => $u->activityMemberships()->getQuery()->where('role', 'participant')->selectRaw('COUNT(*)'),
+            'seats_booked' => $u->rideReservations()->getQuery()->where('status', 'confirmed')->selectRaw('COUNT(*)'),
+            'connections' => DB::table('connections')->where('status', 'accepted')
+                ->where(fn ($q) => $q->where('user_low_id', $u->id)->orWhere('user_high_id', $u->id))->selectRaw('COUNT(*)'),
+            'blocks_made' => DB::table('blocks')->where('blocker_user_id', $u->id)->selectRaw('COUNT(*)'),
+            'blocked_by' => DB::table('blocks')->where('blocked_user_id', $u->id)->selectRaw('COUNT(*)'),
+            'reviews' => $visibleReviews()->selectRaw('COUNT(*)'),
+            'rating' => $visibleReviews()->selectRaw('AVG(rating)'),
+            'devices' => DB::table('push_subscriptions')->where('user_id', $u->id)->selectRaw('COUNT(*)'),
+            'weekly_digest' => NotificationPreference::query()->whereKey($u->id)->select('weekly_digest'),
+        ];
+        $select = DB::query();
+        foreach ($parts as $key => $q) {
+            $select->selectSub($q, $key);
+        }
+        $row = (array) $select->first();
+
+        $stats = array_map('intval', array_diff_key($row, ['rating' => 1, 'weekly_digest' => 1]));
+        $stats['rating'] = $row['rating'] !== null ? round((float) $row['rating'], 1) : null;
+        $stats['weekly_digest'] = (bool) $row['weekly_digest'];
+
+        return $stats;
     }
 }

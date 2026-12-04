@@ -142,7 +142,7 @@ final class AccessAdministrationTest extends TestCase
         $this->loginAdmin($root, $s, stepUp: true);
         $this->patchJson($this->adminUrl("api/v1/admin/roles/{$super->id}"), ['permission_ids' => []])->assertForbidden()->assertJsonPath('code', 'PROTECTED_ROLE');
         $this->postJson($this->adminUrl("api/v1/admin/roles/{$super->id}/archive"))->assertForbidden();
-        $this->getJson($this->adminUrl('api/v1/admin/permissions'))->assertOk()->assertJsonCount(14, 'data');
+        $this->getJson($this->adminUrl('api/v1/admin/permissions'))->assertOk()->assertJsonCount(17, 'data'); // incl. users.password, users.impersonate, users.manage
     }
 
     public function test_catalog_management_archives_instead_of_deleting_and_protects_used_rows(): void
@@ -192,9 +192,12 @@ final class AccessAdministrationTest extends TestCase
         $this->assertSame(['type' => 'admin', 'id' => $root->id], $logs[0]['actor']);
 
         $view = $this->getJson($this->adminUrl("api/v1/admin/users/{$user->id}"))->assertOk()->getContent();
-        foreach (['password', 'mfa_secret_code', 'remember_token', 'auth_version', 'recovery'] as $secret) {
+        // Password *metadata* (password_changed_at, password_must_change) is allowed; the secret itself never is.
+        foreach (['"password"', '$2y$', '$argon2', 'mfa_secret_code', 'remember_token', 'auth_version', 'recovery'] as $secret) {
             $this->assertStringNotContainsString($secret, $view);
         }
+        $this->assertSame(['password_changed_at', 'password_must_change'], array_values(array_filter(
+            array_keys(json_decode($view, true)['data']), fn (string $k) => str_contains($k, 'password'))));
         $this->getJson($this->adminUrl('api/v1/admin/analytics'))->assertOk()->assertJsonStructure(['data' => ['ride_occupancy', 'reports_by_status', 'new_users_per_week']]);
     }
 

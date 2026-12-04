@@ -661,3 +661,20 @@ Members upload ID documents, family details and an emergency contact. Staff appr
 **Migration** (additive): `2026_12_04_090000_add_password_must_change_to_users`.
 
 **Tests:** `MemberAccessTest` (5 tests, 138 assertions). Admin `vue-tsc` and build pass. Web vue-tsc and Vitest 26/26 pass.
+
+### Follow-up (2026-12-04)
+
+- **Admin add / edit / delete member** (`users.manage`):
+  - `POST /users` creates a member and emails a temporary password; the member must change it and confirm 18+ at first sign-in.
+  - `PATCH /users/{id}` edits names, username, email and mobile. Changing the email resets verification and sends a new verification email.
+  - `DELETE /users/{id}` closes the account with fresh 2FA, using the same steps as self-closure (shared `AccountClosureService::shutDown`).
+  - All three are audited with field names and reasons, never values.
+- **Admin UI:**
+  - "Add member" on the list, plus a "Login as member" quick action on each row.
+  - "Login as member", Edit and Delete on the member page.
+- **Profile photo crop:** members drag and zoom to choose the square before upload (`AvatarCropper.vue`), instead of the server keeping only the centre. Originals up to 15 MB are accepted, because only the 512×512 crop is uploaded.
+- **Fixes:**
+  - Admin activity list returned 500 when a host had closed their account. The host is now loaded including closed accounts.
+  - Recommendations returned 500 when filtered by category (query-string id not cast to an integer).
+  - Admin dashboard and member page counts were folded into single queries to stay within the query budget.
+- **Tests:** `MemberAccountTest` (3 tests); regression tests in `SafetyAndModerationTest` and `RecommendationTest`.

@@ -86,13 +86,13 @@ const reportOpen = ref(false);
                     <div class="relative h-28 overflow-hidden bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-700 sm:h-36">
                         <div class="absolute -right-8 -top-24 size-64 rounded-full border border-white/15 bg-white/5" />
                         <div class="absolute -right-2 -top-20 size-48 rounded-full border border-white/10" />
-                        <div class="absolute bottom-4 left-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-50 backdrop-blur sm:left-8">
+                        <div class="absolute left-5 top-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-50 backdrop-blur sm:left-8">
                             <span class="size-1.5 rounded-full bg-amber-300" /> SathiConnect community
                         </div>
                     </div>
                     <div class="px-5 pb-6 sm:px-8 sm:pb-8">
-                    <div class="-mt-11 flex flex-wrap items-end gap-4 sm:-mt-14 sm:gap-5">
-                        <Avatar :name="person.display_name" :src="person.avatar_url" size="xl" class="rounded-3xl ring-4 ring-white shadow-xl" />
+                    <div class="relative z-10 mt-3 flex flex-wrap items-end gap-4 sm:gap-5">
+                        <Avatar :name="person.display_name" :src="person.avatar_url" size="xl" class="-mt-14 rounded-3xl shadow-xl ring-4 ring-white sm:-mt-16 dark:ring-stone-900" />
                         <div class="min-w-0 flex-1 pb-1">
                             <h1 class="text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">{{ person.display_name }}</h1>
                             <p class="mt-1 text-sm font-medium text-stone-500">@{{ person.username }}</p>

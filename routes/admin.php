@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\Admin\IdentityAdminController;
 use App\Http\Controllers\Api\V1\Admin\InsightController;
 use App\Http\Controllers\Api\V1\Admin\MatchingAdminController;
 use App\Http\Controllers\Api\V1\Admin\MemberAccessController;
+use App\Http\Controllers\Api\V1\Admin\MemberAccountController;
 use App\Http\Controllers\Api\V1\Admin\ProfileController;
 use App\Http\Controllers\Api\V1\Admin\ReportAdminController;
 use App\Http\Controllers\Api\V1\Admin\UserAdminController;
@@ -97,6 +98,11 @@ Route::middleware('portal.auth')->group(function (): void {
     });
 
     // Member account access (owner decision 2026-12-04): fresh MFA + reason + audit.
+    Route::middleware(['admin.permission:users.manage', 'throttle:sensitive'])->group(function (): void {
+        Route::post('users', [MemberAccountController::class, 'store'])->name('users.store');
+        Route::patch('users/{user}', [MemberAccountController::class, 'update'])->whereNumber('user')->name('users.update');
+        Route::delete('users/{user}', [MemberAccountController::class, 'destroy'])->whereNumber('user')->name('users.destroy');
+    });
     Route::post('users/{user}/password', [MemberAccessController::class, 'password'])->whereNumber('user')
         ->middleware(['admin.permission:users.password', 'throttle:sensitive'])->name('users.password');
     Route::post('users/{user}/impersonate', [MemberAccessController::class, 'impersonate'])->whereNumber('user')

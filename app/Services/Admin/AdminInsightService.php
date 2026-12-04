@@ -29,32 +29,43 @@ final class AdminInsightService
         $data = [];
 
         if ($admin->hasPermission(AdminPermissions::USERS_VIEW)) {
-            $data['users'] = [
-                'total' => User::query()->count(),
-                'active' => User::query()->where('is_active', true)->count(),
-                'suspended' => User::query()->where('is_active', false)->count(),
-                'unverified' => User::query()->whereNull('email_verified_at')->count(),
-                'new_last_7_days' => User::query()->where('created_at', '>=', now()->subDays(7))->count(),
-                'identity_verified' => User::query()->whereNotNull('identity_verified_at')->count(),
+            // One aggregate pass over members (soft-deleted accounts excluded).
+            $now = now();
+            $u = User::query()->toBase()->selectRaw(
+                'COUNT(*) AS total,
+                 COALESCE(SUM(is_active = 1), 0) AS active,
+                 COALESCE(SUM(is_active = 0), 0) AS suspended,
+                 COALESCE(SUM(email_verified_at IS NULL), 0) AS unverified,
+                 COALESCE(SUM(created_at >= ?), 0) AS new_last_7_days,
+                 COALESCE(SUM(identity_verified_at IS NOT NULL), 0) AS identity_verified,
+                 COALESCE(SUM(last_seen_at >= ?), 0) AS active_last_24h,
+                 COALESCE(SUM(password_must_change = 1), 0) AS must_change_password',
+                [$now->copy()->subDays(7), $now->copy()->subDay()],
+            )->first();
+            $data['users'] = array_map('intval', (array) $u) + [
                 'identity_pending' => DB::table('identity_verifications')->where('status', 'pending')->distinct()->count('user_id'),
-                'active_last_24h' => User::query()->where('last_seen_at', '>=', now()->subDay())->count(),
-                'must_change_password' => User::query()->where('password_must_change', true)->count(),
             ];
-            // Features members use day to day (counts only, never content).
-            $data['engagement'] = [
-                'plans_next_7_days' => Activity::query()->where('status', ActivityStatus::Published->value)
-                    ->whereBetween('starts_at', [now(), now()->addDays(7)])->count(),
-                'active_ride_series' => DB::table('ride_series')->where('status', 'active')->count(),
-                'trip_updates_24h' => DB::table('ride_status_updates')->where('created_at', '>=', now()->subDay())->count(),
-                'live_trip_shares' => DB::table('trip_shares')->whereNull('revoked_at')->where('expires_at', '>', now())->count(),
-                'open_polls' => DB::table('activity_polls')->whereNull('closed_at')->count(),
-                'photos_30d' => DB::table('activity_photos')->where('created_at', '>=', now()->subDays(30))->count(),
-                'waitlisted' => DB::table('activity_waitlist')->whereNull('notified_at')->count(),
-                'saved_ride_alerts' => DB::table('ride_alerts')->count(),
-                'push_devices' => DB::table('push_subscriptions')->count(),
-                'digest_subscribers' => DB::table('notification_preferences')->where('weekly_digest', true)->count(),
-                'messages_24h' => DB::table('messages')->where('created_at', '>=', now()->subDay())->count(),
+
+            // Features members use day to day (counts only, never content), in one round trip.
+            $parts = [
+                'plans_next_7_days' => DB::table('activities')->whereNull('deleted_at')->where('status', ActivityStatus::Published->value)
+                    ->whereBetween('starts_at', [$now, $now->copy()->addDays(7)]),
+                'active_ride_series' => DB::table('ride_series')->where('status', 'active'),
+                'trip_updates_24h' => DB::table('ride_status_updates')->where('created_at', '>=', $now->copy()->subDay()),
+                'live_trip_shares' => DB::table('trip_shares')->whereNull('revoked_at')->where('expires_at', '>', $now),
+                'open_polls' => DB::table('activity_polls')->whereNull('closed_at'),
+                'photos_30d' => DB::table('activity_photos')->where('created_at', '>=', $now->copy()->subDays(30)),
+                'waitlisted' => DB::table('activity_waitlist')->whereNull('notified_at'),
+                'saved_ride_alerts' => DB::table('ride_alerts'),
+                'push_devices' => DB::table('push_subscriptions'),
+                'digest_subscribers' => DB::table('notification_preferences')->where('weekly_digest', true),
+                'messages_24h' => DB::table('messages')->where('created_at', '>=', $now->copy()->subDay()),
             ];
+            $select = DB::query();
+            foreach ($parts as $key => $q) {
+                $select->selectSub($q->selectRaw('COUNT(*)'), $key);
+            }
+            $data['engagement'] = array_map('intval', (array) $select->first());
         }
         if ($admin->hasPermission(AdminPermissions::ACTIVITIES_MODERATE)) {
             $data['activities'] = [

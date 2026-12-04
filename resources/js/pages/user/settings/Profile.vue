@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import AvatarCropper from '../../../components/profile/AvatarCropper.vue';
 import PreferencesForm from '../../../components/profile/PreferencesForm.vue';
 import ProfileDetailsForm from '../../../components/profile/ProfileDetailsForm.vue';
 import SettingsNav from '../../../components/profile/SettingsNav.vue';
@@ -26,25 +27,38 @@ const fileInput = ref<HTMLInputElement | null>(null);
 const avatarBusy = ref(false);
 const avatarError = ref<string | null>(null);
 
-async function uploadAvatar(event: Event): Promise<void> {
+// Step 1: pick a photo, then position it in the cropper before uploading.
+const cropping = ref<File | null>(null);
+function pickAvatar(event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0];
+    if (fileInput.value) fileInput.value.value = '';
     if (!file) return;
     avatarError.value = null;
-    if (file.size > 2 * 1024 * 1024) {
-        avatarError.value = 'The photo must be 2 MB or smaller.';
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+        avatarError.value = 'Choose a JPEG, PNG or WebP photo.';
         return;
     }
+    if (file.size > 15 * 1024 * 1024) {
+        avatarError.value = 'The photo must be 15 MB or smaller.';
+        return;
+    }
+    cropping.value = file;
+}
+
+// Step 2: upload the 512×512 square the member chose.
+async function uploadAvatar(blob: Blob): Promise<void> {
     avatarBusy.value = true;
     try {
         const body = new FormData();
-        body.append('avatar', file);
+        body.append('avatar', blob, 'avatar.jpg');
         profile.value = (await api.post<{ data: OwnProfile }>(`${USER}/profile/avatar`, body)).data;
+        cropping.value = null;
         toast.success('Photo updated.');
     } catch (caught) {
         avatarError.value = errorMessage(caught);
+        cropping.value = null;
     } finally {
         avatarBusy.value = false;
-        if (fileInput.value) fileInput.value.value = '';
     }
 }
 
@@ -81,13 +95,14 @@ function saved(next: OwnProfile): void {
                             <div class="flex flex-wrap gap-2">
                                 <label class="btn btn-secondary btn-sm cursor-pointer" :class="{ 'pointer-events-none opacity-60': avatarBusy }">
                                     {{ avatarBusy ? 'Uploading…' : 'Upload photo' }}
-                                    <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" @change="uploadAvatar" />
+                                    <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" @change="pickAvatar" />
                                 </label>
                                 <button v-if="profile.avatar_url" type="button" class="btn btn-ghost btn-sm text-rose-700" :disabled="avatarBusy" @click="removeAvatar">Remove</button>
                             </div>
-                            <p class="hint">JPEG, PNG or WebP, up to 2 MB. We crop it to a square and strip photo metadata.</p>
+                            <p class="hint">JPEG, PNG or WebP, up to 15 MB. You choose the part to show; we strip photo metadata.</p>
                         </div>
                     </div>
+                    <AvatarCropper :file="cropping" :busy="avatarBusy" @cancel="cropping = null" @done="uploadAvatar" />
                     <AlertBox v-if="avatarError" tone="error" class="mt-4">{{ avatarError }}</AlertBox>
                 </section>
 
